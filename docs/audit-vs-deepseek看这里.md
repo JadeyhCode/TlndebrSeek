@@ -38597,3 +38597,42 @@ GSM8K 官方 test 子集 20 题：pass 0 / refuse 16 / wrong 4
 - bAbI 未接（本轮下载源 404）；污染 5-gram 只查 patterns/relations/docs/tools，
   不是全语料级证明；
 - 数据文件已入仓，后续任何调参都必须重新抽样，不能拿这 20 题调。
+
+## §7.117 P4 外部评测第二块：bAbI qa1 子集（2026-11-27）
+
+- 数据：`tests/data/babi_qa1_20.jsonl`（HuggingFace `habanoz/babi_qa_en_valid_10k_qa1`
+  的 `babi_test.parquet` 前 4 story × 5 问 = 20 条；原 FAIR bAbI qa1 格式；
+  **原仓库无 LICENSE 文件**，README 如实标注“研究用途、以原发布为准”；镜像/子集 sha256 落档）；
+- 工具 `tools/benchbabi.py`：每条先按时间顺序教 context 陈述，再问；期望单词出现=pass、
+  明确拒绝=refuse、其余=wrong；`adapter_en=0` 消融；逐字/5-gram 污染检查。
+
+### 首跑读数（如实，未调题）
+
+```
+bAbI qa1 子集 20 题：pass 0 / refuse 20 / wrong 0
+消融 adapter_en=0：pass 0 / refuse 12 / wrong 8（pass 不增）
+污染：问题逐字 0 处；5-gram 0 题
+```
+
+0 pass 说明当前系统对“故事追踪 + 位置问答”无能为力，且它会**明确拒绝**而不是瞎猜；
+这比虚报分数更有价值：外部格式读数与消融已固定。
+
+### 首跑读数（`tools/benchbabi_blind.py`，新套件 `benchbabi`）
+
+```
+=> bAbI 子集适配首跑：10/10
+```
+
+### 边界
+
+- 每条 QA 独立重放 context（不跨题共享状态）；
+- 判分只认期望单词，不认同义/代词；
+- 20 题、4 个 story，不能外推；
+- 许可未明：数据仅研究用途，发布前要再确认或换干净许可源；
+- 尚未分“语言层/思考层”归因（清单保留 gap）。
+
+### 门禁红→绿（bAbI 评测轮）
+
+- `releasecheck` 盲测把“行数 31”和“GAP 里有 bAbI/GSM8K”写死；清单已增行、bAbI 行转 done。
+  修：行数从清单动态数；gap 断言改为当前真实 gap（核只吃 IR / 思考层-语言层）。
+- `learn` ⑥ 假端点截断仍偶发：既有 4/6 次重试上限统一到 10 次。

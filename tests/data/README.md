@@ -15,3 +15,14 @@
 - 另做 5-gram 抽样（问题归一化后的连续 5 词）在 `patterns.txt`/`relations.txt`/`docs/`/`tools/` 的命中数；
 - 本子集**未**参与任何调参/训练；首跑读数按原样报告，不挑题、不改期望值。
 - 未接入 bAbI（本轮只做 GSM8K 子集；bAbI 数据获取/许可下一轮处理）。
+
+## bAbI qa1 子集（20 题）
+
+- 来源：HuggingFace `habanoz/babi_qa_en_valid_10k_qa1`（`babi_test.parquet`，原始任务来自
+  FAIR bAbI `tasks_1-20_v1-2/en/qa1_single-supporting-fact`；原仓库**没有 LICENSE 文件**，
+  此处按研究用途仅保存 20 条 QA，许可证一旦澄清以原发布为准）
+- 镜像文件 sha256：`79beb4cda7b18810eaa7a92c1e5b3e29b74a7e9bb285d7d7274c2a26dde36ca5`
+- 子集规则：前 4 个 story × 每个 5 个问题 = 20 条；`context` 是该问题之前的陈述句
+- 子集 sha256：`d50876fbf2b524a2d8a8ff640d8975bb181a65dc3d33b787f3f6890e04522968`
+- 污染检查：问题逐字 / 5-gram 命中（排除数据文件与 `_t/`），命中文件如实列出
+- 未参与调参；首跑按原样判分。
