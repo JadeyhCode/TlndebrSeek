@@ -38665,3 +38665,36 @@ bAbI 子集：语言层 20 / 思考层 0（全 refuse）
 - 归因是**启发式可观察证据**，不是人工标注；拒绝语有无、数字/实体出现都可能误判；
 - pass 不归因（layer `-`）；分层不计“不知道”具体原因；
 - 两个子集各 20 题，0 pass，分层分布不代表通用能力。
+
+## §7.119 P2 schema 持久化（普通图事实，不改模型版本）（2026-11-27）
+
+- 新 `schema_io.h`：把 `relations_beh.txt` 的 18 行落成普通谓词事实：
+  - `关系schema(名字,flags,inv,dim,card,evidence,neg)`
+  - `关系schema别名/角色/约束/效果/注解(...)`；cons/post/attrs 用 `%2C/%28/%29` 编码
+    （谓词参数不允许逗号/括号）；
+- `::schema save|load|status`（147→148）；启动时**图里有 schema 事实就优先读图**，
+  否则沿用文件；`AIP_NOSCHEMA=1` 仍整块关；模型格式/MODEL_VERSION 不变。
+- 修两个实现错误：别名保存方向写反（把“属于”存成别名）、flags 重建循环从 0 开始（死循环）。
+
+### 实测
+
+```
+::schema save ⇒ 18 行 / 62 条谓词事实
+删掉 relations_beh.txt 重启 ⇒ 图优先装载 18 行；属于 flags=trans,excl inv=包含 与文件一致
+AIP_NOSCHEMA=1 ⇒ 回退 AI_RELS（无 schema flags 行）
+文件改成只有 excl ⇒ 图仍给 trans（图覆盖文件）
+无图事实 ⇒ 文件基线不变
+```
+
+### 首跑读数（`tools/schemapersist_blind.py`，新套件 `schemapersist`）
+
+```
+=> schema 持久化首跑：10/10
+```
+
+### 边界
+
+- 只存 schema **行内容**，不存“来自文件/图”的来源；也不做版本/迁移；
+- 图事实是普通谓词边，会被普通 GC/遗忘规则影响（不是特殊保护区）；
+- 图优先是“有基表就整体以图为准”，不是逐行合并；
+- 模型格式未变：旧档里没有 schema 事实时照旧读文件。

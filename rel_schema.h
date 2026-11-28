@@ -350,6 +350,13 @@ static inline int rel_schema_parse_line(const char *path, int line, char *row, c
     return 1;
 }
 
+/* §7.119 从图装载：先清空当前表（文件行可先备份），解析完再激活。 */
+static inline void rel_schema_begin_graph(void) {
+    g_rs_n = 0; g_rs_ok = 0; g_rs_illegal = 0; g_rs_hits = g_rs_misses = 0;
+    g_rs_loaded = 1; g_rs_active = 0;
+}
+static inline void rel_schema_end_graph(void) { g_rs_active = g_rs_ok > 0; }
+
 static inline size_t rel_schema_load(const char *path, const RelSchemaHooks *hk) {
     g_rs_n = 0; g_rs_ok = 0; g_rs_illegal = 0; g_rs_active = 0; g_rs_loaded = 1;
     g_rs_hits = g_rs_misses = 0;

@@ -19,6 +19,7 @@
 #include "xbrain.h"     /* §6.580 跨脑知识语义：照抄 / 冲突可见 / force */
 #include "pred.h"       /* §6.633 谓词（多元关系）：::pred */
 #include "rule.h"       /* §6.635 规则即数据 + 有界后向链：::rule / ::prove */
+#include "schema_io.h"   /* §7.119 schema 持久化（普通图事实；不改格式） */
 #include "claim.h"      /* §6.636 待证：::claim */
 #include "arc.h"        /* §6.779 ARC 网格归纳（变换表进图） */
 #include <dirent.h>
@@ -660,6 +661,7 @@ typedef enum {
     CMD_SISMIGRATE,         /* §7.109 属于拆分迁移 */
     CMD_PLANFWD,            /* §7.111 前向状态空间规划 */
     CMD_PATHINDEX,          /* §7.112 倒排路径索引 */
+    CMD_SCHEMA,             /* §7.119 schema 持久化 */
     CMD_TOKENS,
     CMD_EXCL,
     CMD_FRAMES,
@@ -1039,6 +1041,8 @@ static const CmdDef CMDS[] = {
       "把「有前提、没成立」追加进答复（默认 on；off 是 A/B 的另一半）", CMD_PREMISEOUT },
     { "near", NULL, 2, "基本",
       "按分布式表示（emb）列出语义邻居", CMD_NEAR },
+    { "schema", "[save|load|status]", 1, "基本",
+      "**schema 持久化**（P2）：`save` 把 relations_beh.txt 的行落成普通图事实；`load` 从图读；启动优先读图（`AIP_NOSCHEMA=1` 仍整块关）；不改模型版本", CMD_SCHEMA },
     { "pathindex", "[build|stats|clear]", 1, "基本",
       "**倒排路径索引**：按 (关系序列,方向) 建表；`build` 显式建、`stats` 看状态；按 pool epoch 失效；`path_index=0` 关闭使用", CMD_PATHINDEX },
     { "planfwd", "<名字>(<参数,…>)", 2, "基本",
@@ -4464,6 +4468,12 @@ int main(int argc, char **argv) {
             loaded = 1;
             rel_schema_seed_excl(a->brain);   /* §7.073：换脑之后按 schema 回填独占声明 */
             printf("[已加载模型 %s]\n", model_path);
+            if (!getenv("AIP_NOSCHEMA") || strcmp(getenv("AIP_NOSCHEMA"), "1")) {
+                if (schema_graph_present(m)) {
+                    size_t sn = schema_load_graph(m);
+                    printf("[关系schema] 图优先：从图装载 %zu 行（文件 relations_beh.txt 被覆盖）\n", sn);
+                }
+            }
         } else {
             if (!file_exists(model_path))
                 fprintf(stderr, "[加载失败 %s：文件不存在 —— 退到最小种子]\n", model_path);
@@ -8241,6 +8251,10 @@ int main(int argc, char **argv) {
                 printf("[%s] 的语义邻居（emb 余弦，不要求有直接边）:\n", arg);
                 for (int k = 0; k < 8 && top[k]; ++k)
                     printf("   %-8s %5.1f%%\n", top[k]->name, 100.0 * (double)sc[k]);
+                continue;
+            }
+            case CMD_SCHEMA: {
+                schema_cmd(a->brain, carg ? carg : "");
                 continue;
             }
             case CMD_PATHINDEX: {

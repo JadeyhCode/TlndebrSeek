@@ -28,8 +28,7 @@ def main():
     want_gaps = sum(1 for l in doc.splitlines() if l.startswith("|") and "| gap |" in l)
     checks.append(("诚实报告 gap（数量=清单 gap 行）",
                    out.count("GAP") == want_gaps and want_gaps >= 1 and "未达 v0.09b 发布" in out))
-    checks.append(("gap 含当前真实缺口（核只吃 IR / schema 持久化）",
-                   "核只吃 IR" in out and "schema 持久化" in out))
+    checks.append(("gap 含当前真实缺口（核只吃 IR）", "核只吃 IR" in out))
 
     rc, out2 = run(["--strict"])
     checks.append(("--strict 有 gap ⇒ 发布闸门拒绝（rc=1）",
