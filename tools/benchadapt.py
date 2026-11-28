@@ -55,6 +55,17 @@ def ask(q):
     return ""
 
 
+def layer_of(ans, verdict):
+    """失败归因（可观察证据，不猜）：语言层=没读懂/没映射/模板不认；思考层=读懂了但算错/记错。"""
+    if verdict == "pass":
+        return "-"
+    low = ans.lower()
+    if verdict == "refuse":
+        return "language" if any(r in low for r in REFUSE) else "thought"
+    # wrong：答里出现了数字 ⇒ 它至少parse成算式/数值（思考层）；否则语言层
+    return "thought" if re.search(r"\d", ans) else "language"
+
+
 def grade(ans, want):
     if want is None:
         return "wrong"
@@ -127,12 +138,17 @@ def run_batch(qs, wants, tag):
     res = []
     for i, (q, want) in enumerate(zip(qs, wants), 1):
         ans = ask(q)
-        res.append((i, want, ans, grade(ans, want)))
+        v = grade(ans, want)
+        res.append((i, want, ans, v, layer_of(ans, v)))
     npass = sum(1 for r in res if r[3] == "pass")
     nref = sum(1 for r in res if r[3] == "refuse")
     nwrong = sum(1 for r in res if r[3] == "wrong")
+    lang = sum(1 for r in res if r[4] == "language")
+    thought = sum(1 for r in res if r[4] == "thought")
     print("[benchadapt] %s：pass %d / refuse %d / wrong %d（共 %d）" %
           (tag, npass, nref, nwrong, len(res)))
+    print("[benchadapt] 分层：语言层 %d / 思考层 %d（非 pass 合计 %d）" %
+          (lang, thought, nref + nwrong))
     return res, npass, nref, nwrong
 
 
@@ -148,8 +164,8 @@ def main():
     res, npass, nref, nwrong = run_batch(qs, wants, "GSM8K 官方 test 子集 20 题（确定性抽样）")
     tsv = os.path.join(ROOT, "_t", "benchadapt_gsm8k.tsv")
     with open(tsv, "w", encoding="utf-8") as f:
-        for i, want, ans, verdict in res:
-            f.write("%d\t%s\t%s\t%s\n" % (i, want, verdict, ans.replace("\t", " ")))
+        for i, want, ans, verdict, layer in res:
+            f.write("%d\t%s\t%s\t%s\t%s\n" % (i, want, verdict, ans.replace("\t", " "), layer))
     print("[benchadapt] TSV：%s" % os.path.relpath(tsv, ROOT))
     if not a.no_ablate:
         set_math(True)

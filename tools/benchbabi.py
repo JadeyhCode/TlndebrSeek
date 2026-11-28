@@ -47,6 +47,20 @@ def ask_run(it):
     return las[-1] if las else ""
 
 
+VOCAB = set()
+
+
+def layer_of(ans, verdict):
+    """失败归因：语言层=没读懂/没映射；思考层=答里出现故事实体/地点但记错/推错。"""
+    if verdict == "pass":
+        return "-"
+    low = ans.lower()
+    if verdict == "refuse":
+        return "language" if any(r in low for r in REFUSE) else "thought"
+    words = set(re.findall(r"[a-z]+", low))
+    return "thought" if words & VOCAB else "language"
+
+
 def grade(ans, want):
     w = want.lower().strip()
     if w and re.search(r"\b%s\b" % re.escape(w), ans.lower()):
@@ -61,11 +75,17 @@ def batch(tag):
     res = []
     for i, it in enumerate(items(), 1):
         ans = ask_run(it)
-        res.append((i, it["answer"], ans, grade(ans, it["answer"])))
+        v = grade(ans, it["answer"])
+        if v == "pass":
+            VOCAB.update(re.findall(r"[a-z]+", (it["answer"] + " " + " ".join(it["context"])).lower()))
+        res.append((i, it["answer"], ans, v, layer_of(ans, v)))
     np = sum(1 for r in res if r[3] == "pass")
     nr = sum(1 for r in res if r[3] == "refuse")
     nw = sum(1 for r in res if r[3] == "wrong")
+    lang = sum(1 for r in res if r[4] == "language")
+    thought = sum(1 for r in res if r[4] == "thought")
     print("[benchbabi] %s：pass %d / refuse %d / wrong %d（共 %d）" % (tag, np, nr, nw, len(res)))
+    print("[benchbabi] 分层：语言层 %d / 思考层 %d（非 pass 合计 %d）" % (lang, thought, nr + nw))
     return res, np, nr, nw
 
 
@@ -123,8 +143,8 @@ def main():
     res, np, nr, nw = batch("bAbI qa1 子集 20 题（前 4 story × 5 问）")
     tsv = os.path.join(ROOT, "_t", "benchbabi.tsv")
     with open(tsv, "w", encoding="utf-8") as f:
-        for i, want, ans, v in res:
-            f.write("%d\t%s\t%s\t%s\n" % (i, want, v, ans.replace("\t", " ")))
+        for i, want, ans, v, layer in res:
+            f.write("%d\t%s\t%s\t%s\t%s\n" % (i, want, v, ans.replace("\t", " "), layer))
     print("[benchbabi] TSV：%s" % os.path.relpath(tsv, ROOT))
     if not a.no_ablate:
         set_policy("adapter_en=0")
