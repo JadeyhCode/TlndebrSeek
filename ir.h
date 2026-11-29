@@ -157,6 +157,7 @@ static inline void ir_last_output_from_answer(AI *ai, const char *answer) {
 static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap) {
     if (!ai || !in || !out || !cap || !*in) return 0;
     if (in[0] == ':') { g_irf.cmds++; return 0; }
+    if (ai->rel_off) return 0;   /* ::relinfer off：关系层整块关（IR 不越权） */
     /* 英文字面量归英语适配器管：IR 只处理中文关系句，别把 `cat can fly` 当陈述学 */
     if (en_ascii_only(in)) return 0;
     /* 假设/反事实句归假设层（`如果 猫 属于 鸟`），IR 不抢 */
@@ -222,13 +223,15 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
                     break;
                 }
             }
+            const RelDef *rdef = rel_by_id(at.rid);
+            const char *rshow = (at.neg && rdef && rdef->neg) ? rdef->neg : at.rel;
             int rc = ai_write_rel(ai, A, B, at.rid, at.neg ? 1 : 0, AI_WSRC_RELATION);
             if (rc == 0) {
                 agent_teach_mark(ai, A, at.rid, B, at.neg ? 1 : 0);   /* 与文本学习同：留教学标记/改口锚 */
                 if (A->name && strlen(A->name) < sizeof ai->last_subject)
                     snprintf(ai->last_subject, sizeof ai->last_subject, "%s", A->name);
                 if (had)
-                    snprintf(out, cap, "我 知道 ： %s %s%s %s", at.a, at.neg ? "不 " : "", at.rel, at.b);
+                    snprintf(out, cap, "我 知道 ： %s %s%s %s", at.a, at.neg ? "" : "", rshow, at.b);
                 else if (other) {
                     snprintf(out, cap,
                              "记下 了 ： %s %s %s（另外 我 这 儿 还 记 着 %s %s %s —— 跟 它 冲突 ； "
@@ -236,12 +239,13 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
                              at.a, at.rel, at.b, at.a, at.rel, other);
                 } else {
                     (void)newa; (void)newb;
-                    snprintf(out, cap, "记下 了 ： %s %s%s %s", at.a, at.neg ? "不 " : "", at.rel, at.b);
+                    snprintf(out, cap, "记下 了 ： %s %s%s %s", at.a, at.neg ? "" : "", rshow, at.b);
                 }
                 if (other_tok) {
                     agent_note_conflict(ai, A, at.rid, B, other_tok);
                     if (agent_conflict_ask_on(ai)) agent_retract_arm(ai, A, other_tok, at.rid);
                 }
+                g_last_src = AI_SRC_RELATION;
                 ir_attention_touch(ai, &at);
                 g_irf.direct++;
                 g_irf.rewrites++;
@@ -293,6 +297,7 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
                         }
                         fact_neg = 0;
                         agent_askback_arm(ai, A, at.rid, at.neg ? 1 : 0, B, 0, 2, fact_neg);
+                        g_last_src = AI_SRC_RELATION;
                         ir_attention_touch(ai, &at);
                         g_irf.direct++;
                         g_irf.rewrites++;
@@ -303,6 +308,7 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
             }
             if (fact_neg >= 0)
                 agent_askback_arm(ai, A, at.rid, at.neg ? 1 : 0, B, 0, 2, fact_neg);
+            g_last_src = AI_SRC_RELATION;
             ir_attention_touch(ai, &at);
             g_irf.direct++;
             g_irf.rewrites++;
