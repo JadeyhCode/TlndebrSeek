@@ -4,7 +4,7 @@
 import os, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN = os.path.join(ROOT, "build_aip")
+BIN = os.environ.get("AIP_BIN") or os.path.join(ROOT, "build_aip")
 W = os.path.join(ROOT, "_t", "irfrontgray")
 
 
@@ -12,6 +12,11 @@ def run(inp):
     p = subprocess.run([BIN, "--model", "model.bin"], input=inp.encode(),
                        capture_output=True, cwd=W, timeout=180)
     return (p.stdout + p.stderr).decode("utf-8", "replace")
+
+
+def with_front(text, val):
+    lines = [l for l in text.splitlines() if not l.startswith("ir_front=")]
+    return "\n".join(lines) + "\nir_front=%d\n" % val
 
 
 def set_policy(text):
@@ -34,28 +39,28 @@ def main():
         f.write("甲测\t谓测\t乙测\n")
     checks = []
 
-    set_policy(orig + "\nir_front=2\n")
+    set_policy(with_front(orig, 2))
     out = run("::ingest d.tsv\n猫 是 动物 吗\n甲测 谓测 乙测 吗\n::irfront show\n::quit\n")
     checks.append(("灰度：核心别名回写 1 次", "回写 1" in out))
     checks.append(("灰度：动态谓语透传 1 次", "灰度透传 1" in out and "灰度命中 1" in out))
     checks.append(("show 标明模式 2", "ir_front=2" in out and "灰度：仅核心关系" in out))
 
-    set_policy(orig + "\nir_front=1\n")
+    set_policy(with_front(orig, 1))
     out = run("::ingest d.tsv\n猫 是 动物 吗\n甲测 谓测 乙测 吗\n::irfront show\n::quit\n")
     checks.append(("全开模式不记灰度计数", "灰度命中 0，灰度透传 0" in out))
 
-    set_policy(orig)
+    set_policy(with_front(orig, 0))
     out = run("猫 是 动物 吗\n::irfront show\n::quit\n")
     checks.append(("关闭模式不统计", "尝试 0，回写 0" in out))
 
-    set_policy(orig + "\nir_front=2\n")
+    set_policy(with_front(orig, 2))
     out = run("::irfront reset\n::irfront show\n::quit\n")
     checks.append(("reset 清灰度计数", "灰度命中 0，灰度透传 0" in out and "尝试 0" in out))
 
     # 灰度与关闭的答案一致（核心+动态两句）
-    set_policy(orig)
+    set_policy(with_front(orig, 0))
     off = run("::ingest d.tsv\n猫 是 动物 吗\n甲测 谓测 乙测 吗\n::quit\n")
-    set_policy(orig + "\nir_front=2\n")
+    set_policy(with_front(orig, 2))
     gray = run("::ingest d.tsv\n猫 是 动物 吗\n甲测 谓测 乙测 吗\n::quit\n")
     aoff = [l for l in off.splitlines() if "AI >" in l]
     agray = [l for l in gray.splitlines() if "AI >" in l]

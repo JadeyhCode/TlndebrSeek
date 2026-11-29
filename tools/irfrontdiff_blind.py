@@ -4,7 +4,7 @@
 import os, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN = os.path.join(ROOT, "build_aip")
+BIN = os.environ.get("AIP_BIN") or os.path.join(ROOT, "build_aip")
 W = os.path.join(ROOT, "_t", "irfrontdiff")
 
 # 只放**答案确定**的关系问句：小谈/创作类每进程随机措辞，不适合做逐字差异
@@ -29,6 +29,11 @@ def answers(out):
     return [l.split("AI > ", 1)[1] for l in out.splitlines() if "AI > " in l]
 
 
+def with_front(text, val):
+    lines = [l for l in text.splitlines() if not l.startswith("ir_front=")]
+    return "\n".join(lines) + "\nir_front=%d\n" % val
+
+
 def set_policy(text):
     with open(os.path.join(W, "policy.txt"), "w", encoding="utf-8") as f:
         f.write(text)
@@ -47,9 +52,9 @@ def main():
     orig = open(os.path.join(W, "policy.txt"), encoding="utf-8").read()
     batch = "".join(s + "\n" for s in SENTENCES) + "::quit\n"
 
-    set_policy(orig)
+    set_policy(with_front(orig, 0))
     off = answers(run(batch))
-    set_policy(orig + "\nir_front=1\n")
+    set_policy(with_front(orig, 1))
     on = answers(run(batch))
     checks = []
     checks.append(("整批答案逐条一致（front 0 vs 1）", off == on and len(off) >= len(SENTENCES) - 2))
@@ -70,7 +75,7 @@ def main():
     checks.append(("差异账本可写（格式：idx/输入/两侧答案/是否一致）",
                    os.path.isfile(diffp) and open(diffp, encoding="utf-8").read().count("\t") == 4))
 
-    set_policy(orig)
+    set_policy(with_front(orig, 0))
     checks.append(("恢复默认后答案与基线一致", answers(run(batch)) == off))
 
     ok = sum(1 for _, g in checks if g)

@@ -39015,3 +39015,23 @@ hidden 328/328 PASS；capbench PASS
 
 `learn` ⑥ 假端点截断仍偶发（10 次重试不够）；并行下连续截断概率比预期高。
 修：④/⑤/⑥/⑦ 重试上限统一 10→20（仍逐次 sleep 1）。这是测试夹具稳定性，不是产品行为。
+
+## §7.131 P4 irfront-test 四套改显式 policy（2026-11-27）
+
+- `irfront`/`irfrontdiff`/`irfrontgray`/`irfrontstats` 不再用“repo policy 没写 ir_front ⇒ 默认 0”的隐含假设：
+  - 新增 `with_front(text,val)`：删掉旧 `ir_front=` 行再写目标档；
+  - 每个场景显式写 0/1/2；默认二进制与 `-DIR_FRONT_DEFAULT=3` 变体都跑；
+  - 工具支持 `AIP_BIN` 覆盖，便于用变体二进制跑同一套断言。
+- 默认 3 的失败归因从 **27 → 23**（irfront-test 组清零）。
+
+### 首跑读数（`tools/irfronttestfix_blind.py`，新套件 `irfronttestfix`）
+
+```
+=> IR 测试显式 policy 首跑：13/13
+```
+
+### 边界
+
+- 只改测试断言/策略，不改产品行为；
+- `AIP_BIN` 仅测试用；
+- 默认仍 0；剩余 23 套（attention 8 / learning 14 / flake 1）。

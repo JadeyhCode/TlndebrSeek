@@ -12,10 +12,6 @@ focuscap	attention	跨轮焦点词：直答未推焦点
 hypo_frames	learning	假设框架：直写未接
 hypothesis	attention	假设生成：直答路径不同
 interact	learning	互动通道：直写未接
-irfrontdiff	irfront-test	front 0 vs 1 对照：测试假设默认 0
-irfrontgray	irfront-test	关闭模式统计：测试假设默认 0
-irfront	irfront-test	front 0 vs 1 逐字：测试假设默认 0
-irfrontstats	irfront-test	front=0 默认：测试假设默认 0
 logic4	learning	四条逻辑：直写路径
 natcoin	learning	自然说法新词：直写绕过 natcoin
 patternsink	learning	无图判词：直答改变对照

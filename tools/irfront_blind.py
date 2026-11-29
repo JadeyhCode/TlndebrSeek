@@ -4,7 +4,7 @@
 import os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN = os.path.join(ROOT, "build_aip")
+BIN = os.environ.get("AIP_BIN") or os.path.join(ROOT, "build_aip")
 W = os.path.join(ROOT, "_t", "irfront")
 BATCH = ["猫 属于 动物 吗", "猫 是 动物 吗", "猫 不 属于 植物 吗",
          "桌子 会 飞 吗", "今天 天气 很 好"]
@@ -21,6 +21,11 @@ def run(inp, env=None):
 
 def answers(out):
     return [l for l in out.splitlines() if "AI >" in l]
+
+
+def with_front(text, val):
+    lines = [l for l in text.splitlines() if not l.startswith("ir_front=")]
+    return "\n".join(lines) + "\nir_front=%d\n" % val
 
 
 def set_policy(text):
@@ -41,21 +46,21 @@ def main():
     orig = open(os.path.join(W, "policy.txt"), encoding="utf-8").read()
     checks = []
 
-    set_policy(orig + "\nir_front=1\n")
+    set_policy(with_front(orig, 1))
     out = run("猫 是 动物 吗\n::quit\n", env={"AIP_IRFRONT_DBG": "1"})
     checks.append(("front 开：别名句被回写成规范关系",
                    "[irfront] 猫 是 动物 吗 => 猫 属于 动物 吗" in out))
     checks.append(("front 开：答案与直入一致", "对 ， 猫 -[属于]-> 动物" in out))
 
-    set_policy(orig)
+    set_policy(with_front(orig, 0))
     out = run("猫 是 动物 吗\n::quit\n", env={"AIP_IRFRONT_DBG": "1"})
     checks.append(("front 关（默认）：不回写、答案不变",
                    "[irfront]" not in out and "对 ， 猫 -[属于]-> 动物" in out))
 
     batch_in = "".join(x + "\n" for x in BATCH) + "::quit\n"
-    set_policy(orig)
+    set_policy(with_front(orig, 0))
     off = run(batch_in)
-    set_policy(orig + "\nir_front=1\n")
+    set_policy(with_front(orig, 1))
     on = run(batch_in)
     checks.append(("整批答案逐字一致（front 0 vs 1）", answers(off) == answers(on) and answers(on)))
 
@@ -68,13 +73,13 @@ def main():
     set_policy(orig + "\nir_front=1\nir_adapter=0\n")
     out = run("猫 是 动物 吗\n::quit\n", env={"AIP_IRFRONT_DBG": "1"})
     checks.append(("ir_adapter=0 时前置也关闭（无回写）", "[irfront]" not in out))
-    set_policy(orig)
+    set_policy(with_front(orig, 0))
 
-    set_policy(orig + "\nir_front=1\n")
+    set_policy(with_front(orig, 1))
     o1 = run("猫 是 动物 吗\n::quit\n")
     o2 = run("猫 是 动物 吗\n::quit\n")
     checks.append(("front 开读数确定（两次一致）", o1 == o2))
-    set_policy(orig)
+    set_policy(with_front(orig, 0))
 
     ok = sum(1 for _, g in checks if g)
     for name, good in checks:
