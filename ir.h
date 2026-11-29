@@ -129,11 +129,29 @@ static inline void ir_attention_touch(AI *ai, const IrAtom *at) {
         words[n++] = (char *)at->rel;
         words[n++] = (char *)at->b;
         if (at->q) words[n++] = (char *)"吗";
+        ai_learn_causal(ai, words, n);   /* 上一轮答复词 × 这一轮输入词（与文本同） */
         think_run(ai, words, n);
         think_settle(ai);
         micro_drain_queue(ai);   /* 与文本回合一样：把思维提议的沉淀真正应用 */
     }
     agent_attention_update(ai);
+}
+
+/* 直答后把答复分词写进 last_output（下一轮 ai_learn_causal 用它配协变） */
+static inline void ir_last_output_from_answer(AI *ai, const char *answer) {
+    if (!ai || !answer || !answer[0]) return;
+    size_t n = 0;
+    char **ws = ai_tokenize(ai, answer, &n);
+    if (!ws) return;
+    Token *toks[64];
+    size_t m = 0;
+    for (size_t i = 0; i < n && m < 64; ++i) {
+        if (!ws[i] || !ws[i][0]) continue;
+        Token *t = pool_token_intern(ai->pool, ws[i]);
+        if (t) toks[m++] = t;
+    }
+    ai_free_words(ws, n);
+    if (m) ai_set_last_output(ai, toks, m);
 }
 
 static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap) {

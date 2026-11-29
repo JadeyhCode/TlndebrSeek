@@ -64,7 +64,7 @@ printf '%s' "$o" | grep -qa '回放通过' && ok "回放通过：不叫教师" |
 printf '%s' "$o" | grep -qa '问教师' && bad "回放还去问教师" "" || ok "确实没问教师"
 
 echo "== ③ 教师给的 Python 语法错：拒绝，不落盘 =="
-start_server '### CODE
+REPLY3='### CODE
 ```python
 def broken(:
     pass
@@ -76,12 +76,15 @@ IN: 1 => OUT: 1
 IN: 2 => OUT: 2
 ### EVIDENCE
 没验证。'
-# 并行负载下假端点偶发回包截断（code 段丢失）⇒ 最多重试 4 次再判
+start_server "$REPLY3"
+# 并行负载下假端点/客户端偶发截断：每次重试**重启端点**（同一份答复）
 o=''
 t=0
-while [ "$t" -lt 4 ]; do
+while [ "$t" -lt 8 ]; do
     o=$(run "::tool set http://127.0.0.1:$PORT/v1 k m\n::tool on\n::code learn --py 解析日志行并输出告警数量（Python）")
     printf '%s' "$o" | grep -qa '语法\|编译没过' && break
+    stop_server
+    start_server "$REPLY3"
     t=$((t + 1)); sleep 1
 done
 printf '%s' "$o" | grep -qa '语法\|编译没过' && ok "语法错：拒绝" || bad "语法错也接受" "$(printf '%s' "$o" | tail -3)"

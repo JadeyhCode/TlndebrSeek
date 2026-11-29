@@ -1,6 +1,5 @@
 # §7.130 ir_front=3 默认迁移：失败套件归因（2026-11-27；英语守卫后 27 套）
 # suite	category	first_fail_or_note
-biases	attention	因果标记：直答绕过偏置记录
 bucketload	learning	AIP_NODATA 对照失效：直写陈述不经数据层
 consistency	learning	教→问→存盘→重载自洽：直写路径与文本路径状态不同
 consolidate	learning	沉淀标记：直写未走沉淀

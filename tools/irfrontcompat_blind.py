@@ -16,18 +16,18 @@ def run():
 def main():
     checks = []
     rows = [l for l in open(MAN, encoding="utf-8") if l.strip() and not l.startswith("#")]
-    checks.append(("归因表 21 套", len(rows) == 16))
+    checks.append(("归因表 21 套", len(rows) == 15))
     cats = {}
     for l in rows:
         c = l.split("\t")[1]
         cats[c] = cats.get(c, 0) + 1
-    checks.append(("分组覆盖 attention/learning/flake（irfront-test 已清零）",
-                   all(k in cats for k in ("attention", "learning", "flake")) and
-                   "irfront-test" not in cats))
+    checks.append(("分组覆盖 learning/flake（attention/irfront-test 已清零）",
+                   all(k in cats for k in ("learning", "flake")) and
+                   "attention" not in cats and "irfront-test" not in cats))
 
     rc, out = run()
     checks.append(("工具正常退出", rc == 0))
-    checks.append(("输出归因计数 21", "归因 16 套" in out))
+    checks.append(("输出归因计数 21", "归因 15 套" in out))
     checks.append(("变体编译/直答/英语/开放问句/dirtyentity 全 OK",
                    out.count("：OK") >= 5 and "dirtyentity（变体）：OK" in out))
     checks.append(("下一步建议含 attention/learning/irfront-test",

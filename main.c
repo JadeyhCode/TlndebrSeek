@@ -4535,6 +4535,7 @@ int main(int argc, char **argv) {
         int irr = ir_front_observe(a->brain, input, irfront_buf, sizeof irfront_buf);
         if (irr == 2) {                       /* §7.120 核直接吃 IR 的答复 */
             printf("AI > %s\n", irfront_buf);
+            ir_last_output_from_answer(a->brain, irfront_buf);   /* 下一轮因果协变用 */
             continue;
         }
         if (irr) input = irfront_buf;
