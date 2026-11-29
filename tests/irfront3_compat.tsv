@@ -1,6 +1,5 @@
 # §7.130 ir_front=3 默认迁移：失败套件归因（2026-11-27；英语守卫后 27 套）
 # suite	category	first_fail_or_note
-askback	attention	追问回话：默认直答改变追问触发
 biases	attention	因果标记：直答绕过偏置记录
 bucketload	learning	AIP_NODATA 对照失效：直写陈述不经数据层
 consistency	learning	教→问→存盘→重载自洽：直写路径与文本路径状态不同
@@ -19,4 +18,3 @@ revision	learning	改口提示：直写未接改口
 selfmod	learning	写入账：直写未走受审通道
 thinking	attention	每轮想：直答跳过思考层
 tokenop	learning	改口：直写未接
-unsolved	attention	未解注意力来源：直答未标

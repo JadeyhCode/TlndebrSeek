@@ -188,6 +188,9 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
             }
             int rc = ai_write_rel(ai, A, B, at.rid, at.neg ? 1 : 0, AI_WSRC_RELATION);
             if (rc == 0) {
+                agent_teach_mark(ai, A, at.rid, B, at.neg ? 1 : 0);   /* 与文本学习同：留教学标记/改口锚 */
+                if (A->name && strlen(A->name) < sizeof ai->last_subject)
+                    snprintf(ai->last_subject, sizeof ai->last_subject, "%s", A->name);
                 if (had)
                     snprintf(out, cap, "我 知道 ： %s %s%s %s", at.a, at.neg ? "不 " : "", at.rel, at.b);
                 else if (other) {
@@ -215,19 +218,31 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
         if (A && B) {
             int pos = rel_direct(A, at.rid, B);
             int neg = rel_direct_neg(A, at.rid, B);
-            const char *mark = rel_is_excl(ai, at.rid) ? "·独占" : "";
+            int other_pos = 0;
+            if (rel_is_excl(ai, at.rid)) {
+                uint16_t bit = (uint16_t)(1u << (at.rid - 1));
+                for (size_t ei = 0; ei < A->count; ++ei) {
+                    const AssocEntry *e = &token_assocs_ro(A)[ei];
+                    if (e->main && e->main != B && !e->nrel && (e->rel & bit)) { other_pos = 1; break; }
+                }
+            }
+            const char *mark = (rel_is_excl(ai, at.rid) && other_pos) ? "·独占" : "";
+            int fact_neg = -1;
             if (at.neg) {
-                if (neg) { snprintf(out, cap, "对 ， %s -[不 %s]-> %s", at.a, at.rel, at.b); }
-                else if (pos) { snprintf(out, cap, "不 对 ， %s -[%s]-> %s", at.a, at.rel, at.b); }
+                if (neg) { snprintf(out, cap, "对 ， %s -[不 %s]-> %s", at.a, at.rel, at.b); fact_neg = 1; }
+                else if (pos) { snprintf(out, cap, "不 对 ， %s -[%s]-> %s", at.a, at.rel, at.b); fact_neg = 0; }
                 else return 0;
             } else {
-                if (pos) { snprintf(out, cap, "对 ， %s -[%s]-> %s", at.a, at.rel, at.b); }
-                else if (neg) { snprintf(out, cap, "不 对 ， %s -[不 %s%s]-> %s", at.a, at.rel, mark, at.b); }
+                if (pos) { snprintf(out, cap, "对 ， %s -[%s]-> %s", at.a, at.rel, at.b); fact_neg = 0; }
+                else if (neg) { snprintf(out, cap, "不 对 ， %s -[不 %s%s]-> %s", at.a, at.rel, mark, at.b); fact_neg = 1; }
                 else {
                     /* §7.123 传递/继承推出来的真值：给链（最多 3 跳），与文本路径同形 */
                     Proof pf; memset(&pf, 0, sizeof pf);
                     rel_solve(ai, A, at.rid, B, 0, &pf);
                     if (pf.status == 1 && pf.n >= 2) {
+                        int inherit = (pf.n >= 3 && at.rid != REL_IS_A &&
+                                       pf.step[1].rel == REL_IS_A &&
+                                       pf.step[pf.n - 1].rel == at.rid);
                         size_t o = (size_t)snprintf(out, cap, "对 ， ");
                         size_t hops = 0;
                         for (size_t i = 1; i < pf.n && hops < 3; ++i, ++hops) {
@@ -238,8 +253,10 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
                             const char *rn = pf.step[i].rel ? rel_name_of(ai, pf.step[i].rel) : "?";
                             o += (size_t)snprintf(out + o, cap - o, "%s%s -[%s%s]-> %s",
                                                   hops ? " ； " : "", fr, rn,
-                                                  hops ? "" : "·传递", to);
+                                                  hops ? "" : (inherit ? "·继承" : "·传递"), to);
                         }
+                        fact_neg = 0;
+                        agent_askback_arm(ai, A, at.rid, at.neg ? 1 : 0, B, 0, 2, fact_neg);
                         ir_attention_touch(ai, &at);
                         g_irf.direct++;
                         g_irf.rewrites++;
@@ -248,6 +265,8 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
                     return 0;
                 }
             }
+            if (fact_neg >= 0)
+                agent_askback_arm(ai, A, at.rid, at.neg ? 1 : 0, B, 0, 2, fact_neg);
             ir_attention_touch(ai, &at);
             g_irf.direct++;
             g_irf.rewrites++;

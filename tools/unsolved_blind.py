@@ -15,7 +15,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN = os.path.join(ROOT, "build_aip")
+BIN = os.environ.get("AIP_BIN") or os.path.join(ROOT, "build_aip")
 W = os.path.join(ROOT, "_t", "unsolved")
 
 

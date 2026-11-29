@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """irfrontcompat.py — §7.130 ir_front=3 默认迁移的失败套件归因/兼容压测。
 
-- 读 `tests/irfront3_compat.tsv`：20 套红，按 attention/learning/text-shell/flake 分组；
+- 读 `tests/irfront3_compat.tsv`：18 套红，按 attention/learning/text-shell/flake 分组；
 - 编译一个**仅用于压测**的变体（-DIR_FRONT_DEFAULT=3，不改线上默认）；
 - 验证变体：核心陈述/问句直答、英语不被 IR 抢、开放问句回退、dirtyentity 11/11；
 - 输出分组计数与下一步建议；`--strict` 在归因表缺套件时 rc=1。
@@ -99,7 +99,7 @@ def main():
     de = (r.stdout + r.stderr).decode("utf-8", "replace")
     print("[IR迁移] dirtyentity（变体）：%s" % ("OK" if "PASS dirtyentity" in de else "FAIL"))
 
-    print("[IR迁移] 下一步：先迁 attention 组（5 套）再迁 learning 组（14 套）；")
+    print("[IR迁移] 下一步：先迁 attention 组（3 套）再迁 learning 组（14 套）；")
     print("          irfront-test 4 套已改成显式 policy（irfronttestfix 看护）。")
     return 1 if (errs or a.strict and len(rows) < len(reg)) else 0
 

@@ -39078,3 +39078,22 @@ hidden 328/328 PASS；capbench PASS
 - 只接独占关系冲突；多值/否定改口仍走文本；
 - `conflict_attn_blind.py` 支持 `AIP_BIN`，便于两档二进制跑同一套断言；
 - 默认仍 0。
+
+## §7.134 P4 attention 组第三步：直答也挂追问/未解（askback/unsolved）（2026-11-27）
+
+- IR 直答补学习后处理：`agent_teach_mark`、`last_subject`、`agent_askback_arm(kind=2)`；
+- 继承答案改成与文本同形的链：`对 ， 猫 -[属于·继承]-> 动物 ； 动物 -[有]-> 毛`；
+- `·独占` 只在“主语已有别的同类正边”时标注（与文本一致）；
+- 默认 3 变体下 `askback` PASS、`unsolved` 4/4；失败归因 20 → **18**（attention 组 5→3）。
+
+### 首跑读数（`tools/iraskback_blind.py`，新套件 `iraskback`）
+
+```
+=> IR 追问/未解首跑：6/6
+```
+
+### 边界
+
+- 只覆盖确认/纠正挂起；`biases`/`hypothesis`/`thinking` 仍在 attention 组待迁；
+- 继承链只在“首跳属于、末跳目标关系”时标 `·继承`；
+- 默认仍 0。
