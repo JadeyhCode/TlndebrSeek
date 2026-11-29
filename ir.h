@@ -132,13 +132,23 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
     /* §7.120 路径 3：**直接吃 IR 回答**（只对核心关系、肯定问句、真值为真）。
      * 其它情况一律回退原文，交给文本管线——这是“核吃 IR”的第一小步，不是默认切换。 */
     if (mode == 3 && at.kind == IR_REL && at.rid && at.rid < REL_DYN_BASE) {
-        /* §7.124 新词也直接建池写边：与文本管线一样先 intern，避免“新词陈述必须回退文本” */
-        Token *A = at.a[0] ? pool_token_intern(ai->pool, at.a) : NULL;
-        Token *B = at.b[0] ? pool_token_intern(ai->pool, at.b) : NULL;
+        /* §7.124/§7.126 新词也直接建池写边；§7.126 外壳对齐文本：
+         * 新词/新事实 ⇒ `记下 了 ：`（新词附“当场造”）；已有同一事实 ⇒ `我 知道 ：`。 */
+        Token *A = at.a[0] ? pool_find(ai->pool, at.a) : NULL;
+        Token *B = at.b[0] ? pool_find(ai->pool, at.b) : NULL;
+        int newa = (A == NULL), newb = (B == NULL);
+        if (!A && at.a[0]) A = pool_token_intern(ai->pool, at.a);
+        if (!B && at.b[0]) B = pool_token_intern(ai->pool, at.b);
         if (A && B) {
+            int had = at.neg ? rel_direct_neg(A, at.rid, B) : rel_direct(A, at.rid, B);
             int rc = ai_write_rel(ai, A, B, at.rid, at.neg ? 1 : 0, AI_WSRC_RELATION);
             if (rc == 0) {
-                snprintf(out, cap, "我 知道 ： %s %s%s %s", at.a, at.neg ? "不 " : "", at.rel, at.b);
+                if (had)
+                    snprintf(out, cap, "我 知道 ： %s %s%s %s", at.a, at.neg ? "不 " : "", at.rel, at.b);
+                else {
+                    (void)newa; (void)newb;
+                    snprintf(out, cap, "记下 了 ： %s %s%s %s", at.a, at.neg ? "不 " : "", at.rel, at.b);
+                }
                 g_irf.direct++;
                 g_irf.rewrites++;
                 return 2;

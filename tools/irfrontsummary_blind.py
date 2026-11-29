@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """irfrontsummary_blind.py — §7.102 IR 前置命中汇总/清零首跑。"""
-import os, shutil, subprocess, sys
+import os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.join(ROOT, "build_aip")
@@ -52,7 +52,9 @@ def main():
     set_policy(orig + "\nir_front=1\n")
     o1 = run("::irfront reset\n猫 是 动物 吗\n::irfront summary\n::quit\n")
     o2 = run("::irfront reset\n猫 是 动物 吗\n::irfront summary\n::quit\n")
-    checks.append(("读数确定（两次一致）", o1 == o2))
+    # 账本里的“最近”带秒级时间戳，跨秒会假红 ⇒ 归一后再比
+    norm = lambda s: re.sub(r"最近：\d+", "最近：<ts>", s)
+    checks.append(("读数确定（两次一致，忽略时间戳）", norm(o1) == norm(o2)))
 
     ok = sum(1 for _, g in checks if g)
     for name, good in checks:
