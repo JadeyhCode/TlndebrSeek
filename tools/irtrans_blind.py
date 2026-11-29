@@ -36,13 +36,13 @@ def main():
     out = run("ir_front=3", pre + "甲 属于 丙 吗\n::quit\n")
     checks.append(("传递真值直接给链（逐字）", CHAIN in out))
     out3 = run("ir_front=3", pre + "甲 属于 丙 吗\n::irfront show\n::quit\n")
-    checks.append(("直接答计数=1（链查询；新词陈述走文本）", "直接答 1" in out3))
+    checks.append(("直接答计数=3（2 新词陈述 + 1 链）", "直接答 3" in out3))
 
     off = run("ir_front=0", pre + "甲 属于 丙 吗\n::quit\n")
     checks.append(("文本路径同一条链", CHAIN in off))
 
     out = run("ir_front=3", pre + "丙 属于 甲 吗\n::irfront show\n::quit\n")
-    checks.append(("反向不可证回退（直接答 0，无链）", "直接答 0" in out))
+    checks.append(("反向不可证回退（直接答 2=两条陈述，无链）", "直接答 2" in out))
 
     out = run("ir_front=3", pre + "甲 喜欢 丙 吗\n::quit\n")
     checks.append(("非传递关系不强推（不问链）", CHAIN not in out and "属于·传递" not in out))

@@ -132,7 +132,9 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
     /* §7.120 路径 3：**直接吃 IR 回答**（只对核心关系、肯定问句、真值为真）。
      * 其它情况一律回退原文，交给文本管线——这是“核吃 IR”的第一小步，不是默认切换。 */
     if (mode == 3 && at.kind == IR_REL && at.rid && at.rid < REL_DYN_BASE) {
-        Token *A = pool_find(ai->pool, at.a), *B = pool_find(ai->pool, at.b);
+        /* §7.124 新词也直接建池写边：与文本管线一样先 intern，避免“新词陈述必须回退文本” */
+        Token *A = at.a[0] ? pool_token_intern(ai->pool, at.a) : NULL;
+        Token *B = at.b[0] ? pool_token_intern(ai->pool, at.b) : NULL;
         if (A && B) {
             int rc = ai_write_rel(ai, A, B, at.rid, at.neg ? 1 : 0, AI_WSRC_RELATION);
             if (rc == 0) {
