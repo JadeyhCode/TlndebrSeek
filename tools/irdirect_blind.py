@@ -46,7 +46,9 @@ def main():
     out = run("ir_front=3", "猫 属于 动物 吗\n::irfront show\n::quit\n")
     checks.append(("直接答计数=1", "直接答 1" in out))
     out = run("ir_front=3", "猫 属于 植物 吗\n::irfront show\n::quit\n")
-    checks.append(("不可证/否定回退：直接答 0", "直接答 0" in out and "不 对" in out))
+    checks.append(("假问句（有负边）直接答：不对 + 直接答 1", "直接答 1" in out and "不 对" in out))
+    out = run("ir_front=3", "猫 属于 石头 吗\n::irfront show\n::quit\n")
+    checks.append(("无边问句回退：直接答 0", "直接答 0" in out and "不 太 懂" in out))
 
     out = run("ir_front=3", "猫 属于 动物\n::rel 猫\n::quit\n")
     checks.append(("陈述句仍走文本学习（::rel 有边）", "猫 --[属于]--> 动物" in out))

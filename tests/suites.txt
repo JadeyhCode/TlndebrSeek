@@ -99,6 +99,7 @@ benchlayers|python3 tools/benchlayers_blind.py
 schemapersist|python3 tools/schemapersist_blind.py
 irdirect|python3 tools/irdirect_blind.py
 irassert|python3 tools/irassert_blind.py
+irneg|python3 tools/irneg_blind.py
 # 切分可选：拆解 / 合并 / 中转词容错 / 碎片护栏（本机实测 3.8s）
 segmentation|sh tests/segmentation.sh
 # 反事实：假设世界可推、不越界、能外推、**绝不进图**（本机实测 3.6s）

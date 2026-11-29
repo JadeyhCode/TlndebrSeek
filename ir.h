@@ -143,10 +143,21 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
             }
         }
     }
-    if (mode == 3 && at.kind == IR_QUERY && !at.neg && at.rid && at.rid < REL_DYN_BASE) {
-        int truth = 0, ev = 0;
-        if (ir_solve(ai, &at, &truth, &ev) == 0 && truth > 0) {
-            snprintf(out, cap, "对 ， %s -[%s]-> %s", at.a, at.rel, at.b);
+    if (mode == 3 && at.kind == IR_QUERY && at.rid && at.rid < REL_DYN_BASE) {
+        Token *A = pool_find(ai->pool, at.a), *B = pool_find(ai->pool, at.b);
+        if (A && B) {
+            int pos = rel_direct(A, at.rid, B);
+            int neg = rel_direct_neg(A, at.rid, B);
+            const char *mark = rel_is_excl(ai, at.rid) ? "·独占" : "";
+            if (at.neg) {
+                if (neg) { snprintf(out, cap, "对 ， %s -[不 %s]-> %s", at.a, at.rel, at.b); }
+                else if (pos) { snprintf(out, cap, "不 对 ， %s -[%s]-> %s", at.a, at.rel, at.b); }
+                else return 0;
+            } else {
+                if (pos) { snprintf(out, cap, "对 ， %s -[%s]-> %s", at.a, at.rel, at.b); }
+                else if (neg) { snprintf(out, cap, "不 对 ， %s -[不 %s%s]-> %s", at.a, at.rel, mark, at.b); }
+                else return 0;
+            }
             g_irf.direct++;
             g_irf.rewrites++;
             return 2;
