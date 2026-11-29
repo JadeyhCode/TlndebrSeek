@@ -105,6 +105,7 @@ irassert2|python3 tools/irassert2_blind.py
 irfront3decision|python3 tools/irfront3decision_blind.py
 irwording|python3 tools/irwording_blind.py
 irwording2|python3 tools/irwording2_blind.py
+irquestion|python3 tools/irquestion_blind.py
 # 切分可选：拆解 / 合并 / 中转词容错 / 碎片护栏（本机实测 3.8s）
 segmentation|sh tests/segmentation.sh
 # 反事实：假设世界可推、不越界、能外推、**绝不进图**（本机实测 3.6s）

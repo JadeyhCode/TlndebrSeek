@@ -132,6 +132,8 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
     /* §7.120 路径 3：**直接吃 IR 回答**（只对核心关系、肯定问句、真值为真）。
      * 其它情况一律回退原文，交给文本管线——这是“核吃 IR”的第一小步，不是默认切换。 */
     if (mode == 3 && at.kind == IR_REL && at.rid && at.rid < REL_DYN_BASE) {
+        /* 开放问句（`他属于什么`）不带 吗，但也不能当陈述学掉 ⇒ 交给文本管线拒答 */
+        if (ai_token_has_question_word(at.a) || ai_token_has_question_word(at.b)) return 0;
         /* §7.124/§7.126 新词也直接建池写边；§7.126 外壳对齐文本：
          * 新词/新事实 ⇒ `记下 了 ：`（新词附“当场造”）；已有同一事实 ⇒ `我 知道 ：`。 */
         Token *A = at.a[0] ? pool_find(ai->pool, at.a) : NULL;
