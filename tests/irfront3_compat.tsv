@@ -1,0 +1,29 @@
+# §7.130 ir_front=3 默认迁移：失败套件归因（2026-11-27；英语守卫后 27 套）
+# suite	category	first_fail_or_note
+askback	attention	追问回话：默认直答改变追问触发
+attention	attention	预算不对：默认直答不计注意力预算
+biases	attention	因果标记：直答绕过偏置记录
+bucketload	learning	AIP_NODATA 对照失效：直写陈述不经数据层
+conflictattn	attention	冲突写进 conflict.tsv：IR 直写未走冲突注意力
+consistency	learning	教→问→存盘→重载自洽：直写路径与文本路径状态不同
+consolidate	learning	沉淀标记：直写未走沉淀
+derivation	learning	推导链：直答跳过推导记账
+focuscap	attention	跨轮焦点词：直答未推焦点
+hypo_frames	learning	假设框架：直写未接
+hypothesis	attention	假设生成：直答路径不同
+interact	learning	互动通道：直写未接
+irfrontdiff	irfront-test	front 0 vs 1 对照：测试假设默认 0
+irfrontgray	irfront-test	关闭模式统计：测试假设默认 0
+irfront	irfront-test	front 0 vs 1 逐字：测试假设默认 0
+irfrontstats	irfront-test	front=0 默认：测试假设默认 0
+logic4	learning	四条逻辑：直写路径
+natcoin	learning	自然说法新词：直写绕过 natcoin
+patternsink	learning	无图判词：直答改变对照
+policywords	learning	呢句入队：默认直答路径
+py	flake	假端点并行截断（非默认 3 语义）
+relations	learning	关系学习端到端：直写状态不同
+revision	learning	改口提示：直写未接改口
+selfmod	learning	写入账：直写未走受审通道
+thinking	attention	每轮想：直答跳过思考层
+tokenop	learning	改口：直写未接
+unsolved	attention	未解注意力来源：直答未标

@@ -104,6 +104,10 @@ static inline void ir_render(const IrAtom *at, char *buf, size_t cap) {
 
 /* §7.101 前置统计（进程内计数 + 命中账本）：tries=非命令输入、rewrites=实际回写、
  * unknown=适配器接不住、same=回写后与原文相同、cmds=命令跳过。 */
+/* 默认档：编译期可覆盖（`-DIR_FRONT_DEFAULT=3` 用于默认迁移压测，不改线上默认） */
+#ifndef IR_FRONT_DEFAULT
+#define IR_FRONT_DEFAULT 0
+#endif
 typedef struct { size_t tries, rewrites, unknown, same, cmds, gray, gray_skip, direct; } IrFrontStats;
 static IrFrontStats g_irf;
 
@@ -112,8 +116,15 @@ static IrFrontStats g_irf;
 static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap) {
     if (!ai || !in || !out || !cap || !*in) return 0;
     if (in[0] == ':') { g_irf.cmds++; return 0; }
+    /* 英文字面量归英语适配器管：IR 只处理中文关系句，别把 `cat can fly` 当陈述学 */
+    if (en_ascii_only(in)) return 0;
+    /* 引导语（我说/你觉得/据说…）后面常是“教学型问句”，文本管线要剥壳再学；IR 不抢 */
+    for (size_t li = 0; li < g_lead_n; ++li) {
+        size_t ll = strlen(g_lead[li].w);
+        if (ll && !strncmp(in, g_lead[li].w, ll)) return 0;
+    }
     if (!aip_policy_int("ir_adapter", 1)) return 0;
-    long mode = aip_policy_int("ir_front", 0);
+    long mode = aip_policy_int("ir_front", IR_FRONT_DEFAULT);
     if (!mode) return 0;
     g_irf.tries++;
     IrAtom at;
@@ -316,7 +327,7 @@ static inline int irfront_cmd(AI *ai, const char *arg) {
         return irfront_ab_cmd(ai, q);
     }
     if (!strncmp(p, "gray-report", 11)) {
-        long mode = aip_policy_int("ir_front", 0);
+        long mode = aip_policy_int("ir_front", IR_FRONT_DEFAULT);
         printf("[IR灰度] 模式=%ld（0=关 1=全开 2=灰度）｜ 尝试 %zu，灰度命中 %zu，灰度透传 %zu，回写 %zu，UNKNOWN %zu\n",
                mode, g_irf.tries, g_irf.gray, g_irf.gray_skip, g_irf.rewrites, g_irf.unknown);
         if (mode != 2) {
@@ -362,7 +373,7 @@ static inline int irfront_cmd(AI *ai, const char *arg) {
         return 1;
     }
     printf("[IR前置] 开关：ir_adapter=%ld ir_front=%ld（0=关 1=全开 2=灰度：仅核心关系）\n",
-           aip_policy_int("ir_adapter", 1), aip_policy_int("ir_front", 0));
+           aip_policy_int("ir_adapter", 1), aip_policy_int("ir_front", IR_FRONT_DEFAULT));
     printf("[IR前置] 本进程：尝试 %zu，回写 %zu，UNKNOWN %zu，原样 %zu，命令跳过 %zu，灰度命中 %zu，灰度透传 %zu，直接答 %zu\n",
            g_irf.tries, g_irf.rewrites, g_irf.unknown, g_irf.same, g_irf.cmds,
            g_irf.gray, g_irf.gray_skip, g_irf.direct);
