@@ -141,6 +141,11 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
     if (in[0] == ':') { g_irf.cmds++; return 0; }
     /* 英文字面量归英语适配器管：IR 只处理中文关系句，别把 `cat can fly` 当陈述学 */
     if (en_ascii_only(in)) return 0;
+    /* 假设/反事实句归假设层（`如果 猫 属于 鸟`），IR 不抢 */
+    if (!strncmp(in, "如果", 6) || !strncmp(in, "假设", 6) ||
+        !strncmp(in, "假如", 6) || !strncmp(in, "要是", 6)) return 0;
+    /* 假设层活着时，问句要走假设感知的文本路径（直答只看图，会看不见假设） */
+    if (ai->hypo.depth > 0) return 0;
     /* 引导语（我说/你觉得/据说…）后面常是“教学型问句”，文本管线要剥壳再学；IR 不抢 */
     for (size_t li = 0; li < g_lead_n; ++li) {
         size_t ll = strlen(g_lead[li].w);
