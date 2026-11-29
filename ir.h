@@ -31,6 +31,7 @@ typedef struct {
     char   cmd[256];
     char   note[128];
 } IrAtom;
+static inline int ir_solve(AI *ai, const IrAtom *at, int *truth, int *ev);
 
 static inline const char *ir_kind_name(IrKind k) {
     switch (k) {
@@ -103,7 +104,7 @@ static inline void ir_render(const IrAtom *at, char *buf, size_t cap) {
 
 /* §7.101 前置统计（进程内计数 + 命中账本）：tries=非命令输入、rewrites=实际回写、
  * unknown=适配器接不住、same=回写后与原文相同、cmds=命令跳过。 */
-typedef struct { size_t tries, rewrites, unknown, same, cmds, gray, gray_skip; } IrFrontStats;
+typedef struct { size_t tries, rewrites, unknown, same, cmds, gray, gray_skip, direct; } IrFrontStats;
 static IrFrontStats g_irf;
 
 /* §7.100 IR 前置（受控开关）：把能解析的句子回写成规范文本再送进现有管线。
@@ -128,6 +129,17 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
     }
     if (mode == 2) g_irf.gray++;
     ir_render(&at, out, cap);
+    /* §7.120 路径 3：**直接吃 IR 回答**（只对核心关系、肯定问句、真值为真）。
+     * 其它情况一律回退原文，交给文本管线——这是“核吃 IR”的第一小步，不是默认切换。 */
+    if (mode == 3 && at.kind == IR_QUERY && !at.neg && at.rid && at.rid < REL_DYN_BASE) {
+        int truth = 0, ev = 0;
+        if (ir_solve(ai, &at, &truth, &ev) == 0 && truth > 0) {
+            snprintf(out, cap, "对 ， %s -[%s]-> %s", at.a, at.rel, at.b);
+            g_irf.direct++;
+            g_irf.rewrites++;
+            return 2;
+        }
+    }
     if (!strcmp(in, out)) { g_irf.same++; return 0; }
     g_irf.rewrites++;
     if (getenv("AIP_IRFRONT_DBG"))
@@ -267,9 +279,9 @@ static inline int irfront_cmd(AI *ai, const char *arg) {
     }
     printf("[IR前置] 开关：ir_adapter=%ld ir_front=%ld（0=关 1=全开 2=灰度：仅核心关系）\n",
            aip_policy_int("ir_adapter", 1), aip_policy_int("ir_front", 0));
-    printf("[IR前置] 本进程：尝试 %zu，回写 %zu，UNKNOWN %zu，原样 %zu，命令跳过 %zu，灰度命中 %zu，灰度透传 %zu\n",
+    printf("[IR前置] 本进程：尝试 %zu，回写 %zu，UNKNOWN %zu，原样 %zu，命令跳过 %zu，灰度命中 %zu，灰度透传 %zu，直接答 %zu\n",
            g_irf.tries, g_irf.rewrites, g_irf.unknown, g_irf.same, g_irf.cmds,
-           g_irf.gray, g_irf.gray_skip);
+           g_irf.gray, g_irf.gray_skip, g_irf.direct);
     printf("          命中账本：_t/ir_front_stats.tsv（有回写才追加）\n");
     return 1;
 }

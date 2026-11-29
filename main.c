@@ -4532,8 +4532,12 @@ int main(int argc, char **argv) {
         /* §7.100 IR 前置（默认关）：能解析的句子先回写成规范文本，再走原管线。
          * UNKNOWN/命令/中文以外的算式原样透传；`ir_front=0` 时完全不变。 */
         char irfront_buf[512];
-        if (ir_front_observe(a->brain, input, irfront_buf, sizeof irfront_buf))
-            input = irfront_buf;
+        int irr = ir_front_observe(a->brain, input, irfront_buf, sizeof irfront_buf);
+        if (irr == 2) {                       /* §7.120 核直接吃 IR 的答复 */
+            printf("AI > %s\n", irfront_buf);
+            continue;
+        }
+        if (irr) input = irfront_buf;
 
         /* 元命令：::xxx 与 :xxx 都认 */
         const char *cmd = NULL;
