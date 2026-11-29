@@ -131,6 +131,18 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
     ir_render(&at, out, cap);
     /* §7.120 路径 3：**直接吃 IR 回答**（只对核心关系、肯定问句、真值为真）。
      * 其它情况一律回退原文，交给文本管线——这是“核吃 IR”的第一小步，不是默认切换。 */
+    if (mode == 3 && at.kind == IR_REL && at.rid && at.rid < REL_DYN_BASE) {
+        Token *A = pool_find(ai->pool, at.a), *B = pool_find(ai->pool, at.b);
+        if (A && B) {
+            int rc = ai_write_rel(ai, A, B, at.rid, at.neg ? 1 : 0, AI_WSRC_RELATION);
+            if (rc == 0) {
+                snprintf(out, cap, "我 知道 ： %s %s%s %s", at.a, at.neg ? "不 " : "", at.rel, at.b);
+                g_irf.direct++;
+                g_irf.rewrites++;
+                return 2;
+            }
+        }
+    }
     if (mode == 3 && at.kind == IR_QUERY && !at.neg && at.rid && at.rid < REL_DYN_BASE) {
         int truth = 0, ev = 0;
         if (ir_solve(ai, &at, &truth, &ev) == 0 && truth > 0) {
