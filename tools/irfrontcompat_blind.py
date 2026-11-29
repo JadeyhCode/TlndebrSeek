@@ -16,7 +16,7 @@ def run():
 def main():
     checks = []
     rows = [l for l in open(MAN, encoding="utf-8") if l.strip() and not l.startswith("#")]
-    checks.append(("归因表 21 套", len(rows) == 21))
+    checks.append(("归因表 21 套", len(rows) == 20))
     cats = {}
     for l in rows:
         c = l.split("\t")[1]
@@ -27,7 +27,7 @@ def main():
 
     rc, out = run()
     checks.append(("工具正常退出", rc == 0))
-    checks.append(("输出归因计数 21", "归因 21 套" in out))
+    checks.append(("输出归因计数 21", "归因 20 套" in out))
     checks.append(("变体编译/直答/英语/开放问句/dirtyentity 全 OK",
                    out.count("：OK") >= 5 and "dirtyentity（变体）：OK" in out))
     checks.append(("下一步建议含 attention/learning/irfront-test",

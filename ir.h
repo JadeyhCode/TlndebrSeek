@@ -166,6 +166,7 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
             int had = at.neg ? rel_direct_neg(A, at.rid, B) : rel_direct(A, at.rid, B);
             /* §7.127 独占关系的冲突提示：文本路径会在写新对象时提示旧对象，这里对齐 */
             const char *other = NULL;
+            Token *other_tok = NULL;
             if (!had && !at.neg && at.rid < REL_DYN_BASE && rel_is_excl(ai, at.rid)) {
                 uint16_t bit = (uint16_t)(1u << (at.rid - 1));
                 for (size_t ei = 0; ei < A->count; ++ei) {
@@ -181,6 +182,7 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
                     rel_solve_go(ai, B, REL_IS_A, e->main, 0, &ipf, 1, NULL, 0);
                     if (ipf.status > 0) continue;
                     other = e->main->name;
+                    other_tok = e->main;
                     break;
                 }
             }
@@ -196,6 +198,10 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
                 } else {
                     (void)newa; (void)newb;
                     snprintf(out, cap, "记下 了 ： %s %s%s %s", at.a, at.neg ? "不 " : "", at.rel, at.b);
+                }
+                if (other_tok) {
+                    agent_note_conflict(ai, A, at.rid, B, other_tok);
+                    if (agent_conflict_ask_on(ai)) agent_retract_arm(ai, A, other_tok, at.rid);
                 }
                 ir_attention_touch(ai, &at);
                 g_irf.direct++;

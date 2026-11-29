@@ -39059,3 +39059,22 @@ hidden 328/328 PASS；capbench PASS
 
 `irneg` 的 7 问逐字对比在回退句上差一个随机语气前缀（`大概，`）：注意力更新改变了随机序列。
 修：对比前归一语气前缀（`大概，/估计，/应该，/大概 吧，`），与其它 IR 套件口径一致。
+
+## §7.133 P4 attention 组第二步：IR 冲突进 conflict.tsv/注意力（2026-11-27）
+
+- IR 直写独占关系发现冲突时，除文本外壳外补副作用：
+  `agent_note_conflict(A, rid, B, old)`（写 `_t/conflict.tsv` + 焦点权重 2.0 + 冲突注意力来源），
+  并按 `agent_conflict_ask_on` 决定是否 `agent_retract_arm`；
+- `conflictattn` 在默认 3 变体下 **5/5**；默认 3 失败归因 21 → **20**（attention 组 6→5）。
+
+### 首跑读数（`tools/irconfattn_blind.py`，新套件 `irconfattn`）
+
+```
+=> IR 冲突注意力首跑：5/5
+```
+
+### 边界
+
+- 只接独占关系冲突；多值/否定改口仍走文本；
+- `conflict_attn_blind.py` 支持 `AIP_BIN`，便于两档二进制跑同一套断言；
+- 默认仍 0。
