@@ -232,6 +232,12 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
             const RelDef *rdef = rel_by_id(at.rid);
             const char *rshow = (at.neg && rdef && rdef->neg) ? rdef->neg : at.rel;
             int rc = ai_write_rel(ai, A, B, at.rid, at.neg ? 1 : 0, AI_WSRC_RELATION);
+            if (rc == 0) {
+                /* 感知共现照记（与文本同一写入口；写入账里的“感知”档） */
+                Token *rt = pool_find(ai->pool, at.rel);
+                if (rt && rt != A) { ai_write_assoc(ai, A, rt, AI_WSRC_PERCEIVE); ai_learn_pair(ai, A, rt); }
+                if (rt && rt != B) { ai_write_assoc(ai, rt, B, AI_WSRC_PERCEIVE); ai_learn_pair(ai, rt, B); }
+            }
             if (rc == 0 && g_obs_revised) {
                 /* §7.139 观测改口：后说的极性替换先说的；留 [修正:…] 标记（受审通道） */
                 ModIntent in;

@@ -39224,3 +39224,23 @@ hidden 328/328 PASS；capbench PASS
 - 只挡单字虚词/功能词；多词主语里的副词仍由文本路径处理；
 - 动态关系/假设/看法路径不变；
 - 默认仍 0。
+
+## §7.141 P4 learning 组第四步：直写补感知账 + 补丁发送（selfmod）（2026-11-27）
+
+- 直写陈述后补感知共现：`ai_write_assoc(..., AI_WSRC_PERCEIVE)` + `ai_learn_pair`
+  （写入账“感知”档照记；`::safe` 的路由/审计计数与文本一致）；
+- 直答分支接补丁输出口：`patch_stage_all` → `micro_patch_act` → `patch_emit_all`
+  （manual 模式的“这一轮发送”能在直答路径发出去；明确“不发”则不输出）；
+- 默认 3 变体下 `selfmod` **PASS**；失败归因 12 → **11**（learning 10 + flake 1）。
+
+### 首跑读数（`tools/irselfmod_blind.py`，新套件 `irselfmod`）
+
+```
+=> IR 感知账/补丁发送首跑：5/5
+```
+
+### 边界
+
+- 只补感知共现这一档写入账；受审/外来/睡眠等档位路径不变；
+- 补丁只接输出口，不改补丁语义；
+- 默认仍 0。

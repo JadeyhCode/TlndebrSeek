@@ -4534,6 +4534,18 @@ int main(int argc, char **argv) {
         char irfront_buf[512];
         int irr = ir_front_observe(a->brain, input, irfront_buf, sizeof irfront_buf);
         if (irr == 2) {                       /* §7.120 核直接吃 IR 的答复 */
+            if (micro_of(a->brain) && micro_of(a->brain)->patches.n > 0) {
+                char ir_orig[512];
+                snprintf(ir_orig, sizeof ir_orig, "%s", irfront_buf);
+                patch_stage_all(a->brain, irfront_buf);
+                micro_patch_act(a->brain, irfront_buf);
+                int pemit = patch_emit_all(a->brain, irfront_buf, sizeof irfront_buf);
+                if (pemit == 1 && !irfront_buf[0]) snprintf(irfront_buf, sizeof irfront_buf, "%s", ir_orig);
+                if (pemit < 0) {             /* 补丁明确“这一轮不发” */
+                    if (getenv("AIP_SRC_ECHO")) fprintf(stderr, "[src] %s\n", ai_src_name(g_last_src));
+                    continue;
+                }
+            }
             printf("AI > %s\n", irfront_buf);
             if (getenv("AIP_SRC_ECHO")) fprintf(stderr, "[src] %s\n", ai_src_name(g_last_src));
             ir_last_output_from_answer(a->brain, irfront_buf);   /* 下一轮因果协变用 */
