@@ -39205,3 +39205,22 @@ hidden 328/328 PASS；capbench PASS
 - 只接观测改口（`g_obs_revised`）；多值/缓存压过/否定改口各自的路径仍走文本；
 - 修正标记经受审通道，不直接造节点；
 - 默认仍 0。
+
+## §7.140 P4 learning 组第三步：直写虚词守卫（consistency）（2026-11-27）
+
+- IR 直写陈述前与文本学习同判据：`agent_nat_side_ok` + `fr_is_func`
+  （`猫 属于 很`、`很 叫 小明` 这类垃圾说法不学）；
+- 默认 3 变体下 `consistency` **PASS**（七条垃圾一条没学 + 正例照旧）；
+- 失败归因 13 → **12**（learning 11 + flake 1）。
+
+### 首跑读数（`tools/irconsistency_blind.py`，新套件 `irconsistency`）
+
+```
+=> IR 虚词守卫首跑：5/5
+```
+
+### 边界
+
+- 只挡单字虚词/功能词；多词主语里的副词仍由文本路径处理；
+- 动态关系/假设/看法路径不变；
+- 默认仍 0。

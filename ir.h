@@ -192,6 +192,12 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
     if (mode == 3 && at.kind == IR_REL && at.rid && at.rid < REL_DYN_BASE) {
         /* 开放问句（`他属于什么`）不带 吗，但也不能当陈述学掉 ⇒ 交给文本管线拒答 */
         if (ai_token_has_question_word(at.a) || ai_token_has_question_word(at.b)) return 0;
+        /* 虚词守卫：与文本学习同一判据（`猫 属于 很` 不许学） */
+        {
+            char *sa[1] = { (char *)at.a }, *sb[1] = { (char *)at.b };
+            if (!agent_nat_side_ok(ai, sa, 0, 1) || !agent_nat_side_ok(ai, sb, 0, 1)) return 0;
+            if (fr_is_func(at.a) || fr_is_func(at.b)) return 0;   /* `猫 属于 很` 不学 */
+        }
         /* §7.124/§7.126 新词也直接建池写边；§7.126 外壳对齐文本：
          * 新词/新事实 ⇒ `记下 了 ：`（新词附“当场造”）；已有同一事实 ⇒ `我 知道 ：`。 */
         Token *A = at.a[0] ? pool_find(ai->pool, at.a) : NULL;
