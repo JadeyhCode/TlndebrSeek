@@ -141,11 +141,28 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
         if (!B && at.b[0]) B = pool_token_intern(ai->pool, at.b);
         if (A && B) {
             int had = at.neg ? rel_direct_neg(A, at.rid, B) : rel_direct(A, at.rid, B);
+            /* §7.127 独占关系的冲突提示：文本路径会在写新对象时提示旧对象，这里对齐 */
+            const char *other = NULL;
+            if (!had && !at.neg && at.rid < REL_DYN_BASE && rel_is_excl(ai, at.rid)) {
+                uint16_t bit = (uint16_t)(1u << (at.rid - 1));
+                for (size_t ei = 0; ei < A->count; ++ei) {
+                    const AssocEntry *e = &token_assocs_ro(A)[ei];
+                    if (e->main && e->main != B && !e->nrel && (e->rel & bit)) {
+                        other = e->main->name;
+                        break;
+                    }
+                }
+            }
             int rc = ai_write_rel(ai, A, B, at.rid, at.neg ? 1 : 0, AI_WSRC_RELATION);
             if (rc == 0) {
                 if (had)
                     snprintf(out, cap, "我 知道 ： %s %s%s %s", at.a, at.neg ? "不 " : "", at.rel, at.b);
-                else {
+                else if (other) {
+                    snprintf(out, cap,
+                             "记下 了 ： %s %s %s（另外 我 这 儿 还 记 着 %s %s %s —— 跟 它 冲突 ； "
+                             "要 我 改 掉 旧 的 吗 ？ 说「对」就改）",
+                             at.a, at.rel, at.b, at.a, at.rel, other);
+                } else {
                     (void)newa; (void)newb;
                     snprintf(out, cap, "记下 了 ： %s %s%s %s", at.a, at.neg ? "不 " : "", at.rel, at.b);
                 }
