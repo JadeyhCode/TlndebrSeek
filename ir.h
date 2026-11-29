@@ -226,6 +226,25 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
             const RelDef *rdef = rel_by_id(at.rid);
             const char *rshow = (at.neg && rdef && rdef->neg) ? rdef->neg : at.rel;
             int rc = ai_write_rel(ai, A, B, at.rid, at.neg ? 1 : 0, AI_WSRC_RELATION);
+            if (rc == 0 && g_obs_revised) {
+                /* §7.139 观测改口：后说的极性替换先说的；留 [修正:…] 标记（受审通道） */
+                ModIntent in;
+                memset(&in, 0, sizeof in);
+                in.type = MOD_ADD_TOKEN;
+                in.target = A;
+                agent_revise_name(in.name, sizeof in.name, at.a, at.neg, at.rel, at.b);
+                snprintf(in.source, sizeof in.source, "来源:更正");
+                (void)mod_propose(&micro_of(ai)->queue, &in);
+                micro_drain_queue(ai);
+                ai->n_revised++;
+                snprintf(out, cap, "改 过来 了 ： %s %s%s %s（你 先前 说 的 是 反 的）",
+                         at.a, at.neg ? "" : "", rshow, at.b);
+                g_last_src = AI_SRC_RELATION;
+                ir_attention_touch(ai, &at);
+                g_irf.direct++;
+                g_irf.rewrites++;
+                return 2;
+            }
             if (rc == 0) {
                 agent_teach_mark(ai, A, at.rid, B, at.neg ? 1 : 0);   /* 与文本学习同：留教学标记/改口锚 */
                 if (A->name && strlen(A->name) < sizeof ai->last_subject)
