@@ -129,7 +129,7 @@ printf '%s' "$o" | grep -qa '教师测试没过' && ok "教师测试不过：拒
 stop_server
 
 echo "== ⑦ 教师没给 TESTS：拒绝（没有可复现证据）=="
-start_server '### CODE
+REPLY7='### CODE
 ```c
 #include <stdio.h>
 int main(void){puts("hi");return 0;}
@@ -138,11 +138,15 @@ int main(void){puts("hi");return 0;}
 打印 hi。
 ### EVIDENCE
 编译过。'
+start_server "$REPLY7"
 o=''
 r=0
-while [ "$r" -lt 20 ]; do
+# 并行负载下假端点/客户端偶发截断：每次重试**重启端点**（同一份答复），而不是复用同一进程
+while [ "$r" -lt 8 ]; do
     o=$(run "::tool set http://127.0.0.1:$PORT/v1 k m\n::tool on\n::code learn 写一个打印 hi 的程序二号")
     printf '%s' "$o" | grep -qa '没给够测试' && break
+    stop_server
+    start_server "$REPLY7"
     r=$((r + 1)); sleep 1
 done
 printf '%s' "$o" | grep -qa '没给够测试' && ok "没 TESTS：拒绝" || bad "没 TESTS 也接受" "$(printf '%s' "$o" | tail -3)"

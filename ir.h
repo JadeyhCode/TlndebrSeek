@@ -120,6 +120,19 @@ static inline void ir_attention_touch(AI *ai, const IrAtom *at) {
     Token *B = pool_find(ai->pool, at->b);
     if (A) ai_focus_push(ai, A, 1.0f);
     if (B) ai_focus_push(ai, B, 1.0f);
+    /* §7.135 直答/直写也要走思维循环（::delib/::think 的“每轮想”） */
+    {
+        char *words[5];
+        size_t n = 0;
+        words[n++] = (char *)at->a;
+        if (at->neg) words[n++] = (char *)"不";
+        words[n++] = (char *)at->rel;
+        words[n++] = (char *)at->b;
+        if (at->q) words[n++] = (char *)"吗";
+        think_run(ai, words, n);
+        think_settle(ai);
+        micro_drain_queue(ai);   /* 与文本回合一样：把思维提议的沉淀真正应用 */
+    }
     agent_attention_update(ai);
 }
 
