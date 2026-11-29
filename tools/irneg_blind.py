@@ -38,7 +38,17 @@ def main():
             shutil.copy(src, os.path.join(W, f))
     checks = []
     pre = "::notepad off\n::char off\n" + CORPUS
-    qa = lambda xs: [x for x in xs if not x.startswith("我 知道")]
+    def qa(xs):
+        out = []
+        for x in xs:
+            if x.startswith("我 知道"):
+                continue
+            for p in ("大概，", "估计，", "应该，", "大概 吧，"):
+                if x.startswith(p):
+                    x = x[len(p):]
+                    break
+            out.append(x)
+        return out
     off = qa(answers(run("ir_front=0", pre + Q + "::quit\n")))
     on3 = qa(answers(run("ir_front=3", pre + Q + "::quit\n")))
     checks.append(("7 问逐字一致", len(off) == 7 and off == on3))

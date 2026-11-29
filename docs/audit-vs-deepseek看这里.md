@@ -39035,3 +39035,27 @@ hidden 328/328 PASS；capbench PASS
 - 只改测试断言/策略，不改产品行为；
 - `AIP_BIN` 仅测试用；
 - 默认仍 0；剩余 23 套（attention 8 / learning 14 / flake 1）。
+
+## §7.132 P4 attention 组第一步：直答/直写更新注意力（2026-11-27）
+
+- `ir_attention_touch()`：IR 直答/直写返回前，把主语/宾语推进焦点环并调用
+  `agent_attention_update`，于是 `::att` 能看到这一轮的预算/份额/来源；
+- 验证 `attention`（8/8）与 `focuscap`（6/6）在默认 3 变体下转绿；
+- 默认 3 失败归因 23 → **21**（attention 组 8→6）。
+
+### 首跑读数（`tools/irattn_blind.py`，新套件 `irattn`）
+
+```
+=> IR 注意力首跑：7/7
+```
+
+### 边界
+
+- 只补注意力预算/焦点，不改 `askback`/`biases`/`conflictattn` 等其余 attention 组行为；
+- 直答路径的 confidence 仍用默认值，来源标“低置信”；
+- 默认仍 0。
+
+### 门禁红→绿（直答注意力轮）
+
+`irneg` 的 7 问逐字对比在回退句上差一个随机语气前缀（`大概，`）：注意力更新改变了随机序列。
+修：对比前归一语气前缀（`大概，/估计，/应该，/大概 吧，`），与其它 IR 套件口径一致。

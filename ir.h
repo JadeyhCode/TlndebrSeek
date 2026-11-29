@@ -113,6 +113,16 @@ static IrFrontStats g_irf;
 
 /* §7.100 IR 前置（受控开关）：把能解析的句子回写成规范文本再送进现有管线。
  * 只做“文本等价替换”，不改变管线内部；UNKNOWN/CMD 原样透传。 */
+/* 直答/直写也要更新注意力预算与焦点，否则 ::att 看不到这一轮（attention 组） */
+static inline void ir_attention_touch(AI *ai, const IrAtom *at) {
+    if (!ai || !at) return;
+    Token *A = pool_find(ai->pool, at->a);
+    Token *B = pool_find(ai->pool, at->b);
+    if (A) ai_focus_push(ai, A, 1.0f);
+    if (B) ai_focus_push(ai, B, 1.0f);
+    agent_attention_update(ai);
+}
+
 static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap) {
     if (!ai || !in || !out || !cap || !*in) return 0;
     if (in[0] == ':') { g_irf.cmds++; return 0; }
@@ -187,6 +197,7 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
                     (void)newa; (void)newb;
                     snprintf(out, cap, "记下 了 ： %s %s%s %s", at.a, at.neg ? "不 " : "", at.rel, at.b);
                 }
+                ir_attention_touch(ai, &at);
                 g_irf.direct++;
                 g_irf.rewrites++;
                 return 2;
@@ -223,6 +234,7 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
                                                   hops ? " ； " : "", fr, rn,
                                                   hops ? "" : "·传递", to);
                         }
+                        ir_attention_touch(ai, &at);
                         g_irf.direct++;
                         g_irf.rewrites++;
                         return 2;
@@ -230,6 +242,7 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
                     return 0;
                 }
             }
+            ir_attention_touch(ai, &at);
             g_irf.direct++;
             g_irf.rewrites++;
             return 2;

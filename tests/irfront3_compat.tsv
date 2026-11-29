@@ -1,14 +1,12 @@
 # §7.130 ir_front=3 默认迁移：失败套件归因（2026-11-27；英语守卫后 27 套）
 # suite	category	first_fail_or_note
 askback	attention	追问回话：默认直答改变追问触发
-attention	attention	预算不对：默认直答不计注意力预算
 biases	attention	因果标记：直答绕过偏置记录
 bucketload	learning	AIP_NODATA 对照失效：直写陈述不经数据层
 conflictattn	attention	冲突写进 conflict.tsv：IR 直写未走冲突注意力
 consistency	learning	教→问→存盘→重载自洽：直写路径与文本路径状态不同
 consolidate	learning	沉淀标记：直写未走沉淀
 derivation	learning	推导链：直答跳过推导记账
-focuscap	attention	跨轮焦点词：直答未推焦点
 hypo_frames	learning	假设框架：直写未接
 hypothesis	attention	假设生成：直答路径不同
 interact	learning	互动通道：直写未接
