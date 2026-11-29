@@ -156,7 +156,29 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
             } else {
                 if (pos) { snprintf(out, cap, "对 ， %s -[%s]-> %s", at.a, at.rel, at.b); }
                 else if (neg) { snprintf(out, cap, "不 对 ， %s -[不 %s%s]-> %s", at.a, at.rel, mark, at.b); }
-                else return 0;
+                else {
+                    /* §7.123 传递/继承推出来的真值：给链（最多 3 跳），与文本路径同形 */
+                    Proof pf; memset(&pf, 0, sizeof pf);
+                    rel_solve(ai, A, at.rid, B, 0, &pf);
+                    if (pf.status == 1 && pf.n >= 2) {
+                        size_t o = (size_t)snprintf(out, cap, "对 ， ");
+                        size_t hops = 0;
+                        for (size_t i = 1; i < pf.n && hops < 3; ++i, ++hops) {
+                            const char *fr = pf.step[i-1].tok && pf.step[i-1].tok->name
+                                                 ? pf.step[i-1].tok->name : "?";
+                            const char *to = pf.step[i].tok && pf.step[i].tok->name
+                                                 ? pf.step[i].tok->name : "?";
+                            const char *rn = pf.step[i].rel ? rel_name_of(ai, pf.step[i].rel) : "?";
+                            o += (size_t)snprintf(out + o, cap - o, "%s%s -[%s%s]-> %s",
+                                                  hops ? " ； " : "", fr, rn,
+                                                  hops ? "" : "·传递", to);
+                        }
+                        g_irf.direct++;
+                        g_irf.rewrites++;
+                        return 2;
+                    }
+                    return 0;
+                }
             }
             g_irf.direct++;
             g_irf.rewrites++;
