@@ -158,6 +158,8 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
     if (!ai || !in || !out || !cap || !*in) return 0;
     if (in[0] == ':') { g_irf.cmds++; return 0; }
     if (ai->rel_off) return 0;   /* ::relinfer off：关系层整块关（IR 不越权） */
+    if (getenv("AIP_NODATA") && getenv("AIP_NODATA")[0])
+        return 0;                 /* 数据消融测量的是文本/数据路径，IR 直答不得绕过 */
     /* 英文字面量归英语适配器管：IR 只处理中文关系句，别把 `cat can fly` 当陈述学 */
     if (en_ascii_only(in)) return 0;
     /* 假设/反事实句归假设层（`如果 猫 属于 鸟`），IR 不抢 */

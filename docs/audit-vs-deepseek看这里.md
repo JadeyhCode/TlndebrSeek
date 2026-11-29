@@ -39244,3 +39244,21 @@ hidden 328/328 PASS；capbench PASS
 - 只补感知共现这一档写入账；受审/外来/睡眠等档位路径不变；
 - 补丁只接输出口，不改补丁语义；
 - 默认仍 0。
+
+## §7.142 P4 learning 组第五步：数据消融时 IR 让位（patternsink）（2026-11-27）
+
+- `AIP_NODATA=…` 非空时 IR 整块回退：数据消融测量的是“文本/数据路径”，
+  直答不得绕过（否则 `[say]/[slot]` 关掉后仍能答出判词，对照组失效）；
+- 默认 3 变体下 `patternsink` **PASS**；失败归因 11 → **10**（learning 9 + flake 1）。
+
+### 首跑读数（`tools/irpatternsink_blind.py`，新套件 `irpatternsink`）
+
+```
+=> IR 数据消融让位首跑：5/5
+```
+
+### 边界
+
+- 只按 `AIP_NODATA` 是否存在让位，不区分具体桶；
+- 正常路径不受影响；
+- 默认仍 0。
