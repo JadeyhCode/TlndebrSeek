@@ -44,6 +44,14 @@ def main():
     out = run(3, CORPUS + "动物 属于 房子\n::quit\n")
     checks.append(("重复同对 ⇒ 我 知道", "我 知道 ： 动物 属于 房子" in out))
 
+    # 包含关系不算冲突：猫 属于 动物 后学 猫 属于 鱼（鱼 属于 动物）
+    off2 = run(0, "::notepad off\n::char off\n猫 属于 鱼\n::quit\n")
+    on2 = run(3, "::notepad off\n::char off\n猫 属于 鱼\n::quit\n")
+    checks.append(("包含关系不提示冲突（文本/IR 一致）",
+                   "冲突" not in on2 and
+                   [l for l in off2.splitlines() if "AI >" in l] ==
+                   [l for l in on2.splitlines() if "AI >" in l]))
+
     out = run(3, CORPUS + "::rel 动物\n::quit\n")
     checks.append(("边集不变（生物/房子都在）",
                    "动物 --[属于]--> 生物" in out and "动物 --[属于]--> 房子" in out))
@@ -51,7 +59,7 @@ def main():
     p = subprocess.run([sys.executable, TOOL, "--quick"], capture_output=True, cwd=ROOT, timeout=600)
     so = (p.stdout + p.stderr).decode("utf-8", "replace")
     m = re.search(r"直接答=(\d+) changed=(\d+)", so)
-    checks.append(("50 句差异 ≤2（对齐后；此前 11）", bool(m) and int(m.group(2)) <= 2))
+    checks.append(("50 句差异 =0（对齐后；此前 11）", bool(m) and int(m.group(2)) == 0))
 
     o1 = run(3, CORPUS + "::quit\n")
     o2 = run(3, CORPUS + "::quit\n")

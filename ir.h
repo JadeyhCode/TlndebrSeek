@@ -147,10 +147,18 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
                 uint16_t bit = (uint16_t)(1u << (at.rid - 1));
                 for (size_t ei = 0; ei < A->count; ++ei) {
                     const AssocEntry *e = &token_assocs_ro(A)[ei];
-                    if (e->main && e->main != B && !e->nrel && (e->rel & bit)) {
-                        other = e->main->name;
-                        break;
-                    }
+                    if (!e->main || e->main == B || e->nrel || !(e->rel & bit)) continue;
+                    /* 与 rel_excl_witness 同规则：旧值和新值有 属于 包含关系 ⇒ 不算冲突
+                     * （猫 属于 动物 后再学 猫 属于 鱼，鱼 属于 动物 ⇒ 不提示） */
+                    Proof ipf;
+                    memset(&ipf, 0, sizeof ipf);
+                    rel_solve_go(ai, e->main, REL_IS_A, B, 0, &ipf, 1, NULL, 0);
+                    if (ipf.status > 0) continue;
+                    memset(&ipf, 0, sizeof ipf);
+                    rel_solve_go(ai, B, REL_IS_A, e->main, 0, &ipf, 1, NULL, 0);
+                    if (ipf.status > 0) continue;
+                    other = e->main->name;
+                    break;
                 }
             }
             int rc = ai_write_rel(ai, A, B, at.rid, at.neg ? 1 : 0, AI_WSRC_RELATION);
