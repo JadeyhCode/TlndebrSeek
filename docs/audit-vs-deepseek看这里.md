@@ -39308,3 +39308,10 @@ hidden 328/328 PASS；capbench PASS
 `consolidate` 转绿后，`iraskback` 在门禁里红：猜测边（`derived==2`）被直答当成“对”，
 追问/未解套件第 3 句不该答“对”。修：缓存与猜测**都让位文本**（`(pos&&dpos)||(neg&&dneg)`），
 `askback` 与 `consolidate` 双双复绿。
+
+## §7.145 范围裁示：语义完备 + 2.5B 规模留到 v0.10 之后（2026-11-27）
+
+- 用户裁示：语义完备与 2.5B 规模**不作为 v0.09b 发布门槛**，留到 v0.10 之后；
+- v0.09b 收尾范围不变：默认 3 迁移剩余 6 套、`releasecheck` 0 gap、gate 全绿；
+- 已同步 `docs/v0.09b-收尾清单.md`（顶部说明 + P4 路径行）与 `docs/阶段四-验收.md` §9.355；
+- 读数不因此放宽：bAbI/GSM8K 仍如实 0 pass，2.5B 仍标“未压测”。
