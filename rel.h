@@ -908,6 +908,7 @@ static inline int rel_direct_as(const Token *a, RelId rid, const Token *b, int *
             if (edge_dyn_neg(e)) continue;         /* 要的是**肯定**那条 */
             if (derived) *derived = edge_is_guess(e) ? 2
                                                      : (e->role == ASSOC_ROLE_DERIVED);
+            edgeuse_hit(a, i);
             return 1;
         }
         return 0;
@@ -919,6 +920,7 @@ static inline int rel_direct_as(const Token *a, RelId rid, const Token *b, int *
         if (e->rel & bit) {
             if (derived) *derived = edge_is_guess(e) ? 2
                                                      : (e->role == ASSOC_ROLE_DERIVED);
+            edgeuse_hit(a, i);
             return 1;
         }
     }
@@ -935,6 +937,7 @@ static inline int rel_direct_neg_as(const Token *a, RelId rid, const Token *b, i
             if (!edge_dyn_neg(e)) continue;        /* 要的是**否定**那条 */
             if (derived) *derived = edge_is_guess(e) ? 2
                                                      : (e->role == ASSOC_ROLE_DERIVED);
+            edgeuse_hit(a, i);
             return 1;
         }
         return 0;
@@ -946,6 +949,7 @@ static inline int rel_direct_neg_as(const Token *a, RelId rid, const Token *b, i
         if (e->nrel & bit) {
             if (derived) *derived = edge_is_guess(e) ? 2
                                                      : (e->role == ASSOC_ROLE_DERIVED);
+            edgeuse_hit(a, i);
             return 1;
         }
     }

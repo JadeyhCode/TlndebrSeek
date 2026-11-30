@@ -65,26 +65,29 @@ ls "$W"/_t/learn/cand_*.c.out >/dev/null 2>&1 && ok "候选真的编译过了（
 stop_server
 
 echo "== ④ 有代码没理由：拒绝落盘 =="
-start_server '### CODE
+REPLY4='### CODE
 ```c
 #include <stdio.h>
 int main(void){puts("hi");return 0;}
 ```
 ### EVIDENCE
 没验证。'
-# 并行时假端点偶发回包不完整（RATIONALE/EVIDENCE 段被截断）⇒ 最多重试 4 次再判
+start_server "$REPLY4"
+# 并行时假端点/客户端偶发截断：每次重试**重启端点**（同一份答复）
 o=''
 t=0
-while [ "$t" -lt 20 ]; do
+while [ "$t" -lt 8 ]; do
     o=$(run "::tool set http://127.0.0.1:$PORT/v1 k m\n::tool on\n::code learn 写一个只会打印 hi 的程序")
     printf '%s' "$o" | grep -qa '\*\*没有理由\*\*' && break
+    stop_server
+    start_server "$REPLY4"
     t=$((t + 1)); sleep 1
 done
 printf '%s' "$o" | grep -qa '\*\*没有理由\*\*' && ok "没理由：拒绝" || bad "没理由也接受" "$(printf '%s' "$o" | tail -3)"
 stop_server
 
 echo "== ⑤ 有理由但编译不过：拒绝 =="
-start_server '### CODE
+REPLY5='### CODE
 ```c
 #include <stdio.h>
 int main(void){ this is not C; return 0; }
@@ -93,12 +96,15 @@ int main(void){ this is not C; return 0; }
 随便写的。
 ### EVIDENCE
 没验证。'
-# 并行负载高时假端点偶发回包不完整（编译段丢失）⇒ 最多重试 4 次再判（12 路并行下截断可能连续出现），避免把“回包截断”记成“接受坏代码”
+start_server "$REPLY5"
+# 并行负载高时假端点/客户端偶发截断：每次重试**重启端点**（同一份答复）
 o=''
 t=0
-while [ "$t" -lt 20 ]; do
+while [ "$t" -lt 8 ]; do
     o=$(run "::tool set http://127.0.0.1:$PORT/v1 k m\n::tool on\n::code learn 写一个坏程序")
     printf '%s' "$o" | grep -qa '编译没过' && break
+    stop_server
+    start_server "$REPLY5"
     t=$((t + 1)); sleep 1
 done
 printf '%s' "$o" | grep -qa '编译没过' && ok "编译不过：拒绝" || bad "编译不过也接受" "$(printf '%s' "$o" | tail -3)"

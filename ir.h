@@ -372,7 +372,9 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
                     return 0;
                 }
             }
-            if (fact_neg >= 0) aip_note_fact(ai, at.a, at.rel, at.b);   /* 指代/镜像沿用上一问 */
+            /* 指代优先跟**陈述主语**：已有主语时，问句不覆盖（pronoun 套件钉的就是这条）；
+             * 没有主语（开局就是问句）才用问句主语兜底（bucketload/pron 用）。 */
+            if (fact_neg >= 0 && !ai->last_subject[0]) aip_note_fact(ai, at.a, at.rel, at.b);
             if (fact_neg >= 0)
                 agent_askback_arm(ai, A, at.rid, at.neg ? 1 : 0, B, 0, 2, fact_neg);
             ai->last_q_rid = at.rid;

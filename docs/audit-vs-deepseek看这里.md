@@ -39417,3 +39417,26 @@ hidden 328/328 PASS；capbench PASS
 - 这是**显式测试策略**，不是产品默认：出厂 `ir_front` 仍 0，后续整包默认 3 复核决定是否切换；
 - tokenop 的模板/格式断言一条没删，仍在跑；
 - 归因表只剩 `py`（假端点并行截断，非默认 3 语义）。
+
+## §7.151 P4 默认 3 整包复核：全绿（2026-11-27）
+
+- 默认 3 全量 gate（临时 `-DIR_FRONT_DEFAULT=3`）：hidden 328/328、capbench PASS、**279 套全绿**；
+- 两处收尾：
+  - `edges`：`rel_direct_as/rel_direct_neg_as` 补 `edgeuse_hit`（直答读边也要进命中账，
+    `::edges stats` 的“被读过”才会增加）；
+  - `pronoun`：直答问句只在**没有陈述主语**时才 `aip_note_fact`；已有陈述主语时问句不覆盖
+    （“隔一个问句仍指陈述主语”），bucketload 的“开局就是问句”仍兜底；
+- `learn` ④/⑤ 也改成每次重试**重启假端点**（同 ⑥/⑦），单独连跑 3 次均过；
+- 归因表清零（0 套红）；`irfrontcompat` 记录“默认 3 整包 gate 已绿——下一轮切默认”。
+
+### 首跑读数（`tools/irfullready_blind.py`，新套件 `irfullready`）
+
+```
+=> 默认 3 整包前置首跑：7/7
+```
+
+### 边界
+
+- 本轮**没有改默认宏**：`IR_FRONT_DEFAULT` 仍 0；上句“整包绿”是临时编译 3 的复核读数；
+- 切默认（改宏 + 默认档整包 + 发布说明）是下一轮的一条结构性改动；
+- `tokenop` 仍显式钉 0（文本模板层，不在 IR 语义范围）。

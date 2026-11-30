@@ -16,21 +16,22 @@ def run():
 def main():
     checks = []
     rows = [l for l in open(MAN, encoding="utf-8") if l.strip() and not l.startswith("#")]
-    checks.append(("归因表 21 套", len(rows) == 1))
+    checks.append(("归因表 21 套", len(rows) == 0))
     cats = {}
     for l in rows:
         c = l.split("\t")[1]
         cats[c] = cats.get(c, 0) + 1
-    checks.append(("只剩 flake（attention/learning/irfront-test 已清零）",
-                   "flake" in cats and not ({"attention", "learning", "irfront-test"} & set(cats))))
+    checks.append(("归因清零（attention/learning/flake 全清零）",
+                   not cats))
 
     rc, out = run()
     checks.append(("工具正常退出", rc == 0))
-    checks.append(("输出归因计数 21", "归因 1 套" in out))
+    checks.append(("输出归因计数 21", "归因 0 套" in out))
     checks.append(("变体编译/直答/英语/开放问句/dirtyentity 全 OK",
                    out.count("：OK") >= 5 and "dirtyentity（变体）：OK" in out))
-    checks.append(("下一步建议含 attention/learning/irfront-test",
-                   "attention 组" in out and "learning 组" in out and "irfront-test" in out))
+    checks.append(("下一步建议含 attention/learning/irfront-test + 切默认",
+                   "attention" in out and "learning" in out and "irfront-test" in out
+                   and "默认 3" in out))
 
     rc2, out2 = run()
     checks.append(("读数可重复（两次一致）", rc2 == 0 and out == out2))
