@@ -235,6 +235,7 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
             const RelDef *rdef = rel_by_id(at.rid);
             const char *rshow = (at.neg && rdef && rdef->neg) ? rdef->neg : at.rel;
             int rc = ai_write_rel(ai, A, B, at.rid, at.neg ? 1 : 0, AI_WSRC_RELATION);
+            if (rc == 0) aip_note_fact(ai, at.a, at.rel, at.b);   /* $A/$W/$O + 反过来呢 */
             if (rc == 0) {
                 /* 感知共现照记（与文本同一写入口；写入账里的“感知”档） */
                 Token *rt = pool_find(ai->pool, at.rel);
@@ -363,6 +364,14 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
             }
             if (fact_neg >= 0)
                 agent_askback_arm(ai, A, at.rid, at.neg ? 1 : 0, B, 0, 2, fact_neg);
+            ai->last_q_rid = at.rid;
+            ai->last_q_neg = at.neg ? 1 : 0;
+            {
+                size_t qbl = strlen(at.b);
+                if (qbl >= sizeof ai->last_q_b) qbl = sizeof ai->last_q_b - 1;
+                memcpy(ai->last_q_b, at.b, qbl);
+                ai->last_q_b[qbl] = 0;
+            }
             g_last_src = AI_SRC_RELATION;
             ir_attention_touch(ai, &at);
             g_irf.direct++;

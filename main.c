@@ -4548,6 +4548,15 @@ int main(int argc, char **argv) {
             }
             printf("AI > %s\n", irfront_buf);
             if (getenv("AIP_SRC_ECHO")) fprintf(stderr, "[src] %s\n", ai_src_name(g_last_src));
+            /* 与文本出口同：记住上一句问题/答复（“再说一遍”“刚才说了什么”“那狗呢”要用） */
+            snprintf(a->brain->last_ask, sizeof a->brain->last_ask, "%s", input);
+            agent_history_record(a->brain, input);
+            if (irfront_buf[0] && strcmp(irfront_buf, "……") != 0) {
+                size_t lr = strlen(irfront_buf);
+                if (lr >= sizeof a->brain->last_reply) lr = sizeof a->brain->last_reply - 1;
+                memcpy(a->brain->last_reply, irfront_buf, lr);
+                a->brain->last_reply[lr] = 0;
+            }
             ir_last_output_from_answer(a->brain, irfront_buf);   /* 下一轮因果协变用 */
             continue;
         }

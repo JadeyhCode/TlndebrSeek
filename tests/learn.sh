@@ -105,7 +105,7 @@ printf '%s' "$o" | grep -qa '编译没过' && ok "编译不过：拒绝" || bad 
 stop_server
 
 echo "== ⑥ 教师测试不过：拒绝（编译过不算证明）=="
-start_server '### CODE
+REPLY6='### CODE
 ```c
 #include <stdio.h>
 int main(void){long x,s=0;while(scanf("%ld",&x)==1)s+=x;printf("%ld\n",s);return 0;}
@@ -117,12 +117,15 @@ IN: 1 2 => OUT: 999
 IN: 3 4 => OUT: 7
 ### EVIDENCE
 本地编译过。'
-# 并行时假端点偶发回包不完整 ⇒ 最多重试 4 次再判（12 路并行下截断可能连续出现）（同 ⑤；别把“回包截断”记成“接受”）
+start_server "$REPLY6"
+# 并行时假端点/客户端偶发截断：每次重试**重启端点**（同一份答复）
 o=''
 r=0
-while [ "$r" -lt 20 ]; do
+while [ "$r" -lt 8 ]; do
     o=$(run "::tool set http://127.0.0.1:$PORT/v1 k m\n::tool on\n::code learn 写一个求和器三号")
     printf '%s' "$o" | grep -qa '教师测试没过' && break
+    stop_server
+    start_server "$REPLY6"
     r=$((r + 1)); sleep 1
 done
 printf '%s' "$o" | grep -qa '教师测试没过' && ok "教师测试不过：拒绝" || bad "教师测试不过也接受" "$(printf '%s' "$o" | tail -3)"
