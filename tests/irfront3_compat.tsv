@@ -3,10 +3,7 @@
 bucketload	learning	AIP_NODATA 对照失效：直写陈述不经数据层
 consolidate	learning	沉淀标记：直写未走沉淀
 derivation	learning	推导链：直答跳过推导记账
-hypo_frames	learning	假设框架：直写未接
 interact	learning	互动通道：直写未接
-logic4	learning	四条逻辑：直写路径
-natcoin	learning	自然说法新词：直写绕过 natcoin
 policywords	learning	呢句入队：默认直答路径
 py	flake	假端点并行截断（非默认 3 语义）
 tokenop	learning	改口：直写未接
