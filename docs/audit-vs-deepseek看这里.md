@@ -39380,3 +39380,20 @@ hidden 328/328 PASS；capbench PASS
 - 只在直答给出确定真值后记上一事实；不确定/回退不记；
 - 消融本身仍走文本（`AIP_NODATA` 时 IR 整块让位）；
 - 默认 `ir_front` 仍 0。
+
+## §7.149 P4 learning 组第十步：语气尾词/问句尾词 policy 时 IR 让位（policywords）（2026-11-27）
+
+- 句尾 `呢/吧/啊/么`（不只 `吗`）时 IR 回退：policy 可把“问句尾词”换成它们，
+  好奇心队列/问句层要接手，IR 不能把 `鸟 吃 石头 呢` 当陈述学掉；
+- 默认 3 变体下 `policywords` **PASS**；归因 3 → **2**（仅剩 tokenop + py flake）。
+
+### 首跑读数（`tools/irpolicywords_blind.py`，新套件 `irpolicywords`）
+
+```
+=> IR 问句尾词 policy 首跑：7/7
+```
+
+### 边界
+
+- 只按句尾语气词让位；不带这些尾词的句子仍可直答；
+- 默认 `ir_front` 仍 0。

@@ -161,6 +161,16 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
     if (getenv("AIP_NODATA") && getenv("AIP_NODATA")[0])
         return 0;                 /* 数据消融测量的是文本/数据路径，IR 直答不得绕过 */
     if (ai->der_style != DER_STYLE_PLAIN) return 0;   /* 非默认说法风格：投影层交给文本，四档说法才留链 */
+    {
+        /* 语气尾词（呢/吧/啊/么）不只是标点：policy 可把“问句尾词”换成它们，
+         * 那时文本好奇心队列/问句层要接手 —— IR 不抢 */
+        size_t L = strlen(in);
+        if (L >= 3) {
+            const char *t = in + L - 3;
+            if (!strcmp(t, "呢") || !strcmp(t, "吧") || !strcmp(t, "啊") || !strcmp(t, "么"))
+                return 0;
+        }
+    }
     /* 英文字面量归英语适配器管：IR 只处理中文关系句，别把 `cat can fly` 当陈述学 */
     if (en_ascii_only(in)) return 0;
     /* 假设/反事实句归假设层（`如果 猫 属于 鸟`），IR 不抢 */
