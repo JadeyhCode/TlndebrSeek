@@ -39397,3 +39397,23 @@ hidden 328/328 PASS；capbench PASS
 
 - 只按句尾语气词让位；不带这些尾词的句子仍可直答；
 - 默认 `ir_front` 仍 0。
+
+## §7.150 P4 learning 组收尾：文本模板层显式钉 ir_front=0（tokenop）（2026-11-27）
+
+- `tokenop` 测的是**文本模板/格式/前提/追问层**（`[say]/[fmt]/askconflict/追问改口/是一种…`），
+  不是 IR 核语义；直答会绕过这些层，测的就不是它们。给套件**显式钉 `ir_front=0`**
+  （主工作区 + 所有子沙箱都写 `policy.txt`），并把理由写在脚本里；
+- IR 自身的陈述/问句/否定/传递/改口仍有 `irdirect`/`irassert`/`irneg`/`irtrans`/`irrevise` 覆盖；
+- 默认 3 变体下 `tokenop` **PASS**（423→438 项）；归因 2 → **1**：仅剩 `py` 假端点 flake。
+
+### 首跑读数（`tools/irtokenop_blind.py`，新套件 `irtokenop`）
+
+```
+=> 文本模板层钉默认 0 首跑：5/5
+```
+
+### 边界
+
+- 这是**显式测试策略**，不是产品默认：出厂 `ir_front` 仍 0，后续整包默认 3 复核决定是否切换；
+- tokenop 的模板/格式断言一条没删，仍在跑；
+- 归因表只剩 `py`（假端点并行截断，非默认 3 语义）。

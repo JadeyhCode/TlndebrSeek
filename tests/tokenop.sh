@@ -22,6 +22,10 @@ sh "$ROOT/tests/prebuilt.sh" aip "$ROOT/main.c" -std=c11 -O2 -Wall -Wextra -Wped
 [ -s "$MODEL" ] || { echo "FAIL: 找不到模型 $MODEL"; exit 1; }
 cp "$MODEL" model.bin
 for f in frames.txt relations.txt; do [ -f "$ROOT/$f" ] && cp "$ROOT/$f" .; done
+# §7.150 这套测的是**文本模板/格式/前提/追问层**（say/fmt/askconflict/追问改口…），
+# 不是 IR 核语义；显式钉 `ir_front=0`，否则直答会绕过这些层，测的就不是它们了。
+# （IR 自身的陈述/问句/否定/传递/改口已有 `irdirect`/`irassert`/`irneg`/`irtrans`/`irrevise` 覆盖。）
+printf 'ir_front=0\n' > policy.txt
 
 pass=0; fail=0
 ok()  { echo "  [OK]   $1"; pass=$((pass+1)); }
@@ -643,7 +647,7 @@ s_off=$(sed -n 's/.*AI > //p' "$WORK/o67" | tail -1)
     && ok "关掉 say 桶 ⇒ 答复组织就变（判词消失、只剩推导链：数据在承重）" \
     || bad "say 消融" "on=「$s_on」 off=「$s_off」"
 # 改**一行数据**就能换措辞（代码不动）—— 用一个临时目录，别弄脏真数据
-SX="$WORK/sx"; rm -rf "$SX"; mkdir -p "$SX"
+SX="$WORK/sx"; rm -rf "$SX"; mkdir -p "$SX"; cp "$WORK/policy.txt" "$SX/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$SX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$SX/" 2>/dev/null || true
 ( cd "$SX" && printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n' | cat - > /dev/null ) || true
 sed -i 's/^\[say\] 组织\.定=.*/[say] 组织.定=（数据改的）$1 ⇒ $2/' "$SX/patterns.txt"
@@ -670,7 +674,7 @@ b_off=$(sed -n 's/.*AI > //p' "$WORK/o70" | tail -1)
     && ok "关掉 bare 桶 ⇒ 「好的」不再算裸回话（桶在承重）" \
     || bad "bare 消融" "on=「$b_on」 off=「$b_off」"
 # 加一个**数据里的新回话词**：`好哒`（代码里没有）—— 不用改代码就该被认出来
-BX="$WORK/bx"; rm -rf "$BX"; mkdir -p "$BX"
+BX="$WORK/bx"; rm -rf "$BX"; mkdir -p "$BX"; cp "$WORK/policy.txt" "$BX/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$BX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$BX/" 2>/dev/null || true
 ( cd "$BX" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '好哒\n'; } | \
     "$WORK/aip" --model m.bin > before.txt 2>&1 ) || true
@@ -697,7 +701,7 @@ v_off=$(sed -n 's/.*AI > //p' "$WORK/o73" | tail -1)
     && ok "关掉 verdict 桶 ⇒ 「不对」不再触发改口（桶在承重）" \
     || bad "verdict 消融" "on=「$v_on」 off=「$v_off」"
 # 加一个**数据里的新改口词**：`瞎`（代码里没有；单 token —— 多字新词先要进词表，否则被分词拆开）
-VX="$WORK/vx"; rm -rf "$VX"; mkdir -p "$VX"
+VX="$WORK/vx"; rm -rf "$VX"; mkdir -p "$VX"; cp "$WORK/policy.txt" "$VX/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$VX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$VX/" 2>/dev/null || true
 ( cd "$VX" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '猫 属于 动物 吗\n瞎\n'; } | \
     "$WORK/aip" --model m.bin > before.txt 2>&1 ) || true
@@ -723,7 +727,7 @@ p_off=$(sed -n 's/.*AI > //p' "$WORK/o76" | tail -1)
 [ -n "$p_off" ] && [ "$p_off" != "$p_on" ] \
     && ok "关掉 pron 桶 ⇒ 「它」不再顶替主语（桶在承重）" \
     || bad "pron 消融" "on=「$p_on」 off=「$p_off」"
-PX="$WORK/px"; rm -rf "$PX"; mkdir -p "$PX"
+PX="$WORK/px"; rm -rf "$PX"; mkdir -p "$PX"; cp "$WORK/policy.txt" "$PX/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$PX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$PX/" 2>/dev/null || true
 ( cd "$PX" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '猫 属于 动物 吗\n那些 属于 动物 吗\n'; } | \
     "$WORK/aip" --model m.bin > before.txt 2>&1 ) || true
@@ -778,7 +782,7 @@ r_off=$(sed -n 's/.*AI > //p' "$WORK/o83" | tail -1)
 [ -n "$r_off" ] && [ "$r_on" != "$r_off" ] \
     && ok "关掉 refuse 桶 ⇒ 兜底措辞就变（桶在承重）" \
     || bad "refuse 消融" "on=「$r_on」 off=「$r_off」"
-RX="$WORK/rx"; rm -rf "$RX"; mkdir -p "$RX"
+RX="$WORK/rx"; rm -rf "$RX"; mkdir -p "$RX"; cp "$WORK/policy.txt" "$RX/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$RX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$RX/" 2>/dev/null || true
 sed -i 's/^\[refuse\] 说法=.*/[refuse] 说法=（数据）我 想 想 再 说/' "$RX/patterns.txt"
 ( cd "$RX" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '猫 的 妈妈 是 谁\n'; } | \
@@ -801,7 +805,7 @@ grep -q '我 记 的 是 ： 猫 吃 鱼 、 肉' "$WORK/o85" \
 grep -q '什么 ， 图里 没 记 过' "$WORK/o86" \
     && ok "列表为空**照旧**（「麒麟 在 哪」⇒「… 什么 ， 图里 没 记 过（不 编）」）" \
     || bad "列表-空" "$(sed -n 's/.*AI > //p' "$WORK/o86" | tail -1)"
-LX="$WORK/lx"; rm -rf "$LX"; mkdir -p "$LX"
+LX="$WORK/lx"; rm -rf "$LX"; mkdir -p "$LX"; cp "$WORK/policy.txt" "$LX/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$LX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$LX/" 2>/dev/null || true
 sed -i 's/^\[say\] 列表\.头=.*/[say] 列表.头=（数据）$1$2$3/; s/^\[say\] 列表\.项分隔=.*/[say] 列表.项分隔=｜/' "$LX/patterns.txt"
 ( cd "$LX" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '猫 吃 什么\n'; } | \
@@ -819,7 +823,7 @@ grep -q "say=$SAY_LINES" "$WORK/o87" \
 grep -q '这 件 事 我 不 敢 说 会' "$WORK/o88" \
     && ok "「不敢说会」**照旧**（`你 会 飞 吗` ⇒ 「这 件 事 我 不 敢 说 会 …」）" \
     || bad "不敢说会-默认" "$(sed -n 's/.*AI > //p' "$WORK/o88" | tail -1)"
-NX="$WORK/nx"; rm -rf "$NX"; mkdir -p "$NX"
+NX="$WORK/nx"; rm -rf "$NX"; mkdir -p "$NX"; cp "$WORK/policy.txt" "$NX/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$NX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$NX/" 2>/dev/null || true
 sed -i 's/^\[say\] 不知道\.不敢说会=.*/[say] 不知道.不敢说会=（数据）这 个 我 没 学 过：$1（你 想 教 就 说「你 会 $2」）/' "$NX/patterns.txt"
 ( cd "$NX" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '你 会 飞 吗\n'; } | \
@@ -837,7 +841,7 @@ grep -q "say=$SAY_LINES" "$WORK/o89" \
 grep -q '在 小明 看来 ： 我 没 听 他 说 过 这 个' "$WORK/o90" \
     && ok "他人立场答复**照旧**（「在 小明 看来 ： 我 没 听 他 说 过 这 个 …」）" \
     || bad "视角-默认" "$(sed -n 's/.*AI > //p' "$WORK/o90" | tail -1)"
-WX="$WORK/wx"; rm -rf "$WX"; mkdir -p "$WX"
+WX="$WORK/wx"; rm -rf "$WX"; mkdir -p "$WX"; cp "$WORK/policy.txt" "$WX/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$WX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$WX/" 2>/dev/null || true
 sed -i 's/^\[say\] 视角\.在=.*/[say] 视角.在=（数据）$1 的 看法 里 ： $2/' "$WX/patterns.txt"
 ( cd "$WX" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '小明 以为 猫 会 飞\n小明 以为 猫 属于 鱼 吗\n'; } | \
@@ -864,7 +868,7 @@ a_off=$(sed -n 's/.*AI > //p' "$WORK/o93" | tail -1)
     && ok "关掉 alias 桶 ⇒「拥有」不再归到「有」（桶在承重）" \
     || bad "alias 消融" "on=「$a_on」 off=「$a_off」"
 # 改一行数据：把「拥有」改归到「怕」⇒ 同一个词的意义就变了（证明映射由数据定）
-AX="$WORK/ax"; rm -rf "$AX"; mkdir -p "$AX"
+AX="$WORK/ax"; rm -rf "$AX"; mkdir -p "$AX"; cp "$WORK/policy.txt" "$AX/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$AX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$AX/" 2>/dev/null || true
 sed -i 's/^\[alias\] 词=.*/[alias] 词=惧怕=怕,喜爱=喜欢,喜好=喜欢,拥有=怕,具有=有/' "$AX/patterns.txt"
 ( cd "$AX" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '猫 拥有 毛 吗\n'; } | \
@@ -888,7 +892,7 @@ grep -q '这 条 我 删 不 了' "$WORK/o95" \
 grep -q '我 图 里 没 有「猫 属于 鱼」，不 用 删' "$WORK/o96" \
     && ok "「本来就没有」**照旧**（三个槽位都填对）" \
     || bad "删除-没有" "$(sed -n 's/.*AI > //p' "$WORK/o96" | tail -1)"
-FX="$WORK/fx"; rm -rf "$FX"; mkdir -p "$FX"
+FX="$WORK/fx"; rm -rf "$FX"; mkdir -p "$FX"; cp "$WORK/policy.txt" "$FX/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$FX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$FX/" 2>/dev/null || true
 sed -i 's/^\[say\] 删除\.不行=.*/[say] 删除.不行=（数据）删 不 掉：$1 $2 $3/' "$FX/patterns.txt"
 ( cd "$FX" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '忘掉 猫 属于 动物\n'; } | \
@@ -911,7 +915,7 @@ grep -q '你 刚才 说 的 是 ： 猫 属于 动物' "$WORK/o98" \
 grep -q '刚才 我们 聊 了 ： 猫 属于 动物' "$WORK/o99" \
     && ok "「刚才聊了什么」**照旧**（列表头也走数据）" \
     || bad "历史-我们" "$(sed -n 's/.*AI > //p' "$WORK/o99" | tail -1)"
-HX="$WORK/hx"; rm -rf "$HX"; mkdir -p "$HX"
+HX="$WORK/hx"; rm -rf "$HX"; mkdir -p "$HX"; cp "$WORK/policy.txt" "$HX/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$HX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$HX/" 2>/dev/null || true
 sed -i 's/^\[say\] 历史\.你说=.*/[say] 历史.你说=（数据）你 刚 才 说 的 是 ： $1/' "$HX/patterns.txt"
 ( cd "$HX" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '猫 属于 动物\n刚才 我 说 了 什么\n'; } | \
@@ -936,7 +940,7 @@ grep -q "say=$SAY_LINES" "$WORK/o102" \
 grep -q '这 是 一 条 规则' "$WORK/o103" \
     && ok "「规则句学不进」**照旧**" \
     || bad "教学-默认" "$(sed -n 's/.*AI > //p' "$WORK/o103" | tail -1)"
-TX="$WORK/tx"; rm -rf "$TX"; mkdir -p "$TX"
+TX="$WORK/tx"; rm -rf "$TX"; mkdir -p "$TX"; cp "$WORK/policy.txt" "$TX/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$TX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$TX/" 2>/dev/null || true
 sed -i 's/^\[say\] 教学\.规则=.*/[say] 教学.规则=（数据）这 条 是 规则，别 教 形 式/' "$TX/patterns.txt"
 ( cd "$TX" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '教你 会飞 的 动物 是 鸟\n'; } | \
@@ -959,7 +963,7 @@ grep -q '记下 了 ： 猫 会 打呼噜' "$WORK/o105" \
 grep -q '记下 了 ： 猫 喜欢 晒太阳（新词当场造）' "$WORK/o106" \
     && ok "「新词当场造」**照旧**（后缀也是数据）" \
     || bad "学习-新词" "$(sed -n 's/.*AI > //p' "$WORK/o106" | tail -1)"
-LX2="$WORK/lx2"; rm -rf "$LX2"; mkdir -p "$LX2"
+LX2="$WORK/lx2"; rm -rf "$LX2"; mkdir -p "$LX2"; cp "$WORK/policy.txt" "$LX2/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$LX2/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$LX2/" 2>/dev/null || true
 sed -i 's/^\[say\] 学习\.事实分隔=.*/[say] 学习.事实分隔=（数据）学 会 了：$1 $2 $3/' "$LX2/patterns.txt"
 ( cd "$LX2" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '猫 会 打呼噜\n'; } | \
@@ -978,7 +982,7 @@ grep -q '记下 了 ： 猫 和 狗 都 是 动物' "$WORK/o107" \
 grep -q '记下 了 ： 我 在 家' "$WORK/o108" \
     && ok "地点学习确认**照旧**" \
     || bad "学习-地点" "$(sed -n 's/.*AI > //p' "$WORK/o108" | tail -1)"
-_K2="$WORK/k2"; rm -rf "$_K2"; mkdir -p "$_K2"
+_K2="$WORK/k2"; rm -rf "$_K2"; mkdir -p "$_K2"; cp "$WORK/policy.txt" "$_K2/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$_K2/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$_K2/" 2>/dev/null || true
 sed -i 's/^\[say\] 学习\.并列=.*/[say] 学习.并列=（数据）都 记 下 了：$1 和 $2 都 $3 $4/; s/^\[say\] 学习\.事实分隔=.*/[say] 学习.事实分隔=（数据）地 点 记 下：$1 住 着 $2 $3/' "$_K2/patterns.txt"
 ( cd "$_K2" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '猫 和 狗 都 是 动物\n我 在 家\n'; } | \
@@ -1002,7 +1006,7 @@ grep -q '多 跳 推 导：鲸鱼' "$WORK/o110" \
 grep -q '其实 是 反 的：猫 不 会 飞' "$WORK/o111" \
     && ok "「其实是反的」**照旧**" \
     || bad "推理-反" "$(sed -n 's/.*AI > //p' "$WORK/o111" | tail -1)"
-RX2="$WORK/rx2"; rm -rf "$RX2"; mkdir -p "$RX2"
+RX2="$WORK/rx2"; rm -rf "$RX2"; mkdir -p "$RX2"; cp "$WORK/policy.txt" "$RX2/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$RX2/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$RX2/" 2>/dev/null || true
 sed -i 's/^\[say\] 推理\.因为=.*/[say] 推理.因为=（数据）$1 $2$3 $4 成立，$5 给的：$6/' "$RX2/patterns.txt"
 ( cd "$RX2" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '为什么 猫 属于 动物\n'; } | \
@@ -1021,7 +1025,7 @@ grep -q '没有 「 从没建过 」 这个 过程' "$WORK/o112" \
 grep -q '跑 完 了 「 查 」 ： 每 一步 都 过 得 去' "$WORK/o113" \
     && ok "「跑完了」**照旧**" \
     || bad "过程-跑完" "$(sed -n 's/.*AI > //p' "$WORK/o113" | tail -1)"
-PCX="$WORK/pcx"; rm -rf "$PCX"; mkdir -p "$PCX"
+PCX="$WORK/pcx"; rm -rf "$PCX"; mkdir -p "$PCX"; cp "$WORK/policy.txt" "$PCX/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$PCX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$PCX/" 2>/dev/null || true
 sed -i 's/^\[say\] 过程\.没有=.*/[say] 过程.没有=（数据）查 无 此 过 程：$1/; s/^\[say\] 过程\.跑完=.*/[say] 过程.跑完=（数据）$1 跑 了，$2/' "$PCX/patterns.txt"
 ( cd "$PCX" && { printf '::proc on\n::proc dry off\n::op 建过程 查\n::proc dry off\n::char off\n'; printf '跑 从没建过\n跑 查\n'; } | \
@@ -1035,7 +1039,7 @@ grep -q '（数据）查 无 此 过 程：从没建过' "$PCX/out.txt" && grep 
 grep -q '好 ， 过程 「 泡茶 」 记下 了' "$WORK/o114" && grep -q '记下 了 ： 过程 「 泡茶 」 第 1 步 是 「 烧水 」' "$WORK/o114" \
     && ok "建过程 / 加步骤**照旧**" \
     || bad "过程-建与步" "$(sed -n 's/.*AI > //p' "$WORK/o114" | tail -2 | tr '\n' ' ')"
-PCY="$WORK/pcy"; rm -rf "$PCY"; mkdir -p "$PCY"
+PCY="$WORK/pcy"; rm -rf "$PCY"; mkdir -p "$PCY"; cp "$WORK/policy.txt" "$PCY/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$PCY/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$PCY/" 2>/dev/null || true
 sed -i 's/^\[say\] 过程\.建了=.*/[say] 过程.建了=（数据）建 好 了：$1（$2）/; s/^\[say\] 过程\.加了步=.*/[say] 过程.加了步=（数据）$1 的 第 $2 步：$3/' "$PCY/patterns.txt"
 ( cd "$PCY" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '记个过程 泡茶\n第1步 烧水\n'; } | \
@@ -1054,7 +1058,7 @@ grep -q '好 的（还有 别的 假设）' "$WORK/o115" \
 grep -q 'AI > 好 的' "$WORK/o116" && ! grep -q '还有 别的 假设' "$WORK/o116" \
     && ok "撤一层（最后一层）**照旧**（不带尾巴）" \
     || bad "假设-最后一层" "$(sed -n 's/.*AI > //p' "$WORK/o116" | tail -1)"
-HXX="$WORK/hxx"; rm -rf "$HXX"; mkdir -p "$HXX"
+HXX="$WORK/hxx"; rm -rf "$HXX"; mkdir -p "$HXX"; cp "$WORK/policy.txt" "$HXX/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$HXX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$HXX/" 2>/dev/null || true
 sed -i 's/^\[say\] 假设\.撤一层=.*/[say] 假设.撤一层=（数据）撤 掉 一 层/; s/^\[say\] 假设\.撤层还有=.*/[say] 假设.撤层还有=（数据）撤 一 层（还 有 $1 层）/' "$HXX/patterns.txt"
 ( cd "$HXX" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '如果 猫 会 飞\n如果 猫 会 游\n算了\n'; } | \
@@ -1073,7 +1077,7 @@ grep -q '对 ， 你 -\[会\]-> 游泳' "$WORK/o117" \
 grep -q '我 知道 ： 猫 属于 动物' "$WORK/o118" \
     && ok "「我 知道」**照旧**（教一条已知事实时不装没听见）" \
     || bad "我知道-默认" "$(sed -n 's/.*AI > //p' "$WORK/o118" | tail -1)"
-CXX="$WORK/cxx"; rm -rf "$CXX"; mkdir -p "$CXX"
+CXX="$WORK/cxx"; rm -rf "$CXX"; mkdir -p "$CXX"; cp "$WORK/policy.txt" "$CXX/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$CXX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$CXX/" 2>/dev/null || true
 sed -i 's/^\[say\] 能力\.会=.*/[say] 能力.会=（数据）你 会 $1/; s/^\[say\] 关系\.我知道=.*/[say] 关系.我知道=（数据）早 就 记 着：$1 $2 $3/' "$CXX/patterns.txt"
 ( cd "$CXX" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '你 会 游泳\n你 会 游泳 吗\n猫 属于 动物\n'; } | \
@@ -1092,7 +1096,7 @@ grep -q '我 不 知 道 猫 有 几 个 头' "$WORK/o119" && grep -q '我 不 �
 grep -q '我 不 知 道 猫 是 谁 —— 图 里 没 记 过 名 字（只 记 了 猫 属 于 动物）' "$WORK/o120" \
     && ok "「不知道是谁（带类别）」**照旧**" \
     || bad "C8-是谁" "$(sed -n 's/.*AI > //p' "$WORK/o120" | tail -1)"
-C8X="$WORK/c8x"; rm -rf "$C8X"; mkdir -p "$C8X"
+C8X="$WORK/c8x"; rm -rf "$C8X"; mkdir -p "$C8X"; cp "$WORK/policy.txt" "$C8X/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$C8X/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$C8X/" 2>/dev/null || true
 sed -i 's/^\[say\] 不知道\.数目=.*/[say] 不知道.数目=（数据）$1 有 $2 我 没 记 数 目/; s/^\[say\] 不知道\.岁=.*/[say] 不知道.岁=（数据）$1 几 岁 我 没 记/' "$C8X/patterns.txt"
 ( cd "$C8X" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '猫 有 几 个 头\n猫 几 岁\n'; } | \
@@ -1111,7 +1115,7 @@ grep -q '大家 都 说 ： 猫 会 飞（1 个人 说 过 ；我 不 这么 看
 grep -q '这 件 事 他们 没 说 过（我 自己 也 不 知道）' "$WORK/o122" \
     && ok "「他们没说过」**照旧**" \
     || bad "C9-没说过" "$(sed -n 's/.*AI > //p' "$WORK/o122" | tail -1)"
-C9X="$WORK/c9x"; rm -rf "$C9X"; mkdir -p "$C9X"
+C9X="$WORK/c9x"; rm -rf "$C9X"; mkdir -p "$C9X"; cp "$WORK/policy.txt" "$C9X/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$C9X/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$C9X/" 2>/dev/null || true
 sed -i 's/^\[say\] 信念\.大家都说=.*/[say] 信念.大家都说=（数据）$1 $2$3 $4（$5 人；$6）/; s/^\[say\] 信念\.我不同意=.*/[say] 信念.我不同意=（数据）我 不 认/' "$C9X/patterns.txt"
 ( cd "$C9X" && { printf '::others ask on\n::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n'; printf '他 以为 猫 会 飞\n大家 都 说 猫 会 飞 吗\n'; } | \
@@ -1130,7 +1134,7 @@ grep -q '这 件 事 大家 说 法 不 一致 ： 有人 说 猫 会 飞 、 �
 grep -q '大家 都 说 ： 猫 不 会 飞（1 个人 说 过 ；我 不 这么 看）' "$WORK/o125" \
     && ok "「大家都说不」**照旧**" \
     || bad "C9b-都不" "$(sed -n 's/.*AI > //p' "$WORK/o125" | tail -1)"
-C9Y="$WORK/c9y"; rm -rf "$C9Y"; mkdir -p "$C9Y"
+C9Y="$WORK/c9y"; rm -rf "$C9Y"; mkdir -p "$C9Y"; cp "$WORK/policy.txt" "$C9Y/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$C9Y/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$C9Y/" 2>/dev/null || true
 sed -i 's|^\[say\] 信念\.说法不一=.*|[say] 信念.说法不一=（数据）$1 $2 $3 与 不 $4 打 平（$5 比 $6；$7）|' "$C9Y/patterns.txt"
 ( cd "$C9Y" && { printf '::others ask on\n::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n'; printf '他 以为 猫 不 会 飞\n她 以为 猫 会 飞\n大家 都 说 猫 会 飞 吗\n'; } | \
@@ -1152,7 +1156,7 @@ grep -q '改 过来 了 ： 猫 会 飞（我 刚才 说 反 了）' "$WORK/o126
 grep -q '记下 了 ： 猫 会 游' "$WORK/o127" \
     && ok "「记下了：…」**照旧**（学习汇总）" \
     || bad "F1-汇总" "$(sed -n 's/.*AI > //p' "$WORK/o127" | head -1)"
-F1X="$WORK/f1x"; rm -rf "$F1X"; mkdir -p "$F1X"
+F1X="$WORK/f1x"; rm -rf "$F1X"; mkdir -p "$F1X"; cp "$WORK/policy.txt" "$F1X/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$F1X/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$F1X/" 2>/dev/null || true
 sed -i 's|^\[say\] 改口\.确认=.*|[say] 改口.确认=（数据）好 的 记 下：$1 $2$3 $4|' "$F1X/patterns.txt"
 ( cd "$F1X" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n'; printf '猫 属于 动物 吗\n对\n猫 会 游\n'; } | \
@@ -1171,7 +1175,7 @@ grep -q '属于 动物 的 有 ： 猫 、 狗' "$WORK/o128" && grep -q '等（�
 grep -q '的 有 ：' "$WORK/o129" || grep -q '图里 没 记 过' "$WORK/o129" \
     && ok "空表头路径**照旧**（有命中就列表，没命中就明说没记过）" \
     || bad "F4-没记过" "$(sed -n 's/.*AI > //p' "$WORK/o129" | tail -1)"
-F4X="$WORK/f4x"; rm -rf "$F4X"; mkdir -p "$F4X"
+F4X="$WORK/f4x"; rm -rf "$F4X"; mkdir -p "$F4X"; cp "$WORK/policy.txt" "$F4X/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$F4X/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$F4X/" 2>/dev/null || true
 sed -i 's|^\[say\] 列表\.表头=.*|[say] 列表.表头=$1$2 $3 都 有 谁 ：|' "$F4X/patterns.txt"
 ( cd "$F4X" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n'; printf '什么 属于 动物\n'; } | \
@@ -1185,7 +1189,7 @@ grep -q '属于 动物 都 有 谁 ：' "$F4X/out.txt" \
 grep -q '好 ， 就 当 猫 会 飞 —— 不过 我 知道 实际 上 不是 这样' "$WORK/o130" \
     && ok "「就当…（与实际冲突）」**照旧**" \
     || bad "F2-冲突" "$(sed -n 's/.*AI > //p' "$WORK/o130" | tail -1)"
-F2X="$WORK/f2x"; rm -rf "$F2X"; mkdir -p "$F2X"
+F2X="$WORK/f2x"; rm -rf "$F2X"; mkdir -p "$F2X"; cp "$WORK/policy.txt" "$F2X/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$F2X/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$F2X/" 2>/dev/null || true
 sed -i 's|^\[say\] 就当\.与实际冲突=.*|[say] 就当.与实际冲突=（数据）先 当 $1 $2$3 $4 成 立|' "$F2X/patterns.txt"
 ( cd "$F2X" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n'; printf '如果 猫 会 飞\n'; } | \
@@ -1206,7 +1210,7 @@ grep -q '#2 加关系' "$WORK/o133" \
     && ok "**最新在前**（序号 2 排在 1 前面）" \
     || bad "mods-顺序" "$(grep -o '#[0-9]* 加关系' "$WORK/o133" | head -2 | tr '\n' ' ')"
 # §6.569 局部加载从命令面可用：::parts save/attach/detach/stats，且**问一句只读一部分**
-PW="$WORK/pw"; rm -rf "$PW"; mkdir -p "$PW"
+PW="$WORK/pw"; rm -rf "$PW"; mkdir -p "$PW"; cp "$WORK/policy.txt" "$PW/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$PW/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$PW/" 2>/dev/null || true
 ( cd "$PW" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '窗户 属于 家具\n::parts save t.parts\n::parts attach t.parts\n::parts detach\n::parts stats\n';     printf '窗户 属于 家具 吗\n::parts stats\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1225,7 +1229,7 @@ grep -q '对 ， 窗户 -\[属于\]-> 家具' "$PW/out.txt" \
     && ok "**卸下状态下问句仍然答得对**" \
     || bad "parts-答对" "$(grep -E '对 ，|不 对' "$PW/out.txt" | head -1)"
 # §6.571 多智能体（命令面）：::brain new/list/use/mods —— 两个脑**互不串台、各记各的账**
-BW="$WORK/bw"; rm -rf "$BW"; mkdir -p "$BW"
+BW="$WORK/bw"; rm -rf "$BW"; mkdir -p "$BW"; cp "$WORK/policy.txt" "$BW/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$BW/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$BW/" 2>/dev/null || true
 ( cd "$BW" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::brain new\n窗户 属于 家具\n::brain list\n::brain use 0\n窗户 属于 家具 吗\n';     printf '::brain use 1\n窗户 属于 家具 吗\n::brain mods 0\n::brain mods 1\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1241,7 +1245,7 @@ n_known=$(grep -c '对 ， 窗户 -\[属于\]-> 家具' "$BW/out.txt" || true)
     && ok "**互不串台**：#0 不知道（说没记过）、#1 知道（对）" \
     || bad "多脑-隔离" "unknown=${n_unknown:-0} known=${n_known:-0}"
 # §6.572 `::brain diff A B`：两本账各自多了什么（按图里的事实比）
-BD="$WORK/bd"; rm -rf "$BD"; mkdir -p "$BD"
+BD="$WORK/bd"; rm -rf "$BD"; mkdir -p "$BD"; cp "$WORK/policy.txt" "$BD/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$BD/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$BD/" 2>/dev/null || true
 ( cd "$BD" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::brain new\n窗户 属于 家具\n::brain diff 1 0\n::brain diff 0 0\n::brain new m.bin\n::brain list\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1255,7 +1259,7 @@ grep -q '从 m.bin 读了一份' "$BD/out.txt" \
     && ok "「brain new 加模型文件」能**从盘上再开一个独立脑**" \
     || bad "多脑-new模型" "$(grep '多脑' "$BD/out.txt" | head -4 | tr '\n' ' ')"
 # §6.573 共享 base + **自己的 delta**：base 不被改、delta 只装改过的那几段、且能读回来
-DL="$WORK/dl"; rm -rf "$DL"; mkdir -p "$DL"
+DL="$WORK/dl"; rm -rf "$DL"; mkdir -p "$DL"; cp "$WORK/policy.txt" "$DL/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$DL/base.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$DL/" 2>/dev/null || true
 ( cd "$DL" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::parts save base.parts\n::parts attach base.parts\n::parts detach\n';     printf '猫 属于 动物\n::parts delta d1.delta\n::parts detach\n::parts overlay d1.delta\n猫 属于 动物 吗\n'; } | \
     "$WORK/aip" --model base.bin > out.txt 2>&1 ) || true
@@ -1271,7 +1275,7 @@ grep -q '覆盖层\] 挂上' "$DL/out.txt" && grep -q '对 ， 猫 -\[属于\]->
     && ok "**卸下 + 挂自己的 delta 之后，改过的事实还在**" \
     || bad "delta-回读" "$(grep -E '覆盖层|对 ，|不 对' "$DL/out.txt" | head -2 | tr '\n' ' ')"
 # §6.574 词级流水：只记**自己改过的**（不是把 base 抄一遍）+ replay 走学习同一条路
-JR="$WORK/jr"; rm -rf "$JR"; mkdir -p "$JR"
+JR="$WORK/jr"; rm -rf "$JR"; mkdir -p "$JR"; cp "$WORK/policy.txt" "$JR/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$JR/base.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$JR/" 2>/dev/null || true
 ( cd "$JR" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::brain new base.bin\n::brain use 1\n小龙 属于 神兽\n::parts journal j.txt\n';     printf '::brain use 0\n::parts replay j.txt\n小龙 属于 神兽 吗\n'; } | \
     "$WORK/aip" --model base.bin > out.txt 2>&1 ) || true
@@ -1288,7 +1292,7 @@ grep -q '对 ，' "$JR/out.txt" \
     && ok "照抄之后**目标脑真的知道了**（不是只数了行数）" \
     || bad "照抄-落地" "$(grep -E 'AI >|不 对' "$JR/out.txt" | tail -2 | tr '\n' ' ')"
 # §6.580 冲突可见 + 干跑 + force：两个空脑，一个说动物、一个说植物（属于 是独占关系）
-BR="$WORK/xbr"; rm -rf "$BR"; mkdir -p "$BR"
+BR="$WORK/xbr"; rm -rf "$BR"; mkdir -p "$BR"; cp "$WORK/policy.txt" "$BR/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$BR/base.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$BR/" 2>/dev/null || true
 ( cd "$BR" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::brain new\n::brain use 1\n猫 属于 动物\n::brain new\n::brain use 2\n猫 属于 植物\n::brain use 1\n::parts journal j2.txt\n';     printf '::brain use 2\n::parts replay j2.txt\n猫 属于 动物 吗\n::parts replay j2.txt check\n::parts replay j2.txt force\n猫 属于 动物 吗\n::mods\n'; } | \
     "$WORK/aip" --model base.bin > out.txt 2>&1 ) || true
@@ -1308,7 +1312,7 @@ grep -q '冲突未写' "$BR/out.txt" && grep -q '强行覆盖' "$BR/out.txt" \
     && ok "两种落法都进了本脑的账（冲突未写 / 强行覆盖）" \
     || bad "冲突-账" "$(grep -E '冲突未写|强行覆盖' "$BR/out.txt" | tr '\n' ' ')"
 # §6.587 分词切歪的整句：**3+ 个单字开头 + 后面才是核心关系词** ⇒ 交给造词路径重拼
-TK="$WORK/tk"; rm -rf "$TK"; mkdir -p "$TK"
+TK="$WORK/tk"; rm -rf "$TK"; mkdir -p "$TK"; cp "$WORK/policy.txt" "$TK/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$TK/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$TK/" 2>/dev/null || true
 ( cd "$TK" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '猫头鹰 怕 光\n猫头鹰 怕 光 吗\n猫 喵 鱼\n猫 喵 鱼 吗\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1322,7 +1326,7 @@ grep -qaF '记下 了 ： 猫 喵 鱼' "$TK/out.txt" && grep -qaF '对 ， 猫 -
     && ok "反过来：**单字动态谓语**（猫 喵 鱼）照样学得进（没有被上面那条规则误杀）" \
     || bad "单字谓语" "$(grep -aE '喵' "$TK/out.txt" | tr '\n' ' ')"
 # §6.595 教学留痕：`你 怎么 知道` 要能**跨会话**答"你教我的"（标记随图存盘）
-PV2="$WORK/pv2"; rm -rf "$PV2"; mkdir -p "$PV2"
+PV2="$WORK/pv2"; rm -rf "$PV2"; mkdir -p "$PV2"; cp "$WORK/policy.txt" "$PV2/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$PV2/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$PV2/" 2>/dev/null || true
 ( cd "$PV2" && { printf '::notepad off\n::char off\n'; printf '麒麟 属于 神兽\n::save m.bin\n'; } | \
     "$WORK/aip" --model m.bin > out1.txt 2>&1 ) || true
@@ -1336,7 +1340,7 @@ grep -qaF '这 条 是 你 教 我 的' "$PV2/out2.txt" \
     || bad "留痕-跨会话" "$(grep -a 'AI >' "$PV2/out2.txt" | tail -1)"
 
 # §6.607 **"陈述 + 问句"混在一句**：学到的要说出来（以前学会了却静默）
-MX="$WORK/mx"; rm -rf "$MX"; mkdir -p "$MX"
+MX="$WORK/mx"; rm -rf "$MX"; mkdir -p "$MX"; cp "$WORK/policy.txt" "$MX/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$MX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$MX/" 2>/dev/null || true
 ( cd "$MX" && { printf '::notepad off\n::char off\n'; printf '麒麟 属于 神兽， 你 记住 了 吗\n麒麟 属于 神兽 吗\n'; } | \
     "$WORK/aip" --model m.bin > out1.txt 2>&1 ) || true
@@ -1353,7 +1357,7 @@ grep -qaF '记下 了 ： 猫 属于 动物 ； 狗 属于 宠物' "$MX/out2.txt
     || bad "混句-两条" "$(grep -a 'AI >' "$MX/out2.txt" | head -1)"
 
 # §6.630 **"因为"进存档**（v15）：教过的原因，重开之后还答得出来
-RS="$WORK/rs"; rm -rf "$RS"; mkdir -p "$RS"
+RS="$WORK/rs"; rm -rf "$RS"; mkdir -p "$RS"; cp "$WORK/policy.txt" "$RS/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$RS/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$RS/" 2>/dev/null || true
 ( cd "$RS" && { printf '::notepad off\n::char off\n'; printf '因为 会 飞 ， 灵狐兽 属于 神兽\n::save m.bin\n'; } | \
     "$WORK/aip" --model m.bin > out1.txt 2>&1 ) || true
@@ -1367,7 +1371,7 @@ grep -qaF '因为 会 飞 —— 你 教 我 的' "$RS/out2.txt" \
     || bad "reason-存读" "$(grep -a 'AI >' "$RS/out2.txt" | head -1)"
 
 # §6.633 **谓词（多元关系）**：::pred make/list/show —— 参数进实例名，实例=节点
-PW="$WORK/pred"; rm -rf "$PW"; mkdir -p "$PW"
+PW="$WORK/pred"; rm -rf "$PW"; mkdir -p "$PW"; cp "$WORK/policy.txt" "$PW/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$PW/m.bin"; cp "$ROOT/patterns.txt" "$PW/" 2>/dev/null || true
 pred_run() { ( cd "$PW" && printf '%b' "::notepad off\n::char off\n$1::quit\n" | "$WORK/aip" --model m.bin > o.txt 2>&1 ) || true; }
 pred_run '::pred make 敌人 甲 乙\n::pred make 敌人 甲 丙\n'
@@ -1384,7 +1388,7 @@ grep -qaF '不记：参数最多 8 个' "$PW/o.txt" \
     || bad "pred-上限" "$(tail -2 "$PW/o.txt" | tr '\n' ' ')"
 
 # §6.634 **奖励机制**：学到一条 +1、可查账、可清零、调节口默认 off
-RW="$WORK/reward"; rm -rf "$RW"; mkdir -p "$RW"
+RW="$WORK/reward"; rm -rf "$RW"; mkdir -p "$RW"; cp "$WORK/policy.txt" "$RW/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$RW/m.bin"; cp "$ROOT/patterns.txt" "$RW/" 2>/dev/null || true
 ( cd "$RW" && printf '::notepad off\n::char off\n小猫 属于 猫科\n::reward\n::reward on\n::reward reset\n::reward\n::quit\n' | "$WORK/aip" --model m.bin > o.txt 2>&1 ) || true
 grep -qaE '短期 = \+1\.00' "$RW/o.txt" \
@@ -1398,7 +1402,7 @@ grep -qaE '短期 = \+0\.00' "$RW/o.txt" \
     || bad "reward-reset" "$(tail -2 "$RW/o.txt" | tr '\n' ' ')"
 
 # §6.635 **规则 + 证明**：::rule add / ::rule / ::prove（后向链，有界）
-RP="$WORK/rule"; rm -rf "$RP"; mkdir -p "$RP"
+RP="$WORK/rule"; rm -rf "$RP"; mkdir -p "$RP"; cp "$WORK/policy.txt" "$RP/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$RP/m.bin"; cp "$ROOT/patterns.txt" "$RP/" 2>/dev/null || true
 ( cd "$RP" && printf '::notepad off\n::char off\n::pred make 父 甲 乙\n::pred make 父 乙 丙\n::rule add 祖先($x,$y) :- 父($x,$y)\n::rule add 祖先($x,$z) :- 父($x,$y), 祖先($y,$z)\n::prove 祖先 甲 丙\n::prove 祖先 丙 甲\n::quit\n' | "$WORK/aip" --model m.bin > o.txt 2>&1 ) || true
 grep -qaF '[规则:R2]（2 条前提）' "$RP/o.txt" \
@@ -1437,7 +1441,7 @@ grep -qaF '缺条件：母(甲,乙)' "$RP/p2.txt" \
     || bad "proc3-缺2" "$(grep -a '说：' "$RP/p2.txt" | tail -2 | tr '\n' ' ')"
 
 # 第 4 步 A 档：**手法层**（夸张等非字面说法；设备名/例子进图，代码只认通用机制）
-RH="$WORK/rhet"; rm -rf "$RH"; mkdir -p "$RH"
+RH="$WORK/rhet"; rm -rf "$RH"; mkdir -p "$RH"; cp "$WORK/policy.txt" "$RH/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$RH/m.bin"; cp "$ROOT/patterns.txt" "$RH/" 2>/dev/null || true
 ( cd "$RH" && printf '::notepad off\n::char off\n我 饿 得 能 吃 下 一 头 牛\n这 是 夸 张 说 法\n::edges 手法库\n::edges [手法:夸张]\n意思 是 很 饿\n::edges [手法例:我 饿 得 能 吃 下 一 头 牛]\n我 饿 得 能 吃 下 一 头 牛\n::save r.bin\n::load r.bin\n我 饿 得 能 吃 下 一 头 牛\n考拉 属于 动物\n::quit\n' | "$WORK/aip" --model m.bin > o.txt 2>&1 ) || true
 grep -qaF '[手法:夸张]' "$RH/o.txt" \
@@ -1477,7 +1481,7 @@ grep -qaF '没有这个符号节点: 手法库' "$RH/o3.txt" \
     && ok "「这 是 猫」不当手法（裸形式只认已登记的手法名）" \
     || bad "rhet-裸误判" "$(grep -a '手法' "$RH/o3.txt" | head -2 | tr '\n' ' ')"
 # 第 5 步：**按格式回答**（列表/表格/JSON/自定义模板；格式定义是数据，C 里没有专门分支）
-FM="$WORK/fmt"; rm -rf "$FM"; mkdir -p "$FM"
+FM="$WORK/fmt"; rm -rf "$FM"; mkdir -p "$FM"; cp "$WORK/policy.txt" "$FM/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$FM/m.bin"; cp "$ROOT/patterns.txt" "$FM/" 2>/dev/null || true
 ( cd "$FM" && {
     printf '%s\n' '::notepad off' '::char off' \
@@ -1542,7 +1546,7 @@ else
 fi
 
 # §6.636 **待证（不轻信）**：听说/论文 之类的话不进事实层，::claim 确认才升格
-CW="$WORK/claim"; rm -rf "$CW"; mkdir -p "$CW"
+CW="$WORK/claim"; rm -rf "$CW"; mkdir -p "$CW"; cp "$WORK/policy.txt" "$CW/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$CW/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/relations.txt" "$CW/" 2>/dev/null || true
 ( cd "$CW" && printf '::notepad off\n::char off\n听说 猫 属于 鸟类\n猫 属于 鸟类 吗\n::claim\n::claim accept 1\n猫 属于 鸟类 吗\n::quit\n' | "$WORK/aip" --model m.bin > o.txt 2>&1 ) || true
 grep -qaF '先 记 成 **待 证**' "$CW/o.txt" \
@@ -1585,7 +1589,7 @@ grep -qaF '读不到 不存在.txt' "$PP/o2.txt" \
 # §6.639 语言包的行为由 `tools/langprobe.c` 钉（这里不重复跑：并行套件里它对 `_t` 目录敏感，会偶发失败）
 
 # §6.657 **前向链推出的东西，出处说"我自己推的"**（不说成"你教的"）
-PV="$WORK/prov"; rm -rf "$PV"; mkdir -p "$PV"
+PV="$WORK/prov"; rm -rf "$PV"; mkdir -p "$PV"; cp "$WORK/policy.txt" "$PV/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$PV/m.bin"; cp "$ROOT/patterns.txt" "$PV/" 2>/dev/null || true
 ( cd "$PV" && printf '::notepad off\n::char off\n::pred make 父 甲 乙\n::rule add 怕($x,$y) :- 父($x,$y)\n::rule add 祖先($x,$y) :- 父($x,$y)\n::rule apply\n你 怎么 知道 甲 怕 乙\n你 怎么 知道 祖先(甲,乙)\n你 怎么 知道 怕(甲,乙)\n::quit\n' | "$WORK/aip" --model m.bin > o.txt 2>&1 ) || true
 grep -qaE '推出 [0-9]+ 条新事实' "$PV/o.txt" \
@@ -1624,7 +1628,7 @@ grep -qaF '自己 推' "$PV/o.txt" && [ "$(grep -ac '自己 推' "$PV/o.txt")" -
     || bad "prov-谓词" "$(grep -a 'AI >' "$PV/o.txt" | tail -1)"
 
 # §6.605 **带标点的教法也是人话**：`麒麟，属于 神兽` / `我 教 你 ， 麒麟 属于 神兽`
-PC="$WORK/pc"; rm -rf "$PC"; mkdir -p "$PC"
+PC="$WORK/pc"; rm -rf "$PC"; mkdir -p "$PC"; cp "$WORK/policy.txt" "$PC/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$PC/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$PC/" 2>/dev/null || true
 ( cd "$PC" && { printf '::notepad off\n::char off\n'; printf '麒麟，属于 神兽\n麒麟 属于 神兽 吗\n'; } | \
     "$WORK/aip" --model m.bin > out1.txt 2>&1 ) || true
@@ -1643,7 +1647,7 @@ grep -qaF '对 ， 狗 -[属于]-> 宠物' "$PC/out3.txt" && ! grep -qaiE '宠�
     || bad "punct-分句" "$(grep -a 'AI >' "$PC/out3.txt" | tail -2 | tr '\n' ' ')"
 
 # §6.602 `::contradict`：全图扫独占关系的矛盾（只报不改；包含关系不算矛盾）
-CT="$WORK/ct"; rm -rf "$CT"; mkdir -p "$CT"
+CT="$WORK/ct"; rm -rf "$CT"; mkdir -p "$CT"; cp "$WORK/policy.txt" "$CT/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$CT/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$CT/" 2>/dev/null || true
 ( cd "$CT" && { printf '::notepad off\n::char off\n'; printf '::contradict\n'; } | \
     "$WORK/aip" --model m.bin > out1.txt 2>&1 ) || true
@@ -1674,7 +1678,7 @@ grep -qaF '后说的算（写入序号' "$CT/out5.txt" \
     || bad "verdict-序号" "$(grep -a '建议撤\|／' "$CT/out5.txt" | head -2 | tr '\n' ' ')"
 
 # §6.600 parts 上下文绑定在**某个池**上：换脑/加载模型之前必须先 close（否则 use-after-free）
-PL="$WORK/pl"; rm -rf "$PL"; mkdir -p "$PL"
+PL="$WORK/pl"; rm -rf "$PL"; mkdir -p "$PL"; cp "$WORK/policy.txt" "$PL/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$PL/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$PL/" 2>/dev/null || true
 ( cd "$PL" && { printf '::notepad off\n::char off\n'; printf '::parts save p.parts\n::load m.bin\n::parts attach p.parts\n::parts detach\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ); rc=$?
@@ -1690,7 +1694,7 @@ grep -qaF '反查表缺 0 条' "$PL/out2.txt" \
     || bad "parts-换脑-自洽" "$(grep -a revcheck "$PL/out2.txt" | head -1)"
 
 # §6.598 **`::op` 之后存盘还能读回来**（临时符号节点 [临:…] 不能让存档不可读）
-OS="$WORK/os"; rm -rf "$OS"; mkdir -p "$OS"
+OS="$WORK/os"; rm -rf "$OS"; mkdir -p "$OS"; cp "$WORK/policy.txt" "$OS/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$OS/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$OS/" 2>/dev/null || true
 ( cd "$OS" && { printf '::notepad off\n::char off\n'; printf '::op 加前提 猫 动物\n::op 中间插词 鸟 飞\n::save m.bin\n'; } | \
     "$WORK/aip" --model m.bin > out1.txt 2>&1 ) || true
@@ -1707,7 +1711,7 @@ grep -qaF '反查表缺 0 条' "$OS/out2.txt" \
     || bad "op-反查表" "$(grep -a revcheck "$OS/out2.txt" | head -1)"
 
 # §6.597 教学留痕**上限**：只保最近 N 条（AIP_TEACHMARK_MAX 可调小），最老的软删
-TM="$WORK/tm"; rm -rf "$TM"; mkdir -p "$TM"
+TM="$WORK/tm"; rm -rf "$TM"; mkdir -p "$TM"; cp "$WORK/policy.txt" "$TM/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$TM/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$TM/" 2>/dev/null || true
 ( cd "$TM" && { printf '::notepad off\n::char off\n'; for i in 1 2 3 4 5; do printf "麒麟$i 属于 神兽\n"; done; printf '::save m.bin\n'; } | \
     env AIP_TEACHMARK_MAX=3 "$WORK/aip" --model m.bin > out1.txt 2>&1 ) || true
@@ -1717,7 +1721,7 @@ grep -qaF '教学留痕 3 个' "$TM/out2.txt" \
     || bad "留痕上限" "$(grep -a '教学留痕' "$TM/out2.txt" | head -1)"
 
 # §6.596 `::locative on|off`：地点块学习开关（`::learn` 总览里那条命令必须真的存在）
-LC3="$WORK/lc3"; rm -rf "$LC3"; mkdir -p "$LC3"
+LC3="$WORK/lc3"; rm -rf "$LC3"; mkdir -p "$LC3"; cp "$WORK/policy.txt" "$LC3/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$LC3/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$LC3/" 2>/dev/null || true
 ( cd "$LC3" && { printf '::notepad off\n::char off\n'; printf '::locative\n::locative off\n::locative\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1727,7 +1731,7 @@ grep -qaF '[地点块学习（A V 在 B ⇒ A 在 B）= 开（默认）]' "$LC3/
     || bad "locative-开关" "$(grep -a '地点块' "$LC3/out.txt" | tail -2 | tr '\n' ' ')"
 
 # §6.596 `::learn`（不带参数）= 学习总览：六个开关 + 这一会话学到的（计数随教随涨）
-LD2="$WORK/ld2"; rm -rf "$LD2"; mkdir -p "$LD2"
+LD2="$WORK/ld2"; rm -rf "$LD2"; mkdir -p "$LD2"; cp "$WORK/policy.txt" "$LD2/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$LD2/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$LD2/" 2>/dev/null || true
 ( cd "$LD2" && { printf '::notepad off\n::char off\n'; printf '::learn\n麒麟 属于 神兽\n::learn\n::learn 猫 是 动物\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1749,7 +1753,7 @@ grep -qaF '**教学留痕：有**' "$PV2/src1.txt" \
     || bad "src-留痕" "$(grep -a '来源账\|教学' "$PV2/src1.txt" | head -2 | tr '\n' ' ')"
 
 # §6.594 `::askconflict off`：冲突**照样说清**，但不再追问"要 我 改 掉 旧 的 吗"
-AC="$WORK/ac"; rm -rf "$AC"; mkdir -p "$AC"
+AC="$WORK/ac"; rm -rf "$AC"; mkdir -p "$AC"; cp "$WORK/policy.txt" "$AC/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$AC/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$AC/" 2>/dev/null || true
 ( cd "$AC" && { printf '::notepad off\n::char off\n'; printf '::askconflict off\n狗 属于 植物\n对\n狗 属于 动物 吗\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1770,7 +1774,7 @@ grep -qaF '对 ， 狗 -[属于]-> 动物' "$AC/out.txt" \
     || bad "askconflict-未撤" "$(grep -a '动物' "$AC/out.txt" | tail -1)"
 
 # §6.593 教学意图前缀（`我教你`/`记一下`/`请记住`）+ 「我刚才教了你什么」
-TL="$WORK/tl"; rm -rf "$TL"; mkdir -p "$TL"
+TL="$WORK/tl"; rm -rf "$TL"; mkdir -p "$TL"; cp "$WORK/policy.txt" "$TL/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$TL/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$TL/" 2>/dev/null || true
 ( cd "$TL" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '我 教 你 麒麟 属于 神兽\n麒麟 属于 神兽 吗\n记 一下 麒麟 会 飞\n麒麟 会 飞 吗\n请 记住 麒麟 有 角\n麒麟 有 角 吗\n记个过程 泡茶\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1793,7 +1797,7 @@ grep -qa '你 刚 才 教 了 2 条' "$TL/out2.txt" && grep -qa '麒麟 属于 �
     || bad "回顾-有" "$(grep -a '教 了' "$TL/out2.txt" | tail -1)"
 
 # §6.592 数量事实：`X 有 三 个 角` ⇒ 学得进；`X 有 角 吗` ⇒ 对；`X 有 几 个 角` ⇒ 答数目
-QN="$WORK/qn"; rm -rf "$QN"; mkdir -p "$QN"
+QN="$WORK/qn"; rm -rf "$QN"; mkdir -p "$QN"; cp "$WORK/policy.txt" "$QN/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$QN/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$QN/" 2>/dev/null || true
 ( cd "$QN" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '麒麟 有 三 个 角\n麒麟 有 角 吗\n麒麟 有 几 个 角\n麒麟 有 几 只 角\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1811,7 +1815,7 @@ grep -qaF '图 里 记 的 是 ： 麒麟 有 三 个 角' "$QN/out.txt" && [ "$
     || bad "数量-量词" "$(grep -a '只 角' "$QN/out.txt" | head -1)"
 
 # §6.591 定义句/全称句的说法归一（`所有…都` / `是 一种` / `是…的一种`）
-DF="$WORK/df"; rm -rf "$DF"; mkdir -p "$DF"
+DF="$WORK/df"; rm -rf "$DF"; mkdir -p "$DF"; cp "$WORK/policy.txt" "$DF/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$DF/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$DF/" 2>/dev/null || true
 ( cd "$DF" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '所有 的 麒麟 都 属于 神兽\n麒麟 属于 神兽 吗\n麒麟 是 一种 神兽\n猫 属于 哪 一 类\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1838,7 +1842,7 @@ grep -qa '不太懂\|不 太 懂' "$DF/out2.txt" \
     || bad "relnat 门控" "$(grep -a 'AI >' "$DF/out2.txt" | tail -1)"
 
 # §6.590 「你 怎么 知道」：出处（教的是教、语料是语料、推的是推、没有就说没有）
-PV="$WORK/pv"; rm -rf "$PV"; mkdir -p "$PV"
+PV="$WORK/pv"; rm -rf "$PV"; mkdir -p "$PV"; cp "$WORK/policy.txt" "$PV/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$PV/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$PV/" 2>/dev/null || true
 ( cd "$PV" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '麒麟 属于 神兽\n你 怎么 知道 麒麟 属于 神兽\n你 怎么 知道 猫 属于 动物\n你 怎么 知道 麒麟 属于 植物\n神兽 属于 动物\n你 怎么 知道 麒麟 属于 动物\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1856,7 +1860,7 @@ grep -qaF '推 出来 的 ： 麒麟 属于 神兽 ； 神兽 属于 动物' "$P
     || bad "出处-链" "$(grep -a '推 出来' "$PV/out.txt" | head -1)"
 
 # §6.589 用户最自然的更正说法：「不 对 ， 猫 属于 猫科」⇒ 学新的、撤旧的（不再"听不懂"）
-CF="$WORK/cf"; rm -rf "$CF"; mkdir -p "$CF"
+CF="$WORK/cf"; rm -rf "$CF"; mkdir -p "$CF"; cp "$WORK/policy.txt" "$CF/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$CF/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$CF/" 2>/dev/null || true
 ( cd "$CF" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '狗 属于 动物\n不 对 ，狗 属于 犬科\n狗 属于 动物 吗\n狗 属于 犬科 吗\n::mods\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1884,7 +1888,7 @@ grep -qaF '对 ， 企鹅 -[怕]-> 热' "$TK/out2.txt" \
     || bad "两字重拼-回读" "$(grep -a '企鹅' "$TK/out2.txt" | tail -1)"
 
 # §6.585 新旧知识冲突：教互不包含的独占事实 ⇒ **冲突可见**（不静默删知识）+ 显式「不」才撤
-LC="$WORK/lc"; rm -rf "$LC"; mkdir -p "$LC"
+LC="$WORK/lc"; rm -rf "$LC"; mkdir -p "$LC"; cp "$WORK/policy.txt" "$LC/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$LC/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$LC/" 2>/dev/null || true
 # ⚠ 这一组**必须有 patterns.txt**：要验的就是"冲突措辞进了数据"（没有它就退回代码兜底文案）
 ( cd "$LC" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '狗 属于 植物\n狗 属于 动物 吗\n狗 不 属于 动物\n狗 属于 动物 吗\n::mods\n'; } | \
@@ -1906,7 +1910,7 @@ grep -qa '加关系' "$LC/out.txt" \
     || bad "冲突-账" "$(grep -E '加关系|删关系' "$LC/out.txt" | tr '\n' ' ')"
 
 # §6.586 追问式改口（CLI）：学冲突事实 → 回「对」⇒ 撤旧值；回「不」⇒ 两条都留
-RF="$WORK/rf"; rm -rf "$RF"; mkdir -p "$RF"
+RF="$WORK/rf"; rm -rf "$RF"; mkdir -p "$RF"; cp "$WORK/policy.txt" "$RF/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$RF/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$RF/" 2>/dev/null || true
 ( cd "$RF" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '狗 属于 植物\n对\n狗 属于 动物 吗\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1923,7 +1927,7 @@ grep -qaF '两 条 都 留 着' "$RF/out2.txt" \
     || bad "追问改口-不" "$(grep -a 'AI >' "$RF/out2.txt" | tail -2 | tr '\n' ' ')"
 
 # §6.584 反查表在"边搬去磁盘再读回来"之后必须重建：`::revcheck` 必须报"缺 0 条"
-RV="$WORK/revb"; rm -rf "$RV"; mkdir -p "$RV"
+RV="$WORK/revb"; rm -rf "$RV"; mkdir -p "$RV"; cp "$WORK/policy.txt" "$RV/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$RV/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$RV/" 2>/dev/null || true
 ( cd "$RV" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::parts save p.parts\n::parts attach p.parts\n::parts detach\n猫 属于 动物 吗\n::revcheck\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1932,7 +1936,7 @@ grep -q '反查表缺 0 条' "$RV/out.txt" \
     || bad "revcheck-读回" "$(grep 'revcheck' "$RV/out.txt" | tail -1)"
 
 # §6.581 池级共享：`::brain fork [N]` 从第 N 个脑分一个**共享底层**的脑（emb 共享、边不共享）
-FK="$WORK/fork"; rm -rf "$FK"; mkdir -p "$FK"
+FK="$WORK/fork"; rm -rf "$FK"; mkdir -p "$FK"; cp "$WORK/policy.txt" "$FK/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$FK/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$FK/" 2>/dev/null || true
 ( cd "$FK" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::brain fork 0\n::brain list\n猫 属于 动物 吗\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -1947,7 +1951,7 @@ grep -q '2 个' "$FK/out.txt" && grep -q '对 ， 猫' "$FK/out.txt" \
     || bad "fork-问答" "$(grep -E '多脑|AI >' "$FK/out.txt" | tail -3 | tr '\n' ' ')"
 
 # §6.576 `::parts verify` 自检：内存 vs 段文件对不对得上（改写之后必须报 stale，写完 delta 必须归零）
-VR="$WORK/vr"; rm -rf "$VR"; mkdir -p "$VR"
+VR="$WORK/vr"; rm -rf "$VR"; mkdir -p "$VR"; cp "$WORK/policy.txt" "$VR/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$VR/base.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$VR/" 2>/dev/null || true
 ( cd "$VR" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::parts save b.parts\n::parts attach b.parts\n::parts verify\n';     printf '猫 属于 动物\n::parts verify\n::parts delta v.parts\n::parts verify\n';     printf '::parts detach\n猫 属于 动物 吗\n'; } | \
     "$WORK/aip" --model base.bin > out.txt 2>&1 ) || true
@@ -1960,7 +1964,7 @@ grep -q '还没写 delta 0 个 / 段条数不一致 0 个' "$VR/out.txt" && grep
     && ok "**写完 delta + 卸下之后仍然对得上、答得对**" \
     || bad "verify-归零" "$(grep '自检' "$VR/out.txt" | tail -2 | tr '\n' ' ')"
 # §6.577 `::brain save N [文件]`：把**指定那个脑**存盘，读回来它自己的知识还在
-BS="$WORK/bs"; rm -rf "$BS"; mkdir -p "$BS"
+BS="$WORK/bs"; rm -rf "$BS"; mkdir -p "$BS"; cp "$WORK/policy.txt" "$BS/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$BS/base.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$BS/" 2>/dev/null || true
 ( cd "$BS" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::brain new\n小明同学 属于 人类\n::brain save 1 saved.bin\n'; } | \
     "$WORK/aip" --model base.bin > out.txt 2>&1 ) || true
@@ -1976,7 +1980,7 @@ grep -q '对 ， 小明同学 -\[属于\]-> 人类' "$BS/out2.txt" \
     && ok "**读回来还是它自己的知识**（不是 base 的）" \
     || bad "brain-save-回读" "$(grep 'AI >' "$BS/out2.txt" | tail -1)"
 # §6.578 `::brain drop N`：关掉一个脑（内存还回去）、当前那个不许关、槽位能复用
-DP="$WORK/dp"; rm -rf "$DP"; mkdir -p "$DP"
+DP="$WORK/dp"; rm -rf "$DP"; mkdir -p "$DP"; cp "$WORK/policy.txt" "$DP/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$DP/base.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$DP/" 2>/dev/null || true
 ( cd "$DP" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::brain new\n::brain new\n::brain drop 1\n::brain list\n::brain drop 2\n::brain new\n::brain list\n'; } | \
     "$WORK/aip" --model base.bin > out.txt 2>&1 ) || true
@@ -1998,7 +2002,7 @@ n_list=$(grep -cE '#0  [0-9]+ 词' "$DP/out.txt" || true)
 grep -q '记下 了 ： 他 以为 猫 会 飞 —— 可 我 知道 实际 上 不 是 这样' "$WORK/o131" \
     && ok "他者学习确认**照旧**（和我的知识冲突时也照实说）" \
     || bad "他者-确认" "$(sed -n 's/.*AI > //p' "$WORK/o131" | tail -1)"
-L5="$WORK/l5"; rm -rf "$L5"; mkdir -p "$L5"
+L5="$WORK/l5"; rm -rf "$L5"; mkdir -p "$L5"; cp "$WORK/policy.txt" "$L5/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$L5/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$L5/" 2>/dev/null || true
 sed -i 's|^\[say\] 学习\.他以为反=.*|[say] 学习.他以为反=（数据）$1 说 $3 $4$5 $6，我 不 认|' "$L5/patterns.txt"
 ( cd "$L5" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n'; printf '他 以为 猫 会 飞\n'; } | \
@@ -2011,7 +2015,7 @@ grep -q '（数据）他 说 猫 会 飞，我 不 认' "$L5/out.txt" \
 grep -q 'say_dup=0' "$WORK/o132" \
     && ok "出厂数据**没有重复键**（say_dup=0）" \
     || bad "撞名-出厂" "$(grep -o 'say_dup=[0-9]*' "$WORK/o132" || echo 缺字段)"
-DX="$WORK/dx"; rm -rf "$DX"; mkdir -p "$DX"
+DX="$WORK/dx"; rm -rf "$DX"; mkdir -p "$DX"; cp "$WORK/policy.txt" "$DX/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$DX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$DX/" 2>/dev/null || true
 printf '[say] 判词.对=撞名的后一句\n' >> "$DX/patterns.txt"
 ( cd "$DX" && printf '::quit\n' | AIP_PATDBG=1 "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
@@ -2033,7 +2037,7 @@ grep -q '对 ： 猫 属于 动物（不 是 植物）' "$WORK/o123" \
 grep -q '我 不 确定 你 指 哪 个 ： 猫 属于 鱼 / 植物' "$WORK/o123" \
     && ok "三选一「不确定」**照旧**" \
     || bad "C7-三选不确定" "$(sed -n 's/.*AI > //p' "$WORK/o123" | sed -n 3p)"
-C7X="$WORK/c7x"; rm -rf "$C7X"; mkdir -p "$C7X"
+C7X="$WORK/c7x"; rm -rf "$C7X"; mkdir -p "$C7X"; cp "$WORK/policy.txt" "$C7X/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$C7X/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$C7X/" 2>/dev/null || true
 sed -i 's/^\[say\] 并列\.都对=.*/[say] 并列.都对=（数据）$1 和 $2 都 $3 $4 对/; s/^\[say\] 三选\.对=.*/[say] 三选.对=（数据）$1 $2 $3 对（不 是 $4）/' "$C7X/patterns.txt"
 ( cd "$C7X" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '猫 和 狗 都 属于 动物 吗\n猫 属于 动物 还是 植物\n'; } | \
