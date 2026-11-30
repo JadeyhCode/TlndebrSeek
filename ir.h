@@ -160,6 +160,7 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
     if (ai->rel_off) return 0;   /* ::relinfer off：关系层整块关（IR 不越权） */
     if (getenv("AIP_NODATA") && getenv("AIP_NODATA")[0])
         return 0;                 /* 数据消融测量的是文本/数据路径，IR 直答不得绕过 */
+    if (ai->der_style != DER_STYLE_PLAIN) return 0;   /* 非默认说法风格：投影层交给文本，四档说法才留链 */
     /* 英文字面量归英语适配器管：IR 只处理中文关系句，别把 `cat can fly` 当陈述学 */
     if (en_ascii_only(in)) return 0;
     /* 假设/反事实句归假设层（`如果 猫 属于 鸟`），IR 不抢 */
@@ -341,6 +342,15 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
                                                   hops ? "" : (inherit ? "·继承" : "·传递"), to);
                         }
                         fact_neg = 0;
+                        /* 给 ::der 留同一份结构化链（文本路径由 agent 记录，直答自己补） */
+                        {
+                            Derivation *d = &ai->last_der;
+                            der_from_proof(ai, d, A, at.rid, B, &pf);
+                            d->has_claim = 1;
+                            der_conclude(d, pf.status, 85);
+                            ai->n_der++;
+                            (void)der_verify(ai, d);
+                        }
                         agent_askback_arm(ai, A, at.rid, at.neg ? 1 : 0, B, 0, 2, fact_neg);
                         g_last_src = AI_SRC_RELATION;
                         ir_attention_touch(ai, &at);

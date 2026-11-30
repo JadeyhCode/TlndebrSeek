@@ -1,7 +1,6 @@
 # §7.130 ir_front=3 默认迁移：失败套件归因（2026-11-27；英语守卫后 27 套）
 # suite	category	first_fail_or_note
 bucketload	learning	AIP_NODATA 对照失效：直写陈述不经数据层
-derivation	learning	推导链：直答跳过推导记账
 interact	learning	互动通道：直写未接
 policywords	learning	呢句入队：默认直答路径
 py	flake	假端点并行截断（非默认 3 语义）

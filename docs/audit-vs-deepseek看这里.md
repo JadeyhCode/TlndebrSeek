@@ -39315,3 +39315,23 @@ hidden 328/328 PASS；capbench PASS
 - v0.09b 收尾范围不变：默认 3 迁移剩余 6 套、`releasecheck` 0 gap、gate 全绿；
 - 已同步 `docs/v0.09b-收尾清单.md`（顶部说明 + P4 路径行）与 `docs/阶段四-验收.md` §9.355；
 - 读数不因此放宽：bAbI/GSM8K 仍如实 0 pass，2.5B 仍标“未压测”。
+
+## §7.146 P4 learning 组第七步：非默认说法风格时 IR 让位（derivation）（2026-11-27）
+
+- `::style`/`ai->der_style != 0` 时 IR 整块回退：说法是**投影层**，四档（0 结论/1 结论+链/
+  2 只链/3 符号化）要由文本生成并留下推导链，直答绕过去就只剩一种说法；
+- 直答在推出来的多跳链上也补记 `last_der`（`der_from_proof` + `der_conclude` + `der_verify`），
+  `::der` 能看到同一份结构化链（`规则 ✓`/`（继承）`/`缺口=0`）；
+- 默认 3 变体下 `derivation` **PASS**；归因 6 → **5**（learning 4 + flake 1）。
+
+### 首跑读数（`tools/irstyle_blind.py`，新套件 `irstyle`）
+
+```
+=> IR 说法风格让位首跑：13/13
+```
+
+### 边界
+
+- 只按 `der_style` 让位，不改风格渲染本身；
+- 默认风格（0）下直答不受影响；
+- 默认 `ir_front` 仍 0。
