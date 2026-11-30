@@ -289,8 +289,14 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
     if (mode == 3 && at.kind == IR_QUERY && at.rid && at.rid < REL_DYN_BASE) {
         Token *A = pool_find(ai->pool, at.a), *B = pool_find(ai->pool, at.b);
         if (A && B) {
-            int pos = rel_direct(A, at.rid, B);
-            int neg = rel_direct_neg(A, at.rid, B);
+            int dpos = 0, dneg = 0;
+            int pos = rel_direct_as(A, at.rid, B, &dpos);
+            int neg = rel_direct_neg_as(A, at.rid, B, &dneg);
+            const char *pm = dpos == 1 ? "·记" : dpos == 2 ? "·猜" : "";
+            const char *nm = dneg == 1 ? "·记" : dneg == 2 ? "·猜" : "";
+            /* 命中“推出来沉淀”的缓存 ⇒ 交给文本求解器：缓存复用/被新观测或新推理
+             * 推翻时要当场改口/撤缓存/报两条规则打架，这些都在 rel_solve 那条路上。 */
+            if ((pos && dpos) || (neg && dneg)) return 0;
             int other_pos = 0;
             if (rel_is_excl(ai, at.rid)) {
                 uint16_t bit = (uint16_t)(1u << (at.rid - 1));
@@ -302,16 +308,22 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
             const char *mark = (rel_is_excl(ai, at.rid) && other_pos) ? "·独占" : "";
             int fact_neg = -1;
             if (at.neg) {
-                if (neg) { snprintf(out, cap, "对 ， %s -[不 %s]-> %s", at.a, at.rel, at.b); fact_neg = 1; }
-                else if (pos) { snprintf(out, cap, "不 对 ， %s -[%s]-> %s", at.a, at.rel, at.b); fact_neg = 0; }
+                if (neg) { snprintf(out, cap, "对 ， %s -[不 %s%s]-> %s", at.a, at.rel, nm, at.b); fact_neg = 1; }
+                else if (pos) { snprintf(out, cap, "不 对 ， %s -[%s%s]-> %s", at.a, at.rel, pm, at.b); fact_neg = 0; }
                 else return 0;
             } else {
-                if (pos) { snprintf(out, cap, "对 ， %s -[%s]-> %s", at.a, at.rel, at.b); fact_neg = 0; }
-                else if (neg) { snprintf(out, cap, "不 对 ， %s -[不 %s%s]-> %s", at.a, at.rel, mark, at.b); fact_neg = 1; }
+                if (pos) { snprintf(out, cap, "对 ， %s -[%s%s]-> %s", at.a, at.rel, pm, at.b); fact_neg = 0; }
+                else if (neg) { snprintf(out, cap, "不 对 ， %s -[不 %s%s%s]-> %s", at.a, at.rel, nm, mark, at.b); fact_neg = 1; }
                 else {
                     /* §7.123 传递/继承推出来的真值：给链（最多 3 跳），与文本路径同形 */
                     Proof pf; memset(&pf, 0, sizeof pf);
                     rel_solve(ai, A, at.rid, B, 0, &pf);
+                    /* 正反都能推 ⇒ 交给文本求解器报“互相矛盾的依据”，IR 不抢答 */
+                    if (pf.status == 1) {
+                        Proof pfn; memset(&pfn, 0, sizeof pfn);
+                        rel_solve(ai, A, at.rid, B, 1, &pfn);
+                        if (pfn.status != 0) return 0;
+                    }
                     if (pf.status == 1 && pf.n >= 2) {
                         int inherit = (pf.n >= 3 && at.rid != REL_IS_A &&
                                        pf.step[1].rel == REL_IS_A &&
