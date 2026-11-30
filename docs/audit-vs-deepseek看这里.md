@@ -39361,3 +39361,22 @@ hidden 328/328 PASS；capbench PASS
 
 `learn` ⑥ 同类假端点截断（20 次复用同一端点仍失败）。修：⑥ 也改成每次重试**重启端点**
 （同一份答复，最多 8 次），单独连跑 2 次均过。测试夹具稳定性，不是产品行为。
+
+## §7.148 P4 learning 组第九步：直答问句也记上一事实（bucketload/pron）（2026-11-27）
+
+- 直答问句在给出确定真值后也 `aip_note_fact(at.a, at.rel, at.b)`：
+  `猫 属于 动物 吗` 之后 `它 属于 动物 吗` 能靠 `last_subject` 指代到 猫；
+- 数据消融（`AIP_NODATA=pron`）下两侧答复因此不同，桶“承重”对照组恢复；
+- 默认 3 变体下 `bucketload` **PASS**；归因 4 → **3**（learning 2 + flake 1）。
+
+### 首跑读数（`tools/irpron_blind.py`，新套件 `irpron`）
+
+```
+=> IR 直答指代/消融首跑：5/5
+```
+
+### 边界
+
+- 只在直答给出确定真值后记上一事实；不确定/回退不记；
+- 消融本身仍走文本（`AIP_NODATA` 时 IR 整块让位）；
+- 默认 `ir_front` 仍 0。

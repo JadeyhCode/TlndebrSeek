@@ -123,6 +123,7 @@ ircleared|python3 tools/ircleared_blind.py
 irconsolidate|python3 tools/irconsolidate_blind.py
 irstyle|python3 tools/irstyle_blind.py
 irinteract|python3 tools/irinteract_blind.py
+irpron|python3 tools/irpron_blind.py
 # 切分可选：拆解 / 合并 / 中转词容错 / 碎片护栏（本机实测 3.8s）
 segmentation|sh tests/segmentation.sh
 # 反事实：假设世界可推、不越界、能外推、**绝不进图**（本机实测 3.6s）
