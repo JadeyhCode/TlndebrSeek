@@ -26,13 +26,22 @@ def main():
     # gap 数随修复变化：以清单里的 gap 行为准，不硬编码 5
     doc = open(os.path.join(ROOT, "docs", "v0.09b-收尾清单.md"), encoding="utf-8").read()
     want_gaps = sum(1 for l in doc.splitlines() if l.startswith("|") and "| gap |" in l)
-    checks.append(("诚实报告 gap（数量=清单 gap 行）",
-                   out.count("GAP") == want_gaps and want_gaps >= 1 and "未达 v0.09b 发布" in out))
-    checks.append(("gap 含当前真实缺口（核只吃 IR）", "核只吃 IR" in out))
+    if want_gaps:
+        checks.append(("诚实报告 gap（数量=清单 gap 行）",
+                       out.count("GAP") == want_gaps and "未达 v0.09b 发布" in out))
+        checks.append(("gap 含当前真实缺口（核只吃 IR）", "核只吃 IR" in out))
+    else:
+        checks.append(("诚实报告 0 gap（全部 done）",
+                       "gap 0" in out and "全部 done" in out and "GAP" not in out))
+        checks.append(("无 gap 时给出可发布判断", "可进入发布评审" in out))
 
     rc, out2 = run(["--strict"])
-    checks.append(("--strict 有 gap ⇒ 发布闸门拒绝（rc=1）",
-                   rc == 1 and "发布闸门拒绝" in out2))
+    if want_gaps:
+        checks.append(("--strict 有 gap ⇒ 发布闸门拒绝（rc=1）",
+                       rc == 1 and "发布闸门拒绝" in out2))
+    else:
+        checks.append(("--strict 无 gap ⇒ 发布闸门放行（rc=0）",
+                       rc == 0 and "可进入发布评审" in out2))
 
     rc2, out3 = run([])
     checks.append(("读数确定（两次一致）", rc2 == 0 and out == out3))

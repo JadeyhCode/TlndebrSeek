@@ -10,6 +10,40 @@
 
 #include "ai.h"
 
+/* §7.153 P4 语言层边界：**共现统计**（token_observe_pair / 预测弱化 / 惊讶计数）
+ * 从核挪到适配器。核只调 `adapter_observe_pair`；语义读边（rel_direct/rel_solve）
+ * 只认关系位，共现边（无关系位）永远不进语义推理。
+ * 消融：`AIP_NOCOOC=1` 时不写共现（语义答案应逐字不变）。
+ * 回退：删掉 env 即恢复。 */
+static inline void adapter_observe_pair(AI *ai, Token *prev, Token *actual) {
+    if (!ai || !prev || !actual) return;
+    const char *off = getenv("AIP_NOCOOC");
+    if (off && off[0]) return;
+    Token *pred = ai_predict_readonly(ai, prev);
+    if (!pred || pred == actual) {
+        token_observe_pair(prev, actual);
+    } else {
+        token_observe_pair(prev, actual);
+        ai_weaken_edge(prev, pred);
+        ai->n_surprises++;
+    }
+}
+
+/* 感知写入账（只记“看过这对”，不写关系位）：与共现同属语言层，NOCOOC 一并关 */
+static inline void adapter_observe_perception(AI *ai, Token *a, Token *b) {
+    if (!ai || !a || !b || a == b) return;
+    const char *off = getenv("AIP_NOCOOC");
+    if (off && off[0]) return;
+    (void)ai_write_assoc(ai, a, b, AI_WSRC_PERCEIVE);
+}
+
+/* 语言层的窗口观察（调用方给 token 序列；只连相邻对） */
+static inline void adapter_observe_tokens(AI *ai, Token *const *toks, size_t n) {
+    if (!ai || !toks || n < 2) return;
+    for (size_t i = 0; i + 1 < n; ++i)
+        adapter_observe_pair(ai, toks[i], toks[i + 1]);
+}
+
 #define AIP_SYN_MAX 160
 #define AIP_AFFIX_MAX 16
 static char g_syn_from[AIP_SYN_MAX][48], g_syn_to[AIP_SYN_MAX][48];

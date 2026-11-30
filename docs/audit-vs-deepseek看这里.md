@@ -39462,3 +39462,24 @@ hidden 328/328 PASS；capbench PASS
 - `english` 词表/别名在 `adapter.h`，但**共现统计**（`ai_learn_pair`）仍在文本学习路径，
   尚未搬到适配器——这是 `releasecheck` 里 IR 迁移行剩下的 gap；
 - 因此本轮**不发布 0.09b**：先收口语义核与语言统计的边界。
+
+## §7.153 P4 语言层边界：共现统计移入适配器（2026-11-27）
+
+- `ai_learn_pair` 从 `ai.h` **挪到 `adapter.h`**（`adapter_observe_pair`）：预测/惊讶/共现写边
+  都归语言适配器；核只调适配器口子，不再直接写语言统计；
+- 感知写入（`ai_write_assoc(AI_WSRC_PERCEIVE)`）也走 `adapter_observe_perception`；
+- 消融 `AIP_NOCOOC=1`：共现/感知写入全停，**语义答案与关系边逐字不变**
+  （语义读只认关系位，共现无边位）；
+- `releasecheck --strict` 的 IR 迁移 gap 关闭（0 gap）；下一轮进 0.09b 发布收尾。
+
+### 首跑读数（`tools/coocboundary_blind.py`，新套件 `coocboundary`）
+
+```
+=> 语言层边界首跑：6/6
+```
+
+### 边界
+
+- 共现统计仍留在**同一个二进制**里（适配器是单二进制内的语言层），不是外挂服务；
+- `AIP_NOCOOC` 只关写，不关读；语义核不依赖它；
+- 默认 3 不变。

@@ -2840,17 +2840,6 @@ static inline void ai_weaken_edge(Token *from, Token *to) {
         return;
     }
 }
-static inline void ai_learn_pair(AI *ai, Token *prev, Token *actual) {
-    if (!ai || !prev || !actual) return;
-    Token *pred = ai_predict_readonly(ai, prev);
-    if (!pred || pred == actual) {
-        token_observe_pair(prev, actual);
-    } else {
-        token_observe_pair(prev, actual);
-        ai_weaken_edge(prev, pred);
-        ai->n_surprises++;
-    }
-}
 static inline void ai_push_trace(AI *ai, Token *t) {
     if (!ai || !t) return;
     if (ai->trace_n == ai->trace_cap) {

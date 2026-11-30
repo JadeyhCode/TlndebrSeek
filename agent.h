@@ -11056,7 +11056,7 @@ static inline size_t agent_step(Agent *a, const char *input, char *out, size_t o
         Token *actual = pool_token_intern(ai->pool, words[i + 1]);
         Token *pred   = ai_predict_readonly(ai, prev);
         if (pred && pred != actual) n_surprises++;
-        ai_learn_pair(ai, prev, actual);
+        adapter_observe_pair(ai, prev, actual);
         ai_push_trace(ai, prev);
         ai->n_learned++;
     }
@@ -11833,7 +11833,7 @@ static inline size_t agent_step(Agent *a, const char *input, char *out, size_t o
                 for (size_t i = 0; i + 1 < rn; ++i) {
                     Token *p2 = pool_token_intern(ai->pool, rwords[i]);
                     Token *q2 = pool_token_intern(ai->pool, rwords[i + 1]);
-                    ai_learn_pair(ai, p2, q2);
+                    adapter_observe_pair(ai, p2, q2);
                     ai->n_learned++;
                 }
             }
