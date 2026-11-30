@@ -104,9 +104,9 @@ static inline void ir_render(const IrAtom *at, char *buf, size_t cap) {
 
 /* §7.101 前置统计（进程内计数 + 命中账本）：tries=非命令输入、rewrites=实际回写、
  * unknown=适配器接不住、same=回写后与原文相同、cmds=命令跳过。 */
-/* 默认档：编译期可覆盖（`-DIR_FRONT_DEFAULT=3` 用于默认迁移压测，不改线上默认） */
+/* 默认档：§7.152 起默认 3（核心关系语义直接吃 IR）；回退用 `-DIR_FRONT_DEFAULT=0` 重编 */
 #ifndef IR_FRONT_DEFAULT
-#define IR_FRONT_DEFAULT 0
+#define IR_FRONT_DEFAULT 3   /* §7.152 默认切 3：核心陈述/问句/否定/传递直接吃 IR；文本模板层仍钉 0 */
 #endif
 typedef struct { size_t tries, rewrites, unknown, same, cmds, gray, gray_skip, direct; } IrFrontStats;
 static IrFrontStats g_irf;
