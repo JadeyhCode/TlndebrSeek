@@ -4,6 +4,31 @@
 `MODEL_VERSION`，当前 v13）。本文件只记**对外能看见**的变化，细节与证据在
 `docs/audit-vs-deepseek看这里.md` 的对应小节。
 
+## v0.09b（2026-11-27）—— 图原生关系层 + IR 默认 3 + 语言层边界
+
+### 关系层（P0–P3）
+- `RelSchema` 数据层：9 核心行为、角色/约束/效果、比较/时间、`属于` 拆 subclass/instance；
+  行为非法组合按行号拒绝，`AIP_NOSCHEMA=1` 回退旧表做消融
+- 关系 id 扩宽 v18：动态关系 4096、uint16 RelId、旧档（v14/v15/v17）读取分支保留
+- 分层否定 Datalog、行为归纳（只产待证、不自动写）、有界前向规划器、数值约束
+
+### IR 边界（P4）
+- `ir.h` 原子/证据/问题 + `text→IR`；`IR_FRONT_DEFAULT` **0 → 3**：
+  核心陈述/问句/否定/传递默认直接吃 IR；文本模板/格式/前提/追问层仍走文本
+  （`tokenop` 显式钉 0，模板断言一条没删）
+- 归因表清零：attention/learning/irfront-test 三组全部迁移或显式钉 0
+
+### 语言层边界
+- `[syn]/[affix]/english` 与 **共现统计/预测/惊讶** 移入 `adapter.h`：
+  核只调 `adapter_observe_pair`/`adapter_observe_perception`；
+  `AIP_NOCOOC=1` 消融下语义答案与关系边逐字不变
+- `releasecheck --strict`：**done 32 / gap 0**，可进入发布评审
+
+### 验收（发布快照）
+- hidden **328/328**、capbench **PASS**、整包 **281 套全绿**
+- 2.5B 规模压测与“语义完备”按用户 2026-11-27 裁示**留到 v0.10 之后**，不作为 v0.09b 门槛
+- 回退：`-DIR_FRONT_DEFAULT=0` 重编；无模型格式变更
+
 ## v0.08k（2026-11-15）—— 外部大模型升级通道（DeepSeek）
 
 ### 配置与系统提示词
