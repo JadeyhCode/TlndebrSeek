@@ -53,6 +53,14 @@ def main():
                env_extra={"AIP_DERID_VERIFY": "1", "AIP_DERID_NULLPTR": "1"})
     checks.append(("清空 Token* 后按 id 复核仍 0 缺口",
                    "缺口=0" in byid and "规则 ✓" in byid))
+    ai_h2 = open(os.path.join(ROOT, "ai.h"), encoding="utf-8").read()
+    checks.append(("DerStep 固化概念/词形 id 字段",
+                   "subj_cid" in ai_h2 and "subj_lex" in ai_h2))
+    fixed = run("::concept stats\n猫 有 毛 吗\n::der ids\n"
+                "::concept merge 猫 毛\n::der ids\n::concept 猫\n::concept 毛\n")
+    ids = re.findall(r"概念#(\d+)/(\d+) 词形#(\d+)/(\d+)", fixed)
+    checks.append(("合并概念后证据 ID 不漂移（构造期固化）",
+                   len(ids) >= 6 and ids[0:3] == ids[3:6] and "猫 ⇒ 概念 #" in fixed))
     ok = sum(1 for _, g in checks if g)
     for n, g in checks:
         print("  [%s] %s" % ("OK" if g else "FAIL", n))

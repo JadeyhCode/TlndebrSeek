@@ -4300,10 +4300,10 @@ static void der_ids_cmd(AI *ai) {
     for (size_t i = 0; i < d->n; ++i) {
         const DerStep *st = &d->step[i];
         if (!st->subj && !st->obj) continue;
-        ConceptId scid = st->subj ? concept_of_token(st->subj) : 0;
-        ConceptId ocid = st->obj ? concept_of_token(st->obj) : 0;
-        LexemeId slid = st->subj ? lexeme_of_token(st->subj) : 0;
-        LexemeId olid = st->obj ? lexeme_of_token(st->obj) : 0;
+        ConceptId scid = st->subj_cid ? st->subj_cid : (st->subj ? concept_of_token(st->subj) : 0);
+        ConceptId ocid = st->obj_cid ? st->obj_cid : (st->obj ? concept_of_token(st->obj) : 0);
+        LexemeId slid = st->subj_lex ? st->subj_lex : (st->subj ? lexeme_of_token(st->subj) : 0);
+        LexemeId olid = st->obj_lex ? st->obj_lex : (st->obj ? lexeme_of_token(st->obj) : 0);
         printf("  %zu. 概念#%u/%u 词形#%u/%u（%s → %s）\n", i + 1, scid, ocid, slid, olid,
                st->subj ? st->subj->name : "-", st->obj ? st->obj->name : "-");
     }
@@ -4421,11 +4421,17 @@ static int parse_atom_cmd(const char *r, char *nm, size_t ncap,
 
 const char *g_aip_model_path = "model.bin";
 
+static void der_concept_id_hook(const Token *t, uint32_t *cid, uint32_t *lex) {
+    if (cid) *cid = t ? concept_of_token((Token *)t) : 0;
+    if (lex) *lex = t ? lexeme_of_token((Token *)t) : 0;
+}
+
 int main(int argc, char **argv) {
     /* §6.169 一进来报版本（唯一出处：ai.h 的 `AIP_VERSION`；不是存档格式版本）。 */
     printf("[TlndebrSeek v%s · 白箱 AI 内核（C11）]\n", AIP_VERSION);
     adapter_set_english(english_confirm);   /* §7.114 英语适配器默认实现 */
     rel_set_name_normalizer(adapter_rel_name_normalize);  /* §8.4 关系名边界归一 */
+    der_set_id_hook(der_concept_id_hook);                 /* §8.8 证据步固化概念/词形 id */
     adapter_set_wordmath(english_wordmath); /* §7.115 英语应用题适配器默认实现 */
     rel_set_sim_path_hook(path_sim_hook_pct);    /* §7.092 R5：路径相似替换 emb 余弦（sim_mode 控制） */
     rel_schema_load_dims("dims.txt");            /* §7.088 量纲注册（先于 schema 校验） */

@@ -39550,3 +39550,11 @@ hidden 328/328 PASS；capbench PASS
   不信 `Token*`；`AIP_DERID_NULLPTR=1` 先把指针清空，专测“没有 Token* 也能验”；
 - 默认关，行为不变；盲测 `derid` 7/7（清空指针后仍 `缺口=0`、`规则 ✓`）；
 - 下一轮再把构造期的概念 id 固化，验证器彻底不依赖指针。
+
+## §8.8 v0.09c 第八刀：证据步构造期固化概念/词形 id（2026-11-27）
+
+- `DerStep` 增加 `subj_cid/obj_cid/subj_lex/obj_lex`；`derive.h` 加一个 id 钩子
+  （`der_set_id_hook`），main 启动时注册到概念层，构造证据步时**当场固化** id；
+- `::der ids` 优先读固化 id，不再现取；概念合并后证据 ID 不漂移；
+- 文本链仍按名字渲染；`AIP_DERID_VERIFY/NULLPTR` 的 id 复核继续通过；
+- 盲测 `derid` 9/9。

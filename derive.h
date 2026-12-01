@@ -27,6 +27,15 @@
 /* 注意：Derivation / DerStep / DerKind 的**类型定义在 ai.h 里**（AI 结构要用到
  * last_der 字段），这里只放函数。所以 derive.h 必须在 ai.h 之后包含。 */
 
+/* §8.8 概念/词形 id 钩子：derive.h 不依赖 concept.h（包含顺序），启动时由 main 注册 */
+typedef void (*DerIdHook)(const Token *t, uint32_t *cid, uint32_t *lex);
+static DerIdHook g_der_id_hook;
+static inline void der_set_id_hook(DerIdHook fn) { g_der_id_hook = fn; }
+static inline void der_fill_id(const Token *t, uint32_t *cid, uint32_t *lex) {
+    *cid = 0; *lex = 0;
+    if (g_der_id_hook && t) g_der_id_hook(t, cid, lex);
+}
+
 static inline void der_reset(Derivation *d) {
     if (!d) return;
     d->n = 0; d->truth = 0; d->gaps = 0; d->guessed = 0; d->conf = 0;
@@ -51,13 +60,17 @@ static inline void der_source(Derivation *d, const char *note) {
 }
 static inline DerStep *der_goal(Derivation *d, Token *a, RelId rid, Token *b) {
     DerStep *s = der_add(d, DER_GOAL);
-    if (s) { s->subj = a; s->obj = b; s->subj_id = a ? a->id : 0; s->obj_id = b ? b->id : 0; s->rid = rid; }
+    if (s) { s->subj = a; s->obj = b; s->subj_id = a ? a->id : 0; s->obj_id = b ? b->id : 0;
+             der_fill_id(a, &s->subj_cid, &s->subj_lex);
+             der_fill_id(b, &s->obj_cid, &s->obj_lex); s->rid = rid; }
     return s;
 }
 static inline DerStep *der_fact(Derivation *d, Token *a, RelId rid, Token *b,
                                 int neg, int truth) {
     DerStep *s = der_add(d, DER_FACT);
     if (s) { s->subj = a; s->obj = b; s->subj_id = a ? a->id : 0; s->obj_id = b ? b->id : 0;
+             der_fill_id(a, &s->subj_cid, &s->subj_lex);
+             der_fill_id(b, &s->obj_cid, &s->obj_lex);
              s->rid = rid; s->neg = (uint8_t)neg; s->truth = truth; }
     return s;
 }
@@ -65,14 +78,18 @@ static inline DerStep *der_rule(Derivation *d, uint8_t rule, Token *a, RelId rid
                                 Token *b, int truth) {
     DerStep *s = der_add(d, DER_RULE);
     if (s) { s->rule = rule; s->subj = a; s->obj = b;
-             s->subj_id = a ? a->id : 0; s->obj_id = b ? b->id : 0; s->rid = rid; s->truth = truth; }
+             s->subj_id = a ? a->id : 0; s->obj_id = b ? b->id : 0;
+             der_fill_id(a, &s->subj_cid, &s->subj_lex);
+             der_fill_id(b, &s->obj_cid, &s->obj_lex); s->rid = rid; s->truth = truth; }
     return s;
 }
 static inline DerStep *der_default(Derivation *d, Token *a, Token *src, RelId rid,
                                    Token *b, int sim, int truth) {
     DerStep *s = der_add(d, DER_DEFAULT);
     if (s) { s->subj = a; s->src = src; s->obj = b;
-             s->subj_id = a ? a->id : 0; s->obj_id = b ? b->id : 0; s->rid = rid;
+             s->subj_id = a ? a->id : 0; s->obj_id = b ? b->id : 0;
+             der_fill_id(a, &s->subj_cid, &s->subj_lex);
+             der_fill_id(b, &s->obj_cid, &s->obj_lex); s->rid = rid;
              s->sim = sim; s->truth = truth; }
     return s;
 }
