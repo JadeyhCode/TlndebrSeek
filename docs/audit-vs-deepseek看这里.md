@@ -39585,3 +39585,10 @@ hidden 328/328 PASS；capbench PASS
   热路径不再 `strcmp`；按 AI 切换失效；`AIP_NORPCACHE=1` 绕过（消融）；
 - 动态关系 `认识` 的对称判定、核心关系答案、重复查询均与不缓存逐字一致；
 - 新盲测 `rpcache` 6/6。
+
+## §8.13 v0.09c 第十二刀：属性缓存失效与多脑安全（2026-11-27）
+
+- `relprops_of` 缓存键从 `AI*` 改为 **`pool->serial` + schema 装载代际 + 属性表代际**：
+  换脑、`::schema load`、属性表重装都会让旧缓存失效；
+- 多脑 `0/1/0` 切换与 `::schema load` 后，动态关系 `认识` 的对称答案都正确；
+- `AIP_NORPCACHE=1` 消融逐字一致；盲测 `rpcacheinv` 6/6。

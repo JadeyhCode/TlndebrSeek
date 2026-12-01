@@ -408,6 +408,7 @@ static size_t g_relsyn_n REL_MAYBE_UNUSED;
  * 装一遍 AI ⇒ 原来的"每次 load 都清表再写"被 ThreadSanitizer 逮到两处数据竞争
  * （`g_relprop_n`/`g_relsyn_n`）。属性是**全局只读数据**：第一个线程装，其余等它装完。 */
 static int g_relprop_state REL_MAYBE_UNUSED;    /* 0 未装 / 1 装载中 / 2 就绪 */
+static uint32_t g_relprop_gen REL_MAYBE_UNUSED; /* §8.13 属性表装载代际（缓存失效用） */
 
 static inline RelProp *relprop_get(const char *name) {
     if (!name || !*name) return NULL;
@@ -442,7 +443,7 @@ static inline size_t relprops_load(AI *ai, const char *path) {
         return 0;
     }
     FILE *f = path ? fopen(path, "r") : NULL;
-    if (!f) { __atomic_store_n(&g_relprop_state, 2, __ATOMIC_RELEASE); return 0; }
+    if (!f) { __atomic_store_n(&g_relprop_state, 2, __ATOMIC_RELEASE); g_relprop_gen++; return 0; }
     char line[512];
     size_t bad = 0;
     while (fgets(line, sizeof line, f)) {
@@ -491,6 +492,7 @@ static inline size_t relprops_load(AI *ai, const char *path) {
     fclose(f);
     if (bad) printf("[谓词代数] %s: %zu 行不认识（已跳过，格式见文件头）\n", path, bad);
     __atomic_store_n(&g_relprop_state, 2, __ATOMIC_RELEASE);
+    g_relprop_gen++;
     return g_relprop_n;
 }
 /* 某个关系**实际生效**的代数：核心关系的声明 ∪ 数据表 ∪ 同义组（一跳）。
@@ -499,7 +501,8 @@ typedef struct { uint8_t trans, sym, inherit; char inv[RELPROP_LEN]; } RelPropVi
 /* §8.12 RelId → 属性视图缓存：动态关系的代数/同义只按名字查一次，热路径不再 strcmp。
  * TLS 按 AI 切换失效；`AIP_NORPCACHE=1` 直接绕过（消融）。 */
 #define RELPROP_CACHE_MAX (REL_TABLE_MAX + 1)
-static AIP_TLS const AI *g_rpv_ai;
+static AIP_TLS uint64_t g_rpv_serial;
+static AIP_TLS uint32_t g_rpv_gen;
 static AIP_TLS RelPropView g_rpv[RELPROP_CACHE_MAX];
 static AIP_TLS uint8_t g_rpv_ok[RELPROP_CACHE_MAX];
 
@@ -507,9 +510,12 @@ static inline int relprops_of(const AI *ai, RelId rid, RelPropView *out) {
     if (!out) return 0;
     const char *norp = getenv("AIP_NORPCACHE");
     if (rid <= REL_TABLE_MAX && (!norp || !norp[0])) {
-        if (g_rpv_ai != ai) {
+        uint64_t serial = (ai && ai->pool) ? ai->pool->serial : 0;
+        uint32_t gen = rel_schema_generation() * 2654435761u ^ g_relprop_gen;
+        if (g_rpv_serial != serial || g_rpv_gen != gen) {
             memset(g_rpv_ok, 0, sizeof g_rpv_ok);
-            g_rpv_ai = ai;
+            g_rpv_serial = serial;
+            g_rpv_gen = gen;
         }
         if (g_rpv_ok[rid]) { *out = g_rpv[rid]; return g_rpv_ok[rid] == 2; }
     }

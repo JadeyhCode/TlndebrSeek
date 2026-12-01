@@ -103,6 +103,7 @@ static RelSchema g_rs[REL_SCHEMA_MAX];
 static int       g_rs_n;
 static int       g_rs_ok;
 static int       g_rs_illegal;
+static uint32_t  g_rs_gen;      /* §8.13 schema 装载代际（缓存失效用） */
 static int       g_rs_active;
 static int       g_rs_loaded;
 static size_t    g_rs_hits, g_rs_misses;
@@ -158,6 +159,7 @@ static inline const RelSchema *rel_schema_by_id(uint32_t id) {
     g_rs_misses++;
     return NULL;
 }
+static inline uint32_t rel_schema_generation(void) { return g_rs_gen; }
 static inline size_t rel_schema_count(void) { return (size_t)g_rs_n; }
 static inline const RelSchema *rel_schema_at(size_t i) { return i < (size_t)g_rs_n ? &g_rs[i] : NULL; }
 static inline int rel_schema_active(void) { return g_rs_active; }
@@ -353,12 +355,14 @@ static inline int rel_schema_parse_line(const char *path, int line, char *row, c
 
 /* §7.119 从图装载：先清空当前表（文件行可先备份），解析完再激活。 */
 static inline void rel_schema_begin_graph(void) {
+    g_rs_gen++;
     g_rs_n = 0; g_rs_ok = 0; g_rs_illegal = 0; g_rs_hits = g_rs_misses = 0;
     g_rs_loaded = 1; g_rs_active = 0;
 }
 static inline void rel_schema_end_graph(void) { g_rs_active = g_rs_ok > 0; }
 
 static inline size_t rel_schema_load(const char *path, const RelSchemaHooks *hk) {
+    g_rs_gen++;
     g_rs_n = 0; g_rs_ok = 0; g_rs_illegal = 0; g_rs_active = 0; g_rs_loaded = 1;
     g_rs_hits = g_rs_misses = 0;
     const char *off = getenv("AIP_NOSCHEMA");
