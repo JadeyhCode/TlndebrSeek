@@ -152,13 +152,14 @@ static inline void concept_assign(Token *t) {
     if (!t || !t->owner || !t->name) return;
     ConceptTable *ct = concept_table(t->owner);
     if (!ct) return;
-    if (t->concept_id) {
-        ConceptId r = concept_root(ct, t->concept_id);
+    if (t->concept_id && t->concept_row_id) {
+        ConceptId r = concept_root(ct, t->concept_row_id);
         if (r) t->concept_id = r;
         return;
     }
     ConceptId cid = concept_find_name(ct, t->name);
     if (!cid) cid = concept_add_name(ct, t->name);
+    t->concept_row_id = cid;
     t->concept_id = concept_root(ct, cid);
     t->lexeme_id = t->id + 1;
 }
@@ -190,10 +191,15 @@ static inline void concept_restore_merges(TokenPool *p) {
     if (off && off[0]) return;
     ConceptTable *ct = concept_table(p);
     if (!ct) return;
+    /* 先按 token 顺序收集有效合并对（`!` 前缀是解合，撤销同对） */
+    char pa[128][64], pb[128][64];
+    size_t np = 0;
     for (size_t i = 0; i < p->count; ++i) {
         Token *t = p->tokens[i];
         if (!t || !t->name || strncmp(t->name, "[概念:", 8) != 0) continue;
         const char *body = t->name + 8;
+        int cancel = (*body == '!');
+        if (cancel) body++;
         const char *eq = strchr(body, '=');
         const char *end = strrchr(body, ']');
         if (!eq || !end || eq <= body || end <= eq + 1) continue;
@@ -202,12 +208,34 @@ static inline void concept_restore_merges(TokenPool *p) {
         if (la >= sizeof a || lb >= sizeof b) continue;
         memcpy(a, body, la); a[la] = 0;
         memcpy(b, eq + 1, lb); b[lb] = 0;
-        Token *ta = pool_find(p, a), *tb = pool_find(p, b);
+        if (cancel) {
+            for (size_t k = 0; k < np; ++k) {
+                if ((!strcmp(pa[k], a) && !strcmp(pb[k], b)) ||
+                    (!strcmp(pa[k], b) && !strcmp(pb[k], a))) {
+                    pa[k][0] = pb[k][0] = 0;
+                }
+            }
+        } else if (np < 128) {
+            snprintf(pa[np], sizeof pa[np], "%s", a);
+            snprintf(pb[np], sizeof pb[np], "%s", b);
+            np++;
+        }
+    }
+    /* 清空并查集后重放有效合并：解合才能真的恢复两个概念 */
+    if (ct->parent) memset(ct->parent, 0, ct->pcap * sizeof *ct->parent);
+    for (size_t k = 0; k < np; ++k) {
+        if (!pa[k][0]) continue;
+        Token *ta = pool_find(p, pa[k]), *tb = pool_find(p, pb[k]);
         if (!ta || !tb) continue;
-        concept_assign(ta); concept_assign(tb);
-        concept_union(ct, ta->concept_id, tb->concept_id);
-        ta->concept_id = concept_root(ct, ta->concept_id);
-        tb->concept_id = concept_root(ct, tb->concept_id);
+        ConceptId ra = concept_find_name(ct, ta->name);
+        ConceptId rb = concept_find_name(ct, tb->name);
+        if (!ra || !rb) continue;
+        concept_union(ct, ra, rb);
+    }
+    /* 重新落根（按 token 的**原始行 id**，不能用已合并的 concept_id） */
+    for (size_t i = 0; i < p->count; ++i) {
+        Token *t = p->tokens[i];
+        if (t && t->concept_row_id) t->concept_id = concept_root(ct, t->concept_row_id);
     }
 }
 
@@ -277,6 +305,23 @@ static inline void concept_cmd(TokenPool *p, const char *arg) {
                a, b, root);
         return;
     }
+    if (strncmp(arg, "unmerge ", 8) == 0) {
+        char a[64] = {0}, b[64] = {0};
+        if (sscanf(arg + 8, "%63s %63s", a, b) != 2) {
+            printf("[概念] 用法：::concept unmerge <词> <词>\n");
+            return;
+        }
+        const char *off = getenv("AIP_NOCONCEPTPERSIST");
+        if (!off || !off[0]) {
+            char mk[160];
+            snprintf(mk, sizeof mk, "[概念:!%s=%s]", a, b);
+            (void)pool_token_intern(p, mk);
+        }
+        concept_scan_all(p);
+        printf("[概念] 解合 %s + %s（写撤销标记；概念身份恢复）\n", a, b);
+        return;
+    }
+
     char canon[128];
     int changed = 0;
     Token *t = concept_boundary_word(p, arg, canon, sizeof canon, &changed);

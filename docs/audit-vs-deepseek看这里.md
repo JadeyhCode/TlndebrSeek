@@ -39607,3 +39607,12 @@ hidden 328/328 PASS；capbench PASS
 - 装载后 `concept_restore_merges` 扫描该前缀并重放并查集：存读后猫/狗仍同概念；
 - 不写档、不改 `MODEL_VERSION`；`AIP_NOCONCEPTPERSIST=1` 消融（合并不落盘）；
 - 新盲测 `conceptpersist` 7/7。
+
+## §8.16 v0.09c 第十五刀：概念解合（撤销标记）2026-11-27
+
+- `::concept unmerge A B` 写撤销标记 `[概念:!A=B]`；装载/命令时重建并查集：
+  撤销对先剔除，再清空 parent 重放有效合并；
+- `Token` 增加 `concept_row_id`（原始概念行），解合后按行 id 重落根；否则旧根会把
+  两个概念重新粘在一起（实测踩过）；
+- 存读后解合仍生效；语义答案不变；`AIP_NOCONCEPTPERSIST=1` 消融；
+- 新盲测 `conceptunmerge` 8/8。

@@ -270,6 +270,7 @@ struct Token {
     /* §8.1 v0.09c：概念层/词形层身份（惰性派生、只进内存、不写存档）。
      * 首轮：概念按精确名字分配；词形 = token id + 1。语义路径不读这两个字段。 */
     uint32_t    concept_id;
+    uint32_t    concept_row_id;   /* §8.16 概念表中未合并的原始行 id（解合后重落根用） */
     uint32_t    lexeme_id;
     void       *meaning;
     AssocEntry *assocs;
