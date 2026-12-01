@@ -39616,3 +39616,11 @@ hidden 328/328 PASS；capbench PASS
   两个概念重新粘在一起（实测踩过）；
 - 存读后解合仍生效；语义答案不变；`AIP_NOCONCEPTPERSIST=1` 消融；
 - 新盲测 `conceptunmerge` 8/8。
+
+## §8.17 v0.09c 收尾：概念层不变量审计（2026-11-27）
+
+- 新增 `::concept audit`：检查 token 有无概念/词形、根是否合法、词形是否重复、
+  `[概念:A=B]`/`[概念:!A=B]` 标记能否解析且目标存在；只读不修；
+- 出厂模型、合并、解合、存读合并后均 **0 违规**；语义答案不变；`AIP_NOCONCEPT=1` 关闭；
+- 新盲测 `conceptaudit` 7/7。c 线到此具备“身份 + 边界查名 + 证据 ID + 迁移 + 合并/解合持久化 +
+  自审计”的闭环；下一阶段进入 d（Form/Lexeme/Utterance/Sense 一等节点）。

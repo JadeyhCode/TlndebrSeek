@@ -263,6 +263,46 @@ static inline Token *concept_boundary_word(TokenPool *p, const char *name,
     return pool_find(p, canon);
 }
 
+/* §8.17 c 线收尾：概念层不变量审计（只读、不修） */
+static inline void concept_audit(TokenPool *p) {
+    if (!p) return;
+    concept_scan_all(p);
+    ConceptTable *ct = concept_table(p);
+    if (!ct) { printf("[概念审计] 表分配失败\n"); return; }
+    size_t bad = 0, no_c = 0, no_l = 0, bad_root = 0, dup_lex = 0, bad_mark = 0;
+    for (size_t i = 0; i < p->count; ++i) {
+        Token *t = p->tokens[i];
+        if (!t) continue;
+        if (!t->concept_id) { no_c++; continue; }
+        if (!t->lexeme_id) { no_l++; continue; }
+        ConceptId r = concept_root(ct, t->concept_id);
+        if (!r || r > ct->next_id) bad_root++;
+        if (t->concept_row_id && concept_root(ct, t->concept_row_id) != t->concept_id) bad_root++;
+        for (size_t j = 0; j < i; ++j) {
+            Token *u = p->tokens[j];
+            if (u && u->lexeme_id == t->lexeme_id) { dup_lex++; break; }
+        }
+    }
+    for (size_t i = 0; i < p->count; ++i) {
+        Token *t = p->tokens[i];
+        if (!t || !t->name || strncmp(t->name, "[概念:", 8) != 0) continue;
+        const char *body = t->name + 8;
+        if (*body == '!') body++;
+        const char *eq = strchr(body, '=');
+        const char *end = strrchr(body, ']');
+        if (!eq || !end || eq <= body || end <= eq + 1) { bad_mark++; continue; }
+        char a[64], b[64];
+        size_t la = (size_t)(eq - body), lb = (size_t)(end - eq - 1);
+        if (la >= sizeof a || lb >= sizeof b) { bad_mark++; continue; }
+        memcpy(a, body, la); a[la] = 0;
+        memcpy(b, eq + 1, lb); b[lb] = 0;
+        if (!pool_find(p, a) || !pool_find(p, b)) bad_mark++;
+    }
+    bad = no_c + no_l + bad_root + dup_lex + bad_mark;
+    printf("[概念审计] token=%zu 概念=%u 行=%zu ｜ 无概念=%zu 无词形=%zu 根非法=%zu 词形重复=%zu 标记非法=%zu ⇒ **违规=%zu**\n",
+           p->count, (unsigned)ct->next_id, ct->n, no_c, no_l, bad_root, dup_lex, bad_mark, bad);
+}
+
 /* 只读命令：::concept / ::concept stats / ::concept <词> */
 static inline void concept_cmd(TokenPool *p, const char *arg) {
     if (!p) return;
@@ -273,6 +313,7 @@ static inline void concept_cmd(TokenPool *p, const char *arg) {
     concept_scan_all(p);
     ConceptTable *ct = concept_table(p);
     if (!ct) { printf("[概念] 表分配失败\n"); return; }
+    if (arg && strcmp(arg, "audit") == 0) { concept_audit(p); return; }
     if (!arg || !arg[0] || strcmp(arg, "stats") == 0) {
         size_t roots = 0;
         for (size_t i = 0; i < ct->n; ++i)
