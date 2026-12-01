@@ -496,8 +496,23 @@ static inline size_t relprops_load(AI *ai, const char *path) {
 /* 某个关系**实际生效**的代数：核心关系的声明 ∪ 数据表 ∪ 同义组（一跳）。
  * 返回 1 = 有任何属性（调用方据此决定要不要走规则）。 */
 typedef struct { uint8_t trans, sym, inherit; char inv[RELPROP_LEN]; } RelPropView;
+/* §8.12 RelId → 属性视图缓存：动态关系的代数/同义只按名字查一次，热路径不再 strcmp。
+ * TLS 按 AI 切换失效；`AIP_NORPCACHE=1` 直接绕过（消融）。 */
+#define RELPROP_CACHE_MAX (REL_TABLE_MAX + 1)
+static AIP_TLS const AI *g_rpv_ai;
+static AIP_TLS RelPropView g_rpv[RELPROP_CACHE_MAX];
+static AIP_TLS uint8_t g_rpv_ok[RELPROP_CACHE_MAX];
+
 static inline int relprops_of(const AI *ai, RelId rid, RelPropView *out) {
     if (!out) return 0;
+    const char *norp = getenv("AIP_NORPCACHE");
+    if (rid <= REL_TABLE_MAX && (!norp || !norp[0])) {
+        if (g_rpv_ai != ai) {
+            memset(g_rpv_ok, 0, sizeof g_rpv_ok);
+            g_rpv_ai = ai;
+        }
+        if (g_rpv_ok[rid]) { *out = g_rpv[rid]; return g_rpv_ok[rid] == 2; }
+    }
     memset(out, 0, sizeof *out);
     const RelDef *rd = rel_by_id(rid);
     if (rd) {
@@ -539,7 +554,12 @@ static inline int relprops_of(const AI *ai, RelId rid, RelPropView *out) {
                 break;
             }
     }
-    return (rd != NULL) || (p != NULL);
+    int ret = (rd != NULL) || (p != NULL);
+    if (rid <= REL_TABLE_MAX && (!norp || !norp[0])) {
+        g_rpv[rid] = *out;
+        g_rpv_ok[rid] = ret ? 2 : 1;
+    }
+    return ret;
 }
 static inline size_t relprop_count(void) { return g_relprop_n; }
 static inline const RelProp *relprop_at(size_t i) { return i < g_relprop_n ? &g_relprop[i] : NULL; }

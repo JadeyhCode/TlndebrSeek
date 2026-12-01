@@ -39578,3 +39578,10 @@ hidden 328/328 PASS；capbench PASS
 - `der_verify` 不再要求 `AIP_DERID_VERIFY=1`：**默认**先按 `subj_id/obj_id` 从池里重解析，
   指针只作 id 缺失时的兜底；`AIP_DERID_NULLPTR=1` 连兜底也清掉，专测纯 id 路径；
 - 文本链渲染不变；正常链/否定/继承均 0 缺口；`derid` 10/10。
+
+## §8.12 v0.09c 第十一刀：RelId→属性视图缓存（2026-11-27）
+
+- `relprops_of` 增加 TLS 的 `RelId → RelPropView` 缓存：动态关系的代数/同义只在首次按名字查，
+  热路径不再 `strcmp`；按 AI 切换失效；`AIP_NORPCACHE=1` 绕过（消融）；
+- 动态关系 `认识` 的对称判定、核心关系答案、重复查询均与不缓存逐字一致；
+- 新盲测 `rpcache` 6/6。
