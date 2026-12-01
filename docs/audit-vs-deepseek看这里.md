@@ -39543,3 +39543,10 @@ hidden 328/328 PASS；capbench PASS
   概念/词形 id（现取，跨存证/后续迁移用）；
 - `AIP_NOCONCEPT=1` 只关 `::concept` 自省，证据 ID 仍可用；
 - 新盲测 `derid` 6/6：猫/毛的概念与词形 id 与 `::concept` 一致，文本链不变。
+
+## §8.7 v0.09c 第七刀：证据复核可按 id（2026-11-27）
+
+- `der_verify` 增加迁移开关：`AIP_DERID_VERIFY=1` 时按 `subj_id/obj_id` 从池里重解析，
+  不信 `Token*`；`AIP_DERID_NULLPTR=1` 先把指针清空，专测“没有 Token* 也能验”；
+- 默认关，行为不变；盲测 `derid` 7/7（清空指针后仍 `缺口=0`、`规则 ✓`）；
+- 下一轮再把构造期的概念 id 固化，验证器彻底不依赖指针。

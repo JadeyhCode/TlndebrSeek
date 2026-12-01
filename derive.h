@@ -171,6 +171,21 @@ static inline void der_from_proof(AI *ai, Derivation *d, const Token *a, RelId r
 static inline int der_verify(AI *ai, Derivation *d) {
     if (!ai || !d) return 1;
     d->gaps = 0; d->guessed = 0;
+    /* §8.7 证据复核可按 id：`AIP_DERID_VERIFY=1` 时不信指针，按 subj_id/obj_id
+     * 从池里重解析；`AIP_DERID_NULLPTR=1` 先把指针清空，专测“没有 Token* 也能验”。
+     * 这是迁移期开关，默认关（行为不变）。 */
+    {
+        const char *byid = getenv("AIP_DERID_VERIFY");
+        if (byid && byid[0]) {
+            const char *nullp = getenv("AIP_DERID_NULLPTR");
+            for (size_t i = 0; i < d->n; ++i) {
+                DerStep *s = &d->step[i];
+                if (nullp && nullp[0]) { s->subj = NULL; s->obj = NULL; s->src = NULL; }
+                if (s->subj_id && s->subj_id < ai->pool->count) s->subj = ai->pool->tokens[s->subj_id];
+                if (s->obj_id && s->obj_id < ai->pool->count) s->obj = ai->pool->tokens[s->obj_id];
+            }
+        }
+    }
     /* 被问的关系（GOAL 上记着），规则合法性要对着它判 */
     RelId goal_rid = 0;
     for (size_t i = 0; i < d->n; ++i)

@@ -49,6 +49,10 @@ def main():
               env_extra={"AIP_NOCONCEPT": "1"})
     checks.append(("AIP_NOCONCEPT=1：自省关，证据 ID 仍可用",
                    "概念] 关（AIP_NOCONCEPT=1" in off and "概念#" in off))
+    byid = run("::concept stats\n猫 有 毛 吗\n::der\n",
+               env_extra={"AIP_DERID_VERIFY": "1", "AIP_DERID_NULLPTR": "1"})
+    checks.append(("清空 Token* 后按 id 复核仍 0 缺口",
+                   "缺口=0" in byid and "规则 ✓" in byid))
     ok = sum(1 for _, g in checks if g)
     for n, g in checks:
         print("  [%s] %s" % ("OK" if g else "FAIL", n))
