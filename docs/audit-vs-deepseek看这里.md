@@ -39592,3 +39592,11 @@ hidden 328/328 PASS；capbench PASS
   换脑、`::schema load`、属性表重装都会让旧缓存失效；
 - 多脑 `0/1/0` 切换与 `::schema load` 后，动态关系 `认识` 的对称答案都正确；
 - `AIP_NORPCACHE=1` 消融逐字一致；盲测 `rpcacheinv` 6/6。
+
+## §8.14 v0.09c 第十三刀：动态关系 schema id 缓存（2026-11-27）
+
+- `rel_schema_of` 对动态关系加 TLS `RelId → RelSchema*` 缓存，名字只在首次查；
+  键含 `pool->serial` + schema 代际，`AIP_NOSCHEMACACHE=1` 消融；
+- `AIP_NOSCHEMA=1` 仍回退 AI_RELS；动态关系 `认识` 对称判定、`::schema load`、
+  `::relbeh 包含` 在缓存开关下逐字一致；
+- 新盲测 `schemacache` 7/7。

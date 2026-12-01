@@ -273,12 +273,32 @@ static inline size_t rel_schema_load_file(const char *path) {
     RelSchemaHooks hk = { rel_schema_core_id_cb, rel_schema_core_inv_cb };
     return rel_schema_load(path, &hk);
 }
-/* id → schema；动态关系按名字查（P0 不做 id 绑定；P2 再缓存）。 */
+/* id → schema；§8.14 动态关系按 id 缓存，名字只在首次查（`AIP_NOSCHEMACACHE=1` 消融）。 */
+#define RELSCHEMA_CACHE_MAX (REL_TABLE_MAX + 1)
+static AIP_TLS uint64_t g_rss_serial;
+static AIP_TLS uint32_t g_rss_gen;
+static AIP_TLS const RelSchema *g_rss[RELSCHEMA_CACHE_MAX];
+static AIP_TLS uint8_t g_rss_ok[RELSCHEMA_CACHE_MAX];
+
 static inline const RelSchema *rel_schema_of(const AI *ai, RelId rid) {
     if (!g_rs_active || !rid) return NULL;
     if (rid < REL_DYN_BASE) return rel_schema_by_id(rid);
+    const char *off = getenv("AIP_NOSCHEMACACHE");
+    int cache = (!off || !off[0]) && rid <= REL_TABLE_MAX;
+    if (cache) {
+        uint64_t serial = (ai && ai->pool) ? ai->pool->serial : 0;
+        uint32_t gen = rel_schema_generation();
+        if (g_rss_serial != serial || g_rss_gen != gen) {
+            memset(g_rss_ok, 0, sizeof g_rss_ok);
+            g_rss_serial = serial;
+            g_rss_gen = gen;
+        }
+        if (g_rss_ok[rid]) return g_rss[rid];
+    }
     const char *nm = rel_name_of(ai, rid);
-    return nm ? rel_schema_by_name(nm) : NULL;
+    const RelSchema *x = nm ? rel_schema_by_name(nm) : NULL;
+    if (cache) { g_rss[rid] = x; g_rss_ok[rid] = 1; }
+    return x;
 }
 static inline int rel_is_trans(const AI *ai, RelId rid) {
     const RelSchema *s = rel_schema_of(ai, rid);
