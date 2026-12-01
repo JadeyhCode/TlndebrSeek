@@ -52,6 +52,14 @@ def main():
     off = run("::concept stats\n猫 属于 动物 吗\n", env_extra={"AIP_NOCONCEPT": "1"})
     checks.append(("AIP_NOCONCEPT=1 消融（只关自省）",
                    "概念] 关（AIP_NOCONCEPT=1" in off and "对 ， 猫 -[属于]-> 动物" in off))
+    syn = run("::concept 猫咪\n::concept 猫\n")
+    ids = re.findall(r"概念 #(\d+)", syn)
+    checks.append(("同义词走适配器边界（猫咪→猫）",
+                   "归一到 猫" in syn and len(ids) >= 2 and ids[0] == ids[1]))
+    with open(os.path.join(W, "policy.txt"), "w", encoding="utf-8") as f:
+        f.write("adapter_syn=0\n")
+    nosyn = run("::concept 猫咪\n")
+    checks.append(("adapter_syn=0 消融（不归一）", "图里没有「猫咪」" in nosyn))
     ok = sum(1 for _, g in checks if g)
     for n, g in checks:
         print("  [%s] %s" % ("OK" if g else "FAIL", n))

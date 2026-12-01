@@ -39502,3 +39502,12 @@ hidden 328/328 PASS；capbench PASS
 - `::concept stats` / `::concept 猫` 只读查看；`AIP_NOCONCEPT=1` 只关自省，语义答案不变；
 - 首轮概念按**精确名字**分配（一概念一形式），同义词合并/关系名边界/证据树 ID 留后续轮次；
 - 新盲测 `conceptseam` 8/8；语义路径完全不变（`猫 属于 动物 吗` 答案与关系边不动）。
+
+## §8.2 v0.09c 第二刀：概念查名的适配器边界（2026-11-27）
+
+- 概念层新增**唯一名字边界** `concept_boundary_word(pool, name, canon, cap, &changed)`：
+  先过适配器 `[syn]/[affix]` 归一，再 `pool_find`，然后才拿 `ConceptId`；
+- `::concept 猫咪` 与 `::concept 猫` 现在返回**同一个概念 id**（词形仍是入图的那个；
+  未入图的词形会显示“归一到 猫”）；
+- `adapter_syn=0` 回退：不归一时 `猫咪` 不在图里，概念层也不凭空造；
+- 语义路径仍不读概念 id；`::concept` 仍是只读。

@@ -16,6 +16,7 @@
 #ifndef CONCEPT_H
 #define CONCEPT_H
 
+#include "adapter.h"
 #include "token.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -109,6 +110,22 @@ static inline void concept_scan_all(TokenPool *p) {
         concept_assign(p->tokens[i]);
 }
 
+/* §8.2 **名字查表的边界口**：概念层只在这里碰字符串。
+ * 同义/词缀归一属于适配器（`adapter_syn=0` 可回退）；核内语义路径不调这个口子。
+ * 返回归一后的 Token（不存在则 NULL），canon 缓冲写归一结果，changed 报是否改过。 */
+static inline Token *concept_boundary_word(TokenPool *p, const char *name,
+                                           char *canon, size_t cap, int *changed_out) {
+    if (changed_out) *changed_out = 0;
+    if (!p || !name || !name[0] || !canon || cap == 0) return NULL;
+    int changed = 0;
+    if (aip_policy_int("adapter_syn", 1))
+        changed = aip_apply_syn(NULL, name, canon, cap);
+    else
+        snprintf(canon, cap, "%s", name);
+    if (changed_out) *changed_out = changed;
+    return pool_find(p, canon);
+}
+
 /* 只读命令：::concept / ::concept stats / ::concept <词> */
 static inline void concept_cmd(TokenPool *p, const char *arg) {
     if (!p) return;
@@ -125,10 +142,16 @@ static inline void concept_cmd(TokenPool *p, const char *arg) {
         printf("        id 只进内存、不写存档；语义/关系路径完全不变\n");
         return;
     }
-    Token *t = pool_find(p, arg);
+    char canon[128];
+    int changed = 0;
+    Token *t = concept_boundary_word(p, arg, canon, sizeof canon, &changed);
     if (!t) { printf("[概念] 图里没有「%s」\n", arg); return; }
     concept_assign(t);
-    printf("[概念] %s ⇒ 概念 #%u · 词形 #%u\n", t->name, t->concept_id, t->lexeme_id);
+    if (changed && strcmp(arg, t->name) != 0)
+        printf("[概念] %s ⇒ 概念 #%u · 词形 #%u（适配器归一到 %s）\n",
+               arg, t->concept_id, t->lexeme_id, t->name);
+    else
+        printf("[概念] %s ⇒ 概念 #%u · 词形 #%u\n", t->name, t->concept_id, t->lexeme_id);
 }
 
 #endif /* CONCEPT_H */
