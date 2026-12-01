@@ -66,18 +66,21 @@ def main():
     m1 = run("::concept stats\n::concept merge 猫 狗\n::concept stats\n"
              "::concept merge 猫 狗\n::concept stats\n::concept 猫\n::concept 狗\n")
     nums = re.findall(r"概念 (\d+) / 词形 (\d+)", m1)
-    checks.append(("merge 幂等：只减一个概念",
-                   len(nums) >= 3 and int(nums[0][0]) == int(nums[1][0]) + 1
-                   and nums[1][0] == nums[2][0]))
+    checks.append(("merge 幂等：概念数稳定、标记只加一个词形",
+                   len(nums) >= 3 and nums[0][0] == nums[1][0] == nums[2][0]
+                   and int(nums[1][1]) == int(nums[0][1]) + 1
+                   and nums[1][1] == nums[2][1]))
     ids = re.findall(r"(?:猫|狗) ⇒ 概念 #(\d+)", m1)
     checks.append(("合并后猫/狗同概念", len(ids) >= 2 and ids[0] == ids[1]))
     sem = run("::concept merge 猫 狗\n猫 属于 动物 吗\n")
     checks.append(("合并只动概念层，语义答案不变", "对 ， 猫 -[属于]-> 动物" in sem))
     run("::concept merge 猫 狗\n::save merged.bin\n")
-    reload = run("::concept stats\n", model="merged.bin")
+    reload = run("::concept stats\n::concept 猫\n::concept 狗\n", model="merged.bin")
     nr = re.search(r"概念 (\d+) / 词形 (\d+)", reload)
-    checks.append(("合并不写档：存读后按名字重建（概念=词形）",
-                   bool(nr) and nr.group(1) == nr.group(2)))
+    rids = re.findall(r"(?:猫|狗) ⇒ 概念 #(\d+)", reload)
+    checks.append(("合并随图存读（标记重放，猫/狗仍同概念）",
+                   bool(nr) and int(nr.group(1)) < int(nr.group(2))
+                   and len(rids) >= 2 and rids[0] == rids[1]))
     ok = sum(1 for _, g in checks if g)
     for n, g in checks:
         print("  [%s] %s" % ("OK" if g else "FAIL", n))

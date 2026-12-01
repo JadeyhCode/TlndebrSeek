@@ -39600,3 +39600,10 @@ hidden 328/328 PASS；capbench PASS
 - `AIP_NOSCHEMA=1` 仍回退 AI_RELS；动态关系 `认识` 对称判定、`::schema load`、
   `::relbeh 包含` 在缓存开关下逐字一致；
 - 新盲测 `schemacache` 7/7。
+
+## §8.15 v0.09c 第十四刀：概念合并随图持久化（2026-11-27）
+
+- `::concept merge` 现在额外写一个**普通标记 Token** `[概念:猫=狗]`（无关系位、随图存盘）；
+- 装载后 `concept_restore_merges` 扫描该前缀并重放并查集：存读后猫/狗仍同概念；
+- 不写档、不改 `MODEL_VERSION`；`AIP_NOCONCEPTPERSIST=1` 消融（合并不落盘）；
+- 新盲测 `conceptpersist` 7/7。

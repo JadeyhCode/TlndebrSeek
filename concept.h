@@ -182,11 +182,41 @@ static inline const char *concept_name(const TokenPool *p, ConceptId cid) {
     return NULL;
 }
 
+/* §8.15 合并持久化：合并写成普通标记 Token `[概念:A=B]`（无关系位、随图存盘），
+ * 装载后按标记重放并查集；不写档、不改 MODEL_VERSION。`AIP_NOCONCEPTPERSIST=1` 消融。 */
+static inline void concept_restore_merges(TokenPool *p) {
+    if (!p) return;
+    const char *off = getenv("AIP_NOCONCEPTPERSIST");
+    if (off && off[0]) return;
+    ConceptTable *ct = concept_table(p);
+    if (!ct) return;
+    for (size_t i = 0; i < p->count; ++i) {
+        Token *t = p->tokens[i];
+        if (!t || !t->name || strncmp(t->name, "[概念:", 8) != 0) continue;
+        const char *body = t->name + 8;
+        const char *eq = strchr(body, '=');
+        const char *end = strrchr(body, ']');
+        if (!eq || !end || eq <= body || end <= eq + 1) continue;
+        char a[64], b[64];
+        size_t la = (size_t)(eq - body), lb = (size_t)(end - eq - 1);
+        if (la >= sizeof a || lb >= sizeof b) continue;
+        memcpy(a, body, la); a[la] = 0;
+        memcpy(b, eq + 1, lb); b[lb] = 0;
+        Token *ta = pool_find(p, a), *tb = pool_find(p, b);
+        if (!ta || !tb) continue;
+        concept_assign(ta); concept_assign(tb);
+        concept_union(ct, ta->concept_id, tb->concept_id);
+        ta->concept_id = concept_root(ct, ta->concept_id);
+        tb->concept_id = concept_root(ct, tb->concept_id);
+    }
+}
+
 /* 全表扫描：保证 id 分配按 token 顺序确定（存读后同名同 id，可复核） */
 static inline void concept_scan_all(TokenPool *p) {
     if (!p) return;
     for (size_t i = 0; i < p->count; ++i)
         concept_assign(p->tokens[i]);
+    concept_restore_merges(p);
 }
 
 /* §8.2 **名字查表的边界口**：概念层只在这里碰字符串。
@@ -237,7 +267,13 @@ static inline void concept_cmd(TokenPool *p, const char *arg) {
         concept_union(ct, ra, rb);
         ConceptId root = concept_root(ct, ra);
         ta->concept_id = root; tb->concept_id = root;
-        printf("[概念] 合并 %s + %s ⇒ 概念 #%u（只进内存，存读后按名字重建）\n",
+        const char *off = getenv("AIP_NOCONCEPTPERSIST");
+        if (!off || !off[0]) {
+            char mk[160];
+            snprintf(mk, sizeof mk, "[概念:%s=%s]", a, b);
+            (void)pool_token_intern(p, mk);   /* 普通标记节点：随图存盘 */
+        }
+        printf("[概念] 合并 %s + %s ⇒ 概念 #%u（标记随图存盘；AIP_NOCONCEPTPERSIST=1 可关）\n",
                a, b, root);
         return;
     }
