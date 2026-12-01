@@ -39572,3 +39572,9 @@ hidden 328/328 PASS；capbench PASS
 `concept_scan_all` 在 `code_model.bin`（数万节点）上按名字线性查，hidden 首跑 **30 分钟超时**。
 修：概念表加 FNV 名字哈希 + 桶链（`buckets/next/nbuckets`），装载扫描 O(n)；同轮 hidden
 恢复到分钟级，gate 285 套全绿。行为与 ID 分配顺序不变（仍按 token 顺序）。
+
+## §8.11 v0.09c 第十刀：证据复核默认按 id（2026-11-27）
+
+- `der_verify` 不再要求 `AIP_DERID_VERIFY=1`：**默认**先按 `subj_id/obj_id` 从池里重解析，
+  指针只作 id 缺失时的兜底；`AIP_DERID_NULLPTR=1` 连兜底也清掉，专测纯 id 路径；
+- 文本链渲染不变；正常链/否定/继承均 0 缺口；`derid` 10/10。

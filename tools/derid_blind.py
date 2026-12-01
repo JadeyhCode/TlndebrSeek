@@ -53,6 +53,10 @@ def main():
                env_extra={"AIP_DERID_VERIFY": "1", "AIP_DERID_NULLPTR": "1"})
     checks.append(("清空 Token* 后按 id 复核仍 0 缺口",
                    "缺口=0" in byid and "规则 ✓" in byid))
+    default_id = run("::concept stats\n猫 有 毛 吗\n::der\n",
+                     env_extra={"AIP_DERID_NULLPTR": "1"})
+    checks.append(("默认路径就按 id（不设 VERIFY 也过）",
+                   "缺口=0" in default_id and "规则 ✓" in default_id))
     ai_h2 = open(os.path.join(ROOT, "ai.h"), encoding="utf-8").read()
     checks.append(("DerStep 固化概念/词形 id 字段",
                    "subj_cid" in ai_h2 and "subj_lex" in ai_h2))
