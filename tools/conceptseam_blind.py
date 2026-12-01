@@ -60,6 +60,24 @@ def main():
         f.write("adapter_syn=0\n")
     nosyn = run("::concept 猫咪\n")
     checks.append(("adapter_syn=0 消融（不归一）", "图里没有「猫咪」" in nosyn))
+    pf = os.path.join(W, "policy.txt")
+    if os.path.isfile(pf):
+        os.remove(pf)
+    m1 = run("::concept stats\n::concept merge 猫 狗\n::concept stats\n"
+             "::concept merge 猫 狗\n::concept stats\n::concept 猫\n::concept 狗\n")
+    nums = re.findall(r"概念 (\d+) / 词形 (\d+)", m1)
+    checks.append(("merge 幂等：只减一个概念",
+                   len(nums) >= 3 and int(nums[0][0]) == int(nums[1][0]) + 1
+                   and nums[1][0] == nums[2][0]))
+    ids = re.findall(r"(?:猫|狗) ⇒ 概念 #(\d+)", m1)
+    checks.append(("合并后猫/狗同概念", len(ids) >= 2 and ids[0] == ids[1]))
+    sem = run("::concept merge 猫 狗\n猫 属于 动物 吗\n")
+    checks.append(("合并只动概念层，语义答案不变", "对 ， 猫 -[属于]-> 动物" in sem))
+    run("::concept merge 猫 狗\n::save merged.bin\n")
+    reload = run("::concept stats\n", model="merged.bin")
+    nr = re.search(r"概念 (\d+) / 词形 (\d+)", reload)
+    checks.append(("合并不写档：存读后按名字重建（概念=词形）",
+                   bool(nr) and nr.group(1) == nr.group(2)))
     ok = sum(1 for _, g in checks if g)
     for n, g in checks:
         print("  [%s] %s" % ("OK" if g else "FAIL", n))

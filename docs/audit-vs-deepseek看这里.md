@@ -39511,3 +39511,11 @@ hidden 328/328 PASS；capbench PASS
   未入图的词形会显示“归一到 猫”）；
 - `adapter_syn=0` 回退：不归一时 `猫咪` 不在图里，概念层也不凭空造；
 - 语义路径仍不读概念 id；`::concept` 仍是只读。
+
+## §8.3 v0.09c 第三刀：概念合并的并查集（2026-11-27）
+
+- `ConceptTable` 增加 `parent` 并查集：`concept_root`/`concept_union`，小 id 当根（确定性）；
+- `::concept merge <词> <词>` 把两个概念真正并成一个 `ConceptId`（只进概念层，不写图/存档）；
+- `concept_assign` 每次都把 token 的 `concept_id` 归到根；`stats` 报**去重后的根数**；
+- 合并**不持久化**：存读后按名字重建（概念=词形），合并日志/回放留给 e 线；
+- 语义路径仍不读概念 id；`conceptseam` 14/14。

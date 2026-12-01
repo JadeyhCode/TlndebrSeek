@@ -34,6 +34,10 @@ typedef struct ConceptTable {
     ConceptRow *rows;
     size_t      n, cap;
     ConceptId   next_id;
+    /* §8.3 概念合并（union-find）：rows 仍按名字一条，parent 指向根；只进内存。
+     * 合并日志/持久化留给 e 线（字符适配器 + 合并引擎）。 */
+    ConceptId  *parent;
+    size_t      pcap;
 } ConceptTable;
 
 static inline ConceptTable *concept_table(TokenPool *p) {
@@ -44,6 +48,36 @@ static inline ConceptTable *concept_table(TokenPool *p) {
         p->concepts = ct;
     }
     return (ConceptTable *)p->concepts;
+}
+
+static inline ConceptId concept_root(ConceptTable *ct, ConceptId id) {
+    if (!ct || !id || id > ct->next_id) return id;
+    if (!ct->parent || id >= ct->pcap) return id;
+    ConceptId r = id;
+    while (ct->parent[r] && ct->parent[r] != r) r = ct->parent[r];
+    while (ct->parent[id] && ct->parent[id] != id) {
+        ConceptId nxt = ct->parent[id];
+        ct->parent[id] = r;
+        id = nxt;
+    }
+    return r;
+}
+
+static inline void concept_union(ConceptTable *ct, ConceptId a, ConceptId b) {
+    if (!ct || !a || !b) return;
+    if (ct->next_id + 2 > ct->pcap) {
+        size_t ncap = ct->pcap ? ct->pcap * 2 : 128;
+        ConceptId *np = (ConceptId *)realloc(ct->parent, ncap * sizeof *np);
+        if (!np) return;
+        for (size_t i = ct->pcap; i < ncap; ++i) np[i] = 0;
+        ct->parent = np;
+        ct->pcap = ncap;
+    }
+    ConceptId ra = concept_root(ct, a), rb = concept_root(ct, b);
+    if (!ra || !rb || ra == rb) return;
+    /* 小 id 当根：确定性、存读后按名字重建也稳定 */
+    if (ra < rb) ct->parent[rb] = ra;
+    else ct->parent[ra] = rb;
 }
 
 static inline ConceptId concept_find_name(const ConceptTable *ct, const char *name) {
@@ -76,12 +110,16 @@ static inline ConceptId concept_add_name(ConceptTable *ct, const char *name) {
 /* 分配（幂等）：概念按名字，词形 = token id + 1（首轮词形身份就是符号节点） */
 static inline void concept_assign(Token *t) {
     if (!t || !t->owner || !t->name) return;
-    if (t->concept_id) return;
     ConceptTable *ct = concept_table(t->owner);
     if (!ct) return;
+    if (t->concept_id) {
+        ConceptId r = concept_root(ct, t->concept_id);
+        if (r) t->concept_id = r;
+        return;
+    }
     ConceptId cid = concept_find_name(ct, t->name);
     if (!cid) cid = concept_add_name(ct, t->name);
-    t->concept_id = cid;
+    t->concept_id = concept_root(ct, cid);
     t->lexeme_id = t->id + 1;
 }
 
@@ -96,10 +134,11 @@ static inline LexemeId lexeme_of_token(Token *t) {
 }
 
 static inline const char *concept_name(const TokenPool *p, ConceptId cid) {
-    const ConceptTable *ct = p ? (const ConceptTable *)p->concepts : NULL;
+    ConceptTable *ct = p ? (ConceptTable *)p->concepts : NULL;
     if (!ct || !cid) return NULL;
+    ConceptId r = concept_root(ct, cid);
     for (size_t i = 0; i < ct->n; ++i)
-        if (ct->rows[i].id == cid) return ct->rows[i].name;
+        if (ct->rows[i].id == r) return ct->rows[i].name;
     return NULL;
 }
 
@@ -137,9 +176,29 @@ static inline void concept_cmd(TokenPool *p, const char *arg) {
     ConceptTable *ct = concept_table(p);
     if (!ct) { printf("[概念] 表分配失败\n"); return; }
     if (!arg || !arg[0] || strcmp(arg, "stats") == 0) {
-        printf("[概念] 概念 %zu / 词形 %zu（概念按精确名字；同义词合并留给 c 线后续轮次）\n",
-               ct->n, p->count);
+        size_t roots = 0;
+        for (size_t i = 0; i < ct->n; ++i)
+            if (ct->rows[i].id == concept_root(ct, ct->rows[i].id)) roots++;
+        printf("[概念] 概念 %zu / 词形 %zu（union-find 合并；合并只进内存）\n", roots, p->count);
         printf("        id 只进内存、不写存档；语义/关系路径完全不变\n");
+        return;
+    }
+    if (strncmp(arg, "merge ", 6) == 0) {
+        char a[64] = {0}, b[64] = {0};
+        if (sscanf(arg + 6, "%63s %63s", a, b) != 2) {
+            printf("[概念] 用法：::concept merge <词> <词>\n");
+            return;
+        }
+        Token *ta = pool_find(p, a), *tb = pool_find(p, b);
+        if (!ta || !tb) { printf("[概念] merge 的两个词都要在图里\n"); return; }
+        concept_assign(ta); concept_assign(tb);
+        ConceptId ra = concept_root(ct, ta->concept_id);
+        ConceptId rb = concept_root(ct, tb->concept_id);
+        concept_union(ct, ra, rb);
+        ConceptId root = concept_root(ct, ra);
+        ta->concept_id = root; tb->concept_id = root;
+        printf("[概念] 合并 %s + %s ⇒ 概念 #%u（只进内存，存读后按名字重建）\n",
+               a, b, root);
         return;
     }
     char canon[128];
