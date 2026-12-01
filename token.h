@@ -53,6 +53,7 @@ typedef struct TokenPool       TokenPool;
 typedef struct AssocEntry      AssocEntry;
 typedef struct ActivateCtx     ActivateCtx;
 typedef struct NameEntry       NameEntry;
+typedef struct ConceptTable    ConceptTable;
 typedef struct PerspectiveNode PerspectiveNode;
 
 typedef enum {
@@ -266,6 +267,10 @@ struct AssocEntry {
 
 struct Token {
     uint32_t    id;
+    /* §8.1 v0.09c：概念层/词形层身份（惰性派生、只进内存、不写存档）。
+     * 首轮：概念按精确名字分配；词形 = token id + 1。语义路径不读这两个字段。 */
+    uint32_t    concept_id;
+    uint32_t    lexeme_id;
     void       *meaning;
     AssocEntry *assocs;
     size_t      count, cap;
@@ -330,6 +335,7 @@ struct Token {
 };
 
 struct TokenPool {
+    ConceptTable *concepts;    /* §8.1 惰性分配的概念表（不写存档） */
     Token     **tokens;
     size_t      count, cap;
     /* **池子的序号**（§6.127）：每个 pool_new 领一个**全局单调递增**的号。

@@ -39492,3 +39492,13 @@ hidden 328/328 PASS；capbench PASS
 - tag `V0.09b`（沿用 V0.08* 大写命名）；
 - 范围：2.5B 与语义完备留 v0.10 之后；无模型格式变更（v18 保持）；
 - 按用户指令：**发布完成后暂停目标并待命**，不自动继续新阶段。
+
+## §8.1 v0.09c 第一刀：概念层/词形层分离脚手架（2026-11-27）
+
+- 新增 `concept.h`：`ConceptId`/`LexemeId`、按 pool 惰性分配的概念表、
+  `concept_of_token`/`lexeme_of_token`/`concept_scan_all`/`concept_cmd`；
+- `Token` 增加 `concept_id`/`lexeme_id`（只进内存、不写存档；`model_io` 逐字段写，格式不变）；
+  `TokenPool` 增加惰性 `concepts` 表；
+- `::concept stats` / `::concept 猫` 只读查看；`AIP_NOCONCEPT=1` 只关自省，语义答案不变；
+- 首轮概念按**精确名字**分配（一概念一形式），同义词合并/关系名边界/证据树 ID 留后续轮次；
+- 新盲测 `conceptseam` 8/8；语义路径完全不变（`猫 属于 动物 吗` 答案与关系边不动）。

@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""conceptseam_blind.py — v0.09c §8.1 概念/词形分离脚手架首跑。"""
+import os, re, shutil, subprocess, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+W = os.path.join(ROOT, "_t", "conceptseam")
+FILES = ("model.bin", "patterns.txt", "frames.txt", "relations.txt",
+         "relations_beh.txt", "dims.txt", "relprops.txt", "policy.txt")
+
+
+def prep():
+    shutil.rmtree(W, ignore_errors=True)
+    os.makedirs(W, exist_ok=True)
+    for f in FILES:
+        src = os.path.join(ROOT, f)
+        if os.path.isfile(src):
+            shutil.copy2(src, W)
+
+
+def run(text, model="model.bin", env_extra=None):
+    e = dict(os.environ)
+    if env_extra:
+        e.update(env_extra)
+    inp = ("::notepad off\n::char off\n" + text.rstrip("\n") + "\n::quit\n")
+    p = subprocess.run([os.path.join(ROOT, "build_aip"), "--model", model],
+                       input=inp.encode(), capture_output=True, cwd=W, timeout=300, env=e)
+    return (p.stdout + p.stderr).decode("utf-8", "replace")
+
+
+def main():
+    prep()
+    src_h = open(os.path.join(ROOT, "concept.h"), encoding="utf-8").read()
+    src_t = open(os.path.join(ROOT, "token.h"), encoding="utf-8").read()
+    checks = []
+    checks.append(("concept.h 有 ConceptId/LexemeId", "ConceptId" in src_h and "LexemeId" in src_h))
+    checks.append(("Token 有独立 concept/lexeme 字段",
+                   "concept_id" in src_t and "lexeme_id" in src_t))
+    out = run("::concept stats\n::concept 猫\n")
+    m = re.search(r"概念 (\d+) / 词形 (\d+)", out)
+    checks.append(("stats 报概念/词形计数", bool(m) and int(m.group(1)) > 0 and int(m.group(2)) > 0))
+    checks.append(("单轮一概念一形式（首轮脚手架）", bool(m) and m.group(1) == m.group(2)))
+    c = re.search(r"猫 ⇒ 概念 #(\d+) · 词形 #(\d+)", out)
+    checks.append(("::concept 猫 打出两个 id", bool(c)))
+    cid = c.group(1) if c else ""
+    run("::concept 猫\n::save c.bin\n")
+    after = run("::concept 猫\n", model="c.bin")
+    checks.append(("概念 id 跨存读稳定（派生不写档）",
+                   bool(cid) and ("概念 #%s " % cid) in after))
+    ans = run("::concept stats\n猫 属于 动物 吗\n")
+    checks.append(("语义答案不受概念层影响", "对 ， 猫 -[属于]-> 动物" in ans))
+    off = run("::concept stats\n猫 属于 动物 吗\n", env_extra={"AIP_NOCONCEPT": "1"})
+    checks.append(("AIP_NOCONCEPT=1 消融（只关自省）",
+                   "概念] 关（AIP_NOCONCEPT=1" in off and "对 ， 猫 -[属于]-> 动物" in off))
+    ok = sum(1 for _, g in checks if g)
+    for n, g in checks:
+        print("  [%s] %s" % ("OK" if g else "FAIL", n))
+    print("=> 概念/词形分离脚手架首跑：%d/%d" % (ok, len(checks)))
+    return 0 if ok == len(checks) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

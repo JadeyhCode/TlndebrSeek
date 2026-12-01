@@ -6,6 +6,7 @@
 
 #include "ai.h"
 #include "adapter.h"   /* §7.113 语言适配器：[syn]/[affix] 表与替换 */
+#include "concept.h"   /* §8.1 v0.09c 概念层脚手架（只读，语义路径不读） */
 static inline size_t aip_u8len(const char *s) { return adapter_u8len(s); }
 #include "lang_core.h"   /* §6.639 语言包：翻译要在分词之前发生（只依赖标准库，避免循环 include） */
 #include "drive.h"
