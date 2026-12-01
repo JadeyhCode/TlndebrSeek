@@ -39624,3 +39624,10 @@ hidden 328/328 PASS；capbench PASS
 - 出厂模型、合并、解合、存读合并后均 **0 违规**；语义答案不变；`AIP_NOCONCEPT=1` 关闭；
 - 新盲测 `conceptaudit` 7/7。c 线到此具备“身份 + 边界查名 + 证据 ID + 迁移 + 合并/解合持久化 +
   自审计”的闭环；下一阶段进入 d（Form/Lexeme/Utterance/Sense 一等节点）。
+
+## §9.1 v0.09d 第一刀：Lexeme/Form 显式记录（2026-11-27）
+
+c 阶段收尾后进入 d：新增 `lexeme.h`，每个 `Token` 一条显式 `Lexeme` 记录
+（词形 id、surface form、concept id、来源 token），`::lexeme stats/<词>` 只读查看；
+表是惰性派生、不写存档、不改 `MODEL_VERSION`；`AIP_NOLEXEME=1` 消融；
+合并/解合后同一概念可挂多个词形、也能恢复成不同概念。新盲测 `lexemeseam` 8/8。
