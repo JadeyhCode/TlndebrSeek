@@ -4311,18 +4311,16 @@ static void relbeh_show(AI *ai, const char *name) {
     if (name && *name) {
         const RelSchema *x = NULL;
         const char *alias_to = NULL;
+        uint32_t alias_id = 0;
         for (size_t i = 0; i < rel_schema_count(); ++i) {
             const RelSchema *r = rel_schema_at(i);
             if (!r || r->illegal) continue;
             if (!r->alias[0] && !strcmp(r->name, name)) { x = r; break; }
-            if (r->alias[0] && !strcmp(r->name, name)) alias_to = r->alias;
+            if (r->alias[0] && !strcmp(r->name, name)) { alias_to = r->alias; alias_id = r->alias_id; }
         }
         if (!x && alias_to) {
-            for (size_t i = 0; i < rel_schema_count(); ++i) {
-                const RelSchema *r = rel_schema_at(i);
-                if (r && !r->illegal && !r->alias[0] && !strcmp(r->name, alias_to)) { x = r; break; }
-            }
-            if (x) { printf("[关系schema] %s 是别名 → %s；", name, alias_to); }
+            x = rel_schema_by_id(alias_id);   /* §8.5 别名目标只用装载时解析出的 id */
+            if (x) printf("[关系schema] %s 是别名 → %s id=%u；", name, x->name, x->id);
         }
         if (!x) { printf("[关系schema] 无 schema：「%s」= 纯标签，不参与推理\n", name); return; }
         printf("[关系schema] %s id=%u line=%d flags=", x->name, x->id, x->line);

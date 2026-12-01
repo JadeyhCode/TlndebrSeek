@@ -39528,3 +39528,10 @@ hidden 328/328 PASS；capbench PASS
 - 适配器实现 `adapter_rel_name_normalize`（`adapter_syn=0` 回退），启动时注册；
 - `::relbeh 要不要算` 现在按 `[syn]` 归一到 `属于` 的 schema；不归一时明确“无 schema”；
 - 新盲测 `relseam` 8/8；语义答案不变。
+
+## §8.5 v0.09c 第五刀：schema 别名改 id 引用（2026-11-27）
+
+- `RelSchema` 增加 `alias_id`：别名行在**装载边界**解析一次目标的 `RelId`，运行期不再按名字二次查找；
+- 拒绝“别名指向别名”（只许一层）与目标不存在；非法行在装载时计数并回退；
+- `::relbeh 是` 现在显示 `是别名 → 属于 id=1`，目标由 id 取；
+- 新盲测 `relseam` 11/11（含非法别名装载拒绝）；语义答案不变。

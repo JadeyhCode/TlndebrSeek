@@ -44,6 +44,7 @@ typedef struct {
     char     name[REL_SCHEMA_NAME];
     char     neg[REL_SCHEMA_NAME];
     char     alias[REL_SCHEMA_NAME]; /* 非空 = 别名行 */
+    uint32_t alias_id;               /* §8.5 别名目标 id：只在装载边界解析一次 */
     char     inv_name[REL_SCHEMA_NAME];
     uint32_t flags;
     uint32_t inv;                    /* 解析出的 id，0=未解析 */
@@ -417,9 +418,22 @@ static inline size_t rel_schema_load(const char *path, const RelSchemaHooks *hk)
     for (int i = 0; i < g_rs_n; ++i) {
         RelSchema *s = &g_rs[i];
         if (s->illegal || !s->alias[0]) continue;
-        if (rel_schema_by_name_mut(s->alias) || (hk && hk->id_of && hk->id_of(s->alias))) continue;
-        printf("[关系schema] %s:%d 非法：alias=%s 目标不存在\n", path, s->line, s->alias);
-        s->illegal = 1; g_rs_illegal++;
+        RelSchema *t = rel_schema_by_name_mut(s->alias);
+        uint32_t aid = 0;
+        if (t && t->alias[0]) {
+            printf("[关系schema] %s:%d 非法：alias=%s 指向另一个别名（只许一层）\n",
+                   path, s->line, s->alias);
+            s->illegal = 1; g_rs_illegal++;
+            continue;
+        }
+        if (t) aid = t->id ? t->id : (hk && hk->id_of ? hk->id_of(t->name) : 0);
+        else if (hk && hk->id_of) aid = hk->id_of(s->alias);
+        if (!aid) {
+            printf("[关系schema] %s:%d 非法：alias=%s 目标不存在\n", path, s->line, s->alias);
+            s->illegal = 1; g_rs_illegal++;
+            continue;
+        }
+        s->alias_id = aid;
     }
     int valid = 0;
     for (int i = 0; i < g_rs_n; ++i) if (!g_rs[i].illegal) valid++;
