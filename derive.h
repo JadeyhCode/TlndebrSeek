@@ -51,25 +51,28 @@ static inline void der_source(Derivation *d, const char *note) {
 }
 static inline DerStep *der_goal(Derivation *d, Token *a, RelId rid, Token *b) {
     DerStep *s = der_add(d, DER_GOAL);
-    if (s) { s->subj = a; s->obj = b; s->rid = rid; }
+    if (s) { s->subj = a; s->obj = b; s->subj_id = a ? a->id : 0; s->obj_id = b ? b->id : 0; s->rid = rid; }
     return s;
 }
 static inline DerStep *der_fact(Derivation *d, Token *a, RelId rid, Token *b,
                                 int neg, int truth) {
     DerStep *s = der_add(d, DER_FACT);
-    if (s) { s->subj = a; s->obj = b; s->rid = rid; s->neg = (uint8_t)neg; s->truth = truth; }
+    if (s) { s->subj = a; s->obj = b; s->subj_id = a ? a->id : 0; s->obj_id = b ? b->id : 0;
+             s->rid = rid; s->neg = (uint8_t)neg; s->truth = truth; }
     return s;
 }
 static inline DerStep *der_rule(Derivation *d, uint8_t rule, Token *a, RelId rid,
                                 Token *b, int truth) {
     DerStep *s = der_add(d, DER_RULE);
-    if (s) { s->rule = rule; s->subj = a; s->obj = b; s->rid = rid; s->truth = truth; }
+    if (s) { s->rule = rule; s->subj = a; s->obj = b;
+             s->subj_id = a ? a->id : 0; s->obj_id = b ? b->id : 0; s->rid = rid; s->truth = truth; }
     return s;
 }
 static inline DerStep *der_default(Derivation *d, Token *a, Token *src, RelId rid,
                                    Token *b, int sim, int truth) {
     DerStep *s = der_add(d, DER_DEFAULT);
-    if (s) { s->subj = a; s->src = src; s->obj = b; s->rid = rid;
+    if (s) { s->subj = a; s->src = src; s->obj = b;
+             s->subj_id = a ? a->id : 0; s->obj_id = b ? b->id : 0; s->rid = rid;
              s->sim = sim; s->truth = truth; }
     return s;
 }
@@ -845,6 +848,22 @@ static inline void der_dump(const AI *ai, const Derivation *d, int style, FILE *
     char line[400];
     der_say(ai, (Derivation *)d, style, line, sizeof line);
     fprintf(out, "  → 这么说（风格 %s）：%s\n", der_style_name(style), line);
+}
+
+
+/* §8.6 证据树按 id 视图：文本仍由 der_dump 渲染；这里只给 ID 引用（跨存证/合并用）。 */
+static inline void der_dump_ids(const AI *ai, const Derivation *d, FILE *out) {
+    (void)ai;
+    if (!out) return;
+    if (!d || d->n == 0) { fprintf(out, "（还没有推导）\n"); return; }
+    fprintf(out, "[推导ID] 步数=%zu 真值=%d 缺口=%d\n", d->n, d->truth, d->gaps);
+    for (size_t i = 0; i < d->n; ++i) {
+        const DerStep *s = &d->step[i];
+        unsigned sid = s->subj ? s->subj->id : s->subj_id;
+        unsigned oid = s->obj ? s->obj->id : s->obj_id;
+        fprintf(out, "  %zu. kind=%d subj_id=%u obj_id=%u rid=%u neg=%u truth=%d\n",
+                i + 1, (int)s->kind, sid, oid, (unsigned)s->rid, (unsigned)s->neg, s->truth);
+    }
 }
 
 #endif /* DERIVE_H */

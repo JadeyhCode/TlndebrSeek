@@ -4294,6 +4294,21 @@ static void sismigrate_run(AI *ai, int apply) {
     printf("          分类阈值：sisplit_min_inbound=%d；回退：忽略谓词事实即可（旧边仍可读）\n", min_in);
 }
 
+static void der_ids_cmd(AI *ai) {
+    der_dump_ids(ai, &ai->last_der, stdout);
+    const Derivation *d = &ai->last_der;
+    for (size_t i = 0; i < d->n; ++i) {
+        const DerStep *st = &d->step[i];
+        if (!st->subj && !st->obj) continue;
+        ConceptId scid = st->subj ? concept_of_token(st->subj) : 0;
+        ConceptId ocid = st->obj ? concept_of_token(st->obj) : 0;
+        LexemeId slid = st->subj ? lexeme_of_token(st->subj) : 0;
+        LexemeId olid = st->obj ? lexeme_of_token(st->obj) : 0;
+        printf("  %zu. 概念#%u/%u 词形#%u/%u（%s → %s）\n", i + 1, scid, ocid, slid, olid,
+               st->subj ? st->subj->name : "-", st->obj ? st->obj->name : "-");
+    }
+}
+
 static void relbeh_show(AI *ai, const char *name) {
     char nbuf[64];
     if (name && *name) name = rel_name_norm(ai, name, nbuf, sizeof nbuf);
@@ -8171,6 +8186,7 @@ int main(int argc, char **argv) {
             case CMD_DER: {
                 const char *arg = (cmd[3] == ' ') ? cmd + 4 : NULL;
                 while (arg && *arg == ' ') arg++;
+                if (arg && !strcmp(arg, "ids")) { der_ids_cmd(a->brain); continue; }
                 int st = a->brain->der_style;
                 if (arg && *arg) {
                     /* ::der <0-3> = 顺手换个风格再看一遍（等价于 ::style N） */

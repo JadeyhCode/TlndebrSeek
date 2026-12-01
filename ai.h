@@ -910,6 +910,9 @@ typedef struct {
     uint8_t rule;        /* RULE 时：1 传递 2 继承 3 对称 4 逆关系 */
     Token  *subj;        /* 这一步讲的是 subj --[rel]--> obj */
     Token  *obj;
+    /* §8.6 证据步同时记**符号 id**（Token id；概念/词形 id 由 ::der ids 现取）：
+     * 文本渲染才回名字，存证/交叉引用不依赖 Token* 地址。 */
+    uint32_t subj_id, obj_id;
     Token  *src;         /* DEFAULT 时：依据是哪个词（最近邻） */
     RelId rid;
     uint8_t neg;         /* 这一步是不是否定 */
