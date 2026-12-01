@@ -38,6 +38,11 @@ typedef struct ConceptTable {
      * 合并日志/持久化留给 e 线（字符适配器 + 合并引擎）。 */
     ConceptId  *parent;
     size_t      pcap;
+    /* §8.10 名字哈希：概念表在大模型（code_model 数万节点）上必须 O(1) 查；
+     * 首版线性查在 hidden 的 30 分钟预算里直接超时。 */
+    uint32_t   *buckets;
+    uint32_t   *next;
+    size_t      nbuckets;
 } ConceptTable;
 
 static inline ConceptTable *concept_table(TokenPool *p) {
@@ -80,11 +85,37 @@ static inline void concept_union(ConceptTable *ct, ConceptId a, ConceptId b) {
     else ct->parent[ra] = rb;
 }
 
+static inline uint32_t concept_hash(const char *s) {
+    uint32_t h = 2166136261u;
+    while (s && *s) { h ^= (uint8_t)*s++; h *= 16777619u; }
+    return h;
+}
+
+static inline int concept_rehash(ConceptTable *ct, size_t nb) {
+    uint32_t *b = (uint32_t *)calloc(nb, sizeof *b);
+    uint32_t *nx = (uint32_t *)calloc(ct->n ? ct->n : 1, sizeof *nx);
+    if (!b || !nx) { free(b); free(nx); return 0; }
+    for (size_t i = 0; i < ct->n; ++i) {
+        uint32_t h = concept_hash(ct->rows[i].name) & (uint32_t)(nb - 1);
+        nx[i] = b[h]; b[h] = (uint32_t)i + 1;   /* 0 = 空；存 row+1 */
+    }
+    free(ct->buckets); free(ct->next);
+    ct->buckets = b; ct->next = nx; ct->nbuckets = nb;
+    return 1;
+}
+
 static inline ConceptId concept_find_name(const ConceptTable *ct, const char *name) {
     if (!ct || !name) return 0;
-    for (size_t i = 0; i < ct->n; ++i)
-        if (ct->rows[i].name && strcmp(ct->rows[i].name, name) == 0)
-            return ct->rows[i].id;
+    if (!ct->buckets || !ct->nbuckets) {
+        for (size_t i = 0; i < ct->n; ++i)
+            if (ct->rows[i].name && strcmp(ct->rows[i].name, name) == 0)
+                return ct->rows[i].id;
+        return 0;
+    }
+    uint32_t h = concept_hash(name) & (uint32_t)(ct->nbuckets - 1);
+    for (uint32_t e = ct->buckets[h]; e; e = ct->next[e - 1])
+        if (ct->rows[e - 1].name && strcmp(ct->rows[e - 1].name, name) == 0)
+            return ct->rows[e - 1].id;
     return 0;
 }
 
@@ -101,9 +132,18 @@ static inline ConceptId concept_add_name(ConceptTable *ct, const char *name) {
     if (!dup) return 0;
     memcpy(dup, name, strlen(name) + 1);
     if (ct->next_id == 0) ct->next_id = 1;
-    ct->rows[ct->n].name = dup;
-    ct->rows[ct->n].id = ct->next_id;
+    size_t idx = ct->n;
+    ct->rows[idx].name = dup;
+    ct->rows[idx].id = ct->next_id;
     ct->n++;
+    if (!ct->buckets || ct->n * 2 > ct->nbuckets) {
+        size_t nb = ct->nbuckets ? ct->nbuckets * 2 : 1024;
+        (void)concept_rehash(ct, nb);
+    } else {
+        uint32_t h = concept_hash(dup) & (uint32_t)(ct->nbuckets - 1);
+        uint32_t *nx = (uint32_t *)realloc(ct->next, ct->n * sizeof *nx);
+        if (nx) { ct->next = nx; ct->next[idx] = ct->buckets[h]; ct->buckets[h] = (uint32_t)idx + 1; }
+    }
     return ct->next_id++;
 }
 

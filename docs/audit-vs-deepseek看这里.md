@@ -39558,3 +39558,17 @@ hidden 328/328 PASS；capbench PASS
 - `::der ids` 优先读固化 id，不再现取；概念合并后证据 ID 不漂移；
 - 文本链仍按名字渲染；`AIP_DERID_VERIFY/NULLPTR` 的 id 复核继续通过；
 - 盲测 `derid` 9/9。
+
+## §8.9 v0.09c 第九刀：旧档词节点→concept/lexeme 迁移视图（2026-11-27）
+
+- `ai_load_file` 成功后（启动、`::load`、`::brain new <模型>`）立即 `concept_scan_all`：
+  旧档词节点按 token 顺序建立概念/词形视图，不写档、不改 `MODEL_VERSION`；
+- 出厂 `model.bin` 本身就是 **v14 旧档**，迁移视图下 `::concept 猫` 得到稳定 id（非 1）；
+- 存读、`::load` 后 id 稳定；语义答案不变；`AIP_NOCONCEPT=1` 只关自省；
+- 新盲测 `conceptmigrate` 7/7。
+
+## §8.10 v0.09c 性能收尾：概念表改哈希（2026-11-27）
+
+`concept_scan_all` 在 `code_model.bin`（数万节点）上按名字线性查，hidden 首跑 **30 分钟超时**。
+修：概念表加 FNV 名字哈希 + 桶链（`buckets/next/nbuckets`），装载扫描 O(n)；同轮 hidden
+恢复到分钟级，gate 285 套全绿。行为与 ID 分配顺序不变（仍按 token 顺序）。

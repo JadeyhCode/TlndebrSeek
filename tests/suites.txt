@@ -132,6 +132,7 @@ coocboundary|python3 tools/coocboundary_blind.py
 conceptseam|python3 tools/conceptseam_blind.py
 relseam|python3 tools/relseam_blind.py
 derid|python3 tools/derid_blind.py
+conceptmigrate|python3 tools/conceptmigrate_blind.py
 # 切分可选：拆解 / 合并 / 中转词容错 / 碎片护栏（本机实测 3.8s）
 segmentation|sh tests/segmentation.sh
 # 反事实：假设世界可推、不越界、能外推、**绝不进图**（本机实测 3.6s）

@@ -4481,6 +4481,7 @@ int main(int argc, char **argv) {
         if (m) {
             ai_free(a->brain);
             a->brain = m;
+            concept_scan_all(a->brain->pool);              /* §8.9 旧档词节点→concept/lexeme 迁移视图 */
             a->brain->rel_verify_hook = aip_rel_verify;    /* §6.248 */
             a->brain->tool_hook = toolcall_hook;           /* §6.993 装好模型后也要装上 */
             a->brain->curious_hook = aip_curious_hook;     /* §6.995 */
@@ -5785,6 +5786,7 @@ int main(int argc, char **argv) {
                                 else {
                                     ai_free(nb->brain);
                                     nb->brain = m2;
+                                    concept_scan_all(nb->brain->pool);   /* §8.9 */
                                     nb->brain->rel_verify_hook = aip_rel_verify;
                                     aip_shell_mirror_lead(nb->brain);
                                     printf("[多脑] 从 %s 读了一份\n", arg);
@@ -6635,6 +6637,7 @@ int main(int argc, char **argv) {
                     brain_parts_release(a);   /* §6.600 旧脑的 parts 上下文先关掉（否则悬垂） */
                     ai_free(a->brain);
                     a->brain = m;
+                    concept_scan_all(a->brain->pool);      /* §8.9 ::load 也建立迁移视图 */
                     m->rel_verify_hook = aip_rel_verify;   /* §6.248 */
                     /* §6.520 `::load` 也会换脑子 ⇒ 外壳镜像要**重新做一次**
                      * （§6.518 只在启动加载时做过；套件里大量用 `::load`，于是镜像全丢了） */
