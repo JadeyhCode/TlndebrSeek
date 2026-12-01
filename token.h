@@ -55,6 +55,7 @@ typedef struct ActivateCtx     ActivateCtx;
 typedef struct NameEntry       NameEntry;
 typedef struct ConceptTable    ConceptTable;
 typedef struct LexemeTable     LexemeTable;
+typedef struct SenseTable      SenseTable;
 typedef struct PerspectiveNode PerspectiveNode;
 
 typedef enum {
@@ -339,6 +340,7 @@ struct Token {
 struct TokenPool {
     ConceptTable *concepts;    /* §8.1 惰性分配的概念表（不写存档） */
     LexemeTable  *lexemes;     /* §9.1 惰性词形表（只读派生，不写存档） */
+    SenseTable   *senses;      /* §9.2 惰性义项表（只读派生，不写存档） */
     Token     **tokens;
     size_t      count, cap;
     /* **池子的序号**（§6.127）：每个 pool_new 领一个**全局单调递增**的号。

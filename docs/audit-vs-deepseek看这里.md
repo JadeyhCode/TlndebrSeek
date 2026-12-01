@@ -39631,3 +39631,10 @@ c 阶段收尾后进入 d：新增 `lexeme.h`，每个 `Token` 一条显式 `Lex
 （词形 id、surface form、concept id、来源 token），`::lexeme stats/<词>` 只读查看；
 表是惰性派生、不写存档、不改 `MODEL_VERSION`；`AIP_NOLEXEME=1` 消融；
 合并/解合后同一概念可挂多个词形、也能恢复成不同概念。新盲测 `lexemeseam` 8/8。
+
+## §9.2 v0.09d 第二刀：Sense 显式记录（2026-11-27）
+
+- 新增 `sense.h`：一个概念一个默认 Sense（id=概念根 id，label=概念名），只读派生；
+- `::sense stats/<词>` 查看；合并后猫/狗同 Sense，解合后恢复；存读后按概念重建；
+- `AIP_NOSENSE=1` 消融；多义拆分、Utterance、realizes/denotes 边留给后续轮次；
+- 新盲测 `senseseam` 8/8。

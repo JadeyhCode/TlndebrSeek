@@ -585,6 +585,7 @@ typedef enum {
     CMD_RELBEH,
     CMD_CONCEPT,
     CMD_LEXEME,
+    CMD_SENSE,
     CMD_EFFECT,
     CMD_ROLECHECK,
     CMD_SISPLIT,
@@ -825,6 +826,8 @@ static const CmdDef CMDS[] = {
       "概念层自省（v0.09c）：stats/audit/merge/unmerge/词；只读派生 + 合并标记；AIP_NOCONCEPT=1 消融", CMD_CONCEPT },
     { "lexeme", "[stats|词]", 1, "基本",
       "词形层自省（v0.09d §9.1）：::lexeme stats 看 Lexeme/Form/概念计数；::lexeme 猫 看词形#/形式/概念#；只读派生、不写存档；AIP_NOLEXEME=1 消融", CMD_LEXEME },
+    { "sense", "[stats|词]", 1, "基本",
+      "义项层自省（v0.09d §9.2）：::sense stats 看 Sense 计数；::sense 猫 看 Sense#/概念#/标签；一概念一 sense，只读派生；AIP_NOSENSE=1 消融", CMD_SENSE },
     { "plan", "[run] <问句>", 1, "基本",
       "流程策略（§7.048）：按任务类型选步骤顺序（gap/local/paper/ask/sym/refuse…），::plan run 只执行安全的本地一步并记账 _t/plans.tsv", CMD_PLAN },
     { "gap", "<问句>", 1, "基本",
@@ -6810,6 +6813,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 relbeh_show(a->brain, arg ? arg : "");
+                continue;
+            }
+            case CMD_SENSE: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                sense_cmd(a->brain->pool, arg ? arg : "");
                 continue;
             }
             case CMD_LEXEME: {
