@@ -99,6 +99,16 @@ static const RelDef AI_RELS[] = {
     { NULL, NULL, 0, 0, 0, 0, 0, 0, 0 }
 };
 
+/* §8.4 **关系名的唯一归一钩子**：适配器在启动时注册；rel.h 不直接 include adapter
+ * （会形成 ai→rel→adapter→ai 环）。钩子只做“名字→规范名”，核内推理仍只拿 RelId。 */
+typedef int (*RelNameNormFn)(AI *ai, const char *in, char *out, size_t cap);
+static RelNameNormFn g_rel_name_norm;
+static inline void rel_set_name_normalizer(RelNameNormFn fn) { g_rel_name_norm = fn; }
+static inline const char *rel_name_norm(AI *ai, const char *w, char *buf, size_t cap) {
+    if (!g_rel_name_norm || !w || !buf || !cap) return w;
+    return g_rel_name_norm(ai, w, buf, cap) ? buf : w;
+}
+
 static inline const RelDef *rel_by_name(const char *w) {
     if (!w) return NULL;
     for (size_t i = 0; AI_RELS[i].name; ++i)
@@ -220,6 +230,9 @@ static inline RelId rel_alias_id(const char *w) {
 }
 
 static inline RelId rel_id_of(AI *ai, const char *w, int allow_new) {
+    char nbuf[64];
+    w = rel_name_norm(ai, w, nbuf, sizeof nbuf);
+
     /* §6.161 **自然说法**（默认关，`AIP_RELNAT=1`）：`能`/`可以` 归到核心关系「会」。
      * 为什么需要：实测 `鸟 能 飞` 会被当成**动态谓语「能」**记下来（陈述侧 allow_new=1），
      * 而 `鸟 能 飞 吗` 查不到（查询侧 allow_new=0 ⇒ `rel_id_of("能")=0`）——

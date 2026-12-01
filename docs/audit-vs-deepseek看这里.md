@@ -39519,3 +39519,12 @@ hidden 328/328 PASS；capbench PASS
 - `concept_assign` 每次都把 token 的 `concept_id` 归到根；`stats` 报**去重后的根数**；
 - 合并**不持久化**：存读后按名字重建（概念=词形），合并日志/回放留给 e 线；
 - 语义路径仍不读概念 id；`conceptseam` 14/14。
+
+## §8.4 v0.09c 第四刀：关系名只在边界查名（2026-11-27）
+
+- `rel.h` 新增**关系名归一钩子** `rel_set_name_normalizer/rel_name_norm`：
+  `rel_id_of` 与 `::relbeh` 先在边界把名字交给适配器归一，再查 `RelId`/schema；
+  核内推理仍只拿 `RelId`，不新增字符串比较；
+- 适配器实现 `adapter_rel_name_normalize`（`adapter_syn=0` 回退），启动时注册；
+- `::relbeh 要不要算` 现在按 `[syn]` 归一到 `属于` 的 schema；不归一时明确“无 schema”；
+- 新盲测 `relseam` 8/8；语义答案不变。

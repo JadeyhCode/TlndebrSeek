@@ -164,6 +164,12 @@ static inline int aip_apply_syn(AI *ai, const char *in, char *out, size_t cap) {
     return changed;
 }
 
+/* §8.4 关系名的适配器归一（rel.h 的钩子）：只改边界查名，不改核内 RelId 推理 */
+static inline int adapter_rel_name_normalize(AI *ai, const char *in, char *out, size_t cap) {
+    if (!aip_policy_int("adapter_syn", 1)) return 0;
+    return aip_apply_syn(ai, in, out, cap);
+}
+
 /* §7.114 英语适配器钩子：核只在输出口调 `adapter_answer_en`；
  * 具体实现（english.h 的 english_confirm）在 main 启动时注册；`adapter_en=0` 可回退。 */
 typedef int (*AdapterAnswerEnFn)(AI *ai, const char *q, char *out, size_t cap);

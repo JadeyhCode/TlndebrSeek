@@ -4294,7 +4294,9 @@ static void sismigrate_run(AI *ai, int apply) {
     printf("          分类阈值：sisplit_min_inbound=%d；回退：忽略谓词事实即可（旧边仍可读）\n", min_in);
 }
 
-static void relbeh_show(const char *name) {
+static void relbeh_show(AI *ai, const char *name) {
+    char nbuf[64];
+    if (name && *name) name = rel_name_norm(ai, name, nbuf, sizeof nbuf);
     if (!rel_schema_active()) {
         printf("[关系schema] 当前**回退 AI_RELS**（AIP_NOSCHEMA=1 或无 relations_beh.txt）\n");
         if (name && *name) {
@@ -4410,6 +4412,7 @@ int main(int argc, char **argv) {
     /* §6.169 一进来报版本（唯一出处：ai.h 的 `AIP_VERSION`；不是存档格式版本）。 */
     printf("[TlndebrSeek v%s · 白箱 AI 内核（C11）]\n", AIP_VERSION);
     adapter_set_english(english_confirm);   /* §7.114 英语适配器默认实现 */
+    rel_set_name_normalizer(adapter_rel_name_normalize);  /* §8.4 关系名边界归一 */
     adapter_set_wordmath(english_wordmath); /* §7.115 英语应用题适配器默认实现 */
     rel_set_sim_path_hook(path_sim_hook_pct);    /* §7.092 R5：路径相似替换 emb 余弦（sim_mode 控制） */
     rel_schema_load_dims("dims.txt");            /* §7.088 量纲注册（先于 schema 校验） */
@@ -6781,7 +6784,7 @@ int main(int argc, char **argv) {
             case CMD_RELBEH: {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
-                relbeh_show(arg ? arg : "");
+                relbeh_show(a->brain, arg ? arg : "");
                 continue;
             }
             case CMD_CONCEPT: {
