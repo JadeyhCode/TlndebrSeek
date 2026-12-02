@@ -78,6 +78,30 @@ static inline int form_enabled(void) {
     return !(off && off[0]);
 }
 
+/* §10.4 折叠视图：把已 `[合:hh]` 的相邻字节对折成一个单元打印；不改 Token/存档。
+ * `AIP_NOMERGE=1` 时退回原字节序列。 */
+static inline void form_fold_show(TokenPool *p, Token *t) {
+    if (!p || !t || !t->name) return;
+    const char *off = getenv("AIP_NOMERGE");
+    if (off && off[0]) { printf("        折叠：关（AIP_NOMERGE=1，显示原字节）\n"); return; }
+    const unsigned char *s = (const unsigned char *)t->name;
+    printf("        折叠：");
+    int any = 0;
+    for (size_t i = 0; s[i]; ) {
+        if (s[i + 1]) {
+            char mk[40];
+            snprintf(mk, sizeof mk, "[合:%02x%02x]", s[i], s[i + 1]);
+            if (pool_find(p, mk)) {
+                printf("%s{合:%02x%02x}", any ? " " : "", s[i], s[i + 1]);
+                i += 2; any = 1; continue;
+            }
+        }
+        printf("%s%02x", any ? " " : "", s[i]);
+        i++; any = 1;
+    }
+    printf("\n");
+}
+
 static inline void form_cmd(TokenPool *p, const char *arg) {
     if (!p) return;
     if (!form_enabled()) { printf("[字符] 关（AIP_NOFORM=1；语义路径本来就不读 Form）\n"); return; }
@@ -105,6 +129,7 @@ static inline void form_cmd(TokenPool *p, const char *arg) {
         else printf("%sU+%04X", i ? " " : "", r->ch[i]);
     }
     printf("\n");
+    form_fold_show(p, t);
 }
 
 #endif /* CHARFORM_H */
