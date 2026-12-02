@@ -39675,3 +39675,11 @@ c 阶段收尾后进入 d：新增 `lexeme.h`，每个 `Token` 一条显式 `Lex
 - `::utter N` 显示 `quotes：猫` / `means：[义:54]`；存读恢复；
 - `AIP_NOQUOTES=1` 消融；普通输入不产生 quotes；语义答案不变；
 - 新盲测 `quotes` 7/7。
+
+## §9.7 v0.09d 第七刀：ambiguous-with 多义视图（2026-11-27）
+
+- `::sense alt <词> <标签>` 造备选 Sense 标记 `[义:alt:<wordhex>:<labelhex>]`，
+  与默认 Sense 之间连**普通双向边**（ambiguous-with 的落点）；
+- `::sense 猫` 显示 `备选=...（歧义度=N）`；存读后按标记恢复；
+- `AIP_NOAMBIG=1` 消融；默认单义路径不变；语义答案不变；
+- 新盲测 `ambiguous` 7/7。d 线到此收尾，下一步进入 e（字符适配器 + 合并引擎）。
