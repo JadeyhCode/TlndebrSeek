@@ -39646,3 +39646,11 @@ c 阶段收尾后进入 d：新增 `lexeme.h`，每个 `Token` 一条显式 `Lex
 - `::utter stats/<N>` 只读查看；装载时扫标记重建话语表；
 - `AIP_NOUTTER=1` 消融；首版只接用户输入与直答，普通文本流水线回复后续再挂；
 - 新盲测 `utterance` 7/7。
+
+## §9.4 v0.09d 第四刀：话语 realizes 词形普通边（2026-11-27）
+
+- `utter_record` 记录话语后，把文本分词、给话语标记节点连普通边到每个词形 Token
+  （role=INPUT/REPLY、rel/nrel=0，语义推理不读）；
+- `::utter N` 显示 `realizes：...`；存读后边随图恢复；
+- `AIP_NOREALIZES=1` 消融（不连边，标记仍存）；语义答案不变；
+- 新盲测 `realizes` 7/7。

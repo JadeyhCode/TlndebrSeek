@@ -4564,7 +4564,7 @@ int main(int argc, char **argv) {
         if (want_quit) break;
         const char *input = stdin_perceive(NULL);
         if (!input) break;
-        if (input[0] && input[0] != ':') utter_record(a->brain->pool, 0, input);
+        if (input[0] && input[0] != ':') utter_record(a->brain, 0, input);
 
         /* §7.100 IR 前置（默认关）：能解析的句子先回写成规范文本，再走原管线。
          * UNKNOWN/命令/中文以外的算式原样透传；`ir_front=0` 时完全不变。 */
@@ -4584,7 +4584,7 @@ int main(int argc, char **argv) {
                 }
             }
             printf("AI > %s\n", irfront_buf);
-            utter_record(a->brain->pool, 1, irfront_buf);
+            utter_record(a->brain, 1, irfront_buf);
             if (getenv("AIP_SRC_ECHO")) fprintf(stderr, "[src] %s\n", ai_src_name(g_last_src));
             /* 与文本出口同：记住上一句问题/答复（“再说一遍”“刚才说了什么”“那狗呢”要用） */
             snprintf(a->brain->last_ask, sizeof a->brain->last_ask, "%s", input);

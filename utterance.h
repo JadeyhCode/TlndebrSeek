@@ -61,8 +61,17 @@ static inline UtteranceRow *utter_add_row(TokenPool *p, uint32_t id, uint8_t spe
     return r;
 }
 
-static inline uint32_t utter_record(TokenPool *p, uint8_t speaker, const char *text) {
-    if (!p || !text || !text[0] || !utter_enabled()) return 0;
+static inline uint32_t utter_record(AI *ai, uint8_t speaker, const char *text) {
+    if (!ai || !ai->pool || !text || !text[0] || !utter_enabled()) return 0;
+    /* 首版只给中文建话语节点：纯 ASCII 输入（英语套件/代码）先不落标记，
+     * 否则分词会把英文词灌进中文图池，改变英文适配器套件的读数。 */
+    {
+        int ascii = 1;
+        for (const unsigned char *q = (const unsigned char *)text; *q; ++q)
+            if (*q >= 128) { ascii = 0; break; }
+        if (ascii) return 0;
+    }
+    TokenPool *p = ai->pool;
     UtteranceTable *ut = utter_table(p);
     if (!ut) return 0;
     uint32_t id = 1;
@@ -80,6 +89,31 @@ static inline uint32_t utter_record(TokenPool *p, uint8_t speaker, const char *t
     snprintf(nm, sizeof nm, "[话:%c%u:%s]", speaker ? 'A' : 'U', id, hex);
     Token *node = pool_token_intern(p, nm);
     utter_add_row(p, id, speaker, text, node);
+    /* §9.4 realizes：话语 → 词形（普通边，无关系位；语义推理不会读） */
+    const char *no = getenv("AIP_NOREALIZES");
+    if (!no || !no[0]) {
+        size_t nw = 0;
+        char **ws = ai_tokenize(ai, text, &nw);
+        if (ws) {
+            for (size_t i = 0; i < nw; ++i) {
+                if (!ws[i] || !ws[i][0]) continue;
+                Token *w = pool_token_intern(p, ws[i]);
+                if (!w || w == node) continue;
+                int dup = 0;
+                for (size_t j = 0; j < node->count; ++j) {
+                    const AssocEntry *e = &token_assocs_ro(node)[j];
+                    if (e->main == w && e->rel == 0 && !e->nrel) { dup = 1; break; }
+                }
+                if (dup) continue;
+                if (token_add_assoc_ex(node, w, NULL) == 0) {
+                    AssocEntry *e = &token_assocs(node)[node->count - 1];
+                    e->role = speaker ? ASSOC_ROLE_REPLY : ASSOC_ROLE_INPUT;
+                    e->hits = 1;
+                }
+            }
+            ai_free_words(ws, nw);
+        }
+    }
     return id;
 }
 
@@ -129,6 +163,19 @@ static inline void utter_cmd(TokenPool *p, const char *arg) {
         if (ut->rows[i].id != id) continue;
         printf("[话] #%u %s：%s\n", ut->rows[i].id, ut->rows[i].speaker ? "AI" : "用户",
                ut->rows[i].text);
+        if (ut->rows[i].node) {
+            printf("        realizes：");
+            int any = 0;
+            for (size_t j = 0; j < ut->rows[i].node->count; ++j) {
+                const AssocEntry *e = &token_assocs_ro(ut->rows[i].node)[j];
+                if (!e->main || e->rel || e->nrel) continue;
+                if (e->role != ASSOC_ROLE_INPUT && e->role != ASSOC_ROLE_REPLY) continue;
+                printf("%s%s", any ? " " : "", e->main->name ? e->main->name : "?");
+                any = 1;
+            }
+            if (!any) printf("-");
+            printf("\n");
+        }
         return;
     }
     printf("[话] 没有 #%lu\n", id);
