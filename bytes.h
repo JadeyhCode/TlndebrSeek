@@ -118,11 +118,51 @@ static inline void merge_replay(TokenPool *p) {
     printf("[合并] 回放：图里 %zu 条合并标记（装载/重跑幂等）\n", n);
 }
 
+/* §10.5 批量合并计划（只读）：确定性排序 + 每轮预算，不落标记/日志。 */
+static inline void merge_batch(TokenPool *p, int want) {
+    if (!p) return;
+    memset(g_bigram, 0, sizeof g_bigram);
+    bytes_scan(p);
+    long minf = aip_policy_int("merge_min_freq", 32);
+    long budget = aip_policy_int("merge_batch_max", 8);
+    if (budget < 0) budget = 0;
+    if (want <= 0) want = (int)budget;
+    if (want > budget) {
+        printf("[合并] 批量计划：请求 %d 超过预算 merge_batch_max=%ld ⇒ 截到 %ld\n",
+               want, budget, budget);
+        want = (int)budget;
+    }
+    ByteCand *c = (ByteCand *)calloc(BYTES_PAIR_MAX, sizeof *c);
+    if (!c) return;
+    size_t n = 0;
+    for (uint32_t k = 0; k < BYTES_PAIR_MAX; ++k) {
+        if (!g_bigram[k] || g_bigram[k] < (uint32_t)minf) continue;
+        c[n].a = (uint8_t)(k >> 8); c[n].b = (uint8_t)(k & 0xFF);
+        c[n].count = g_bigram[k]; c[n].gain = g_bigram[k]; n++;
+    }
+    qsort(c, n, sizeof *c, bytes_cand_cmp);
+    if ((size_t)want < n) n = (size_t)want;
+    printf("[合并] 批量计划（只读，不执行；预算 %ld，阈值 %ld）：\n", budget, minf);
+    uint32_t cum = 0;
+    for (size_t i = 0; i < n; ++i) {
+        cum += c[i].gain;
+        printf("  %zu. %02x%02x 增益=%u 累计=%u\n", i + 1, c[i].a, c[i].b, c[i].gain, cum);
+    }
+    if (!n) printf("  （没有达到阈值的候选）\n");
+    printf("  计划合并 %zu 条，预计增益 %u 字节；执行留给 ::merge apply / 后续批量执行轮\n", n, cum);
+    free(c);
+}
+
 static inline void merge_cmd(TokenPool *p, const char *arg) {
     if (!p) return;
     if (!bytes_enabled()) { printf("[合并] 关（AIP_NOMERGE=1）\n"); return; }
     if (!arg || !arg[0]) { printf("[合并] 用法：::merge apply <hh> <hh> [理由] | log | replay\n"); return; }
     if (!strcmp(arg, "log")) { merge_log(); return; }
+    if (!strncmp(arg, "batch", 5) && (arg[5] == 0 || arg[5] == ' ')) {
+        int want = (arg[5] == ' ') ? atoi(arg + 6) : 0;
+        merge_batch(p, want);
+        return;
+    }
     if (!strcmp(arg, "replay")) { merge_replay(p); return; }
     if (strncmp(arg, "apply ", 6) == 0) {
         char ha[8] = {0}, hb[8] = {0}, why[128] = {0};

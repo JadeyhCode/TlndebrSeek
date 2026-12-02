@@ -150,6 +150,7 @@ formseam|python3 tools/formseam_blind.py
 mdlcand|python3 tools/mdlcand_blind.py
 mergelog|python3 tools/mergelog_blind.py
 formfold|python3 tools/formfold_blind.py
+mergebatch|python3 tools/mergebatch_blind.py
 # 切分可选：拆解 / 合并 / 中转词容错 / 碎片护栏（本机实测 3.8s）
 segmentation|sh tests/segmentation.sh
 # 反事实：假设世界可推、不越界、能外推、**绝不进图**（本机实测 3.6s）
