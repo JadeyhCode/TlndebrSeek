@@ -12,6 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <time.h>
+#include <sys/stat.h>
 
 #define BYTES_PAIR_MAX 65536
 typedef struct { uint8_t a, b; uint32_t count; uint32_t gain; } ByteCand;
@@ -65,6 +67,72 @@ static inline size_t bytes_candidates(size_t maxn) {
     if (!n) printf("  （没有达到阈值的字节对）\n");
     free(out);
     return n;
+}
+
+/* §10.3 受控合并：只落普通标记 `[合:<a><b>]` + `_t/merge.tsv` 日志；不改词形。 */
+static inline int merge_apply(TokenPool *p, const char *ha, const char *hb, const char *why) {
+    if (!p || !bytes_enabled()) return 0;
+    char *e1 = NULL, *e2 = NULL;
+    long a = strtol(ha, &e1, 16), b = strtol(hb, &e2, 16);
+    if (!e1 || *e1 || !e2 || *e2 || a < 0 || a > 255 || b < 0 || b > 255) return -1;
+    char nm[40];
+    snprintf(nm, sizeof nm, "[合:%02x%02x]", (unsigned)a, (unsigned)b);
+    int existed = pool_find(p, nm) != NULL;
+    Token *t = pool_token_intern(p, nm);
+    if (!t) return 0;
+    t->birth_tick = 0; t->last_touch_tick = 0;
+    if (!existed) {
+        mkdir("_t", 0755);
+        FILE *f = fopen("_t/merge.tsv", "ab");
+        if (f) {
+            fprintf(f, "%ld\t%02x%02x\t1\t%s\n", (long)time(NULL),
+                    (unsigned)a, (unsigned)b, (why && *why) ? why : "-");
+            fclose(f);
+        }
+    }
+    printf("[合并] %s %s ⇒ %s（%s）\n", ha, hb, nm, existed ? "已存在，幂等" : "新落标记");
+    return 1;
+}
+
+static inline void merge_log(void) {
+    FILE *f = fopen("_t/merge.tsv", "rb");
+    if (!f) { printf("[合并] 还没有日志\n"); return; }
+    char line[256];
+    size_t n = 0;
+    printf("[合并] 日志（_t/merge.tsv）：\n");
+    while (fgets(line, sizeof line, f) && n < 10) {
+        printf("  %s", line);
+        n++;
+    }
+    fclose(f);
+}
+
+static inline void merge_replay(TokenPool *p) {
+    if (!p) return;
+    size_t n = 0;
+    for (size_t i = 0; i < p->count; ++i) {
+        Token *t = p->tokens[i];
+        if (!t || !t->name || strncmp(t->name, "[合:", 5) != 0) continue;
+        n++;
+    }
+    printf("[合并] 回放：图里 %zu 条合并标记（装载/重跑幂等）\n", n);
+}
+
+static inline void merge_cmd(TokenPool *p, const char *arg) {
+    if (!p) return;
+    if (!bytes_enabled()) { printf("[合并] 关（AIP_NOMERGE=1）\n"); return; }
+    if (!arg || !arg[0]) { printf("[合并] 用法：::merge apply <hh> <hh> [理由] | log | replay\n"); return; }
+    if (!strcmp(arg, "log")) { merge_log(); return; }
+    if (!strcmp(arg, "replay")) { merge_replay(p); return; }
+    if (strncmp(arg, "apply ", 6) == 0) {
+        char ha[8] = {0}, hb[8] = {0}, why[128] = {0};
+        int n = sscanf(arg + 6, "%7s %7s %127[^\n]", ha, hb, why);
+        if (n < 2) { printf("[合并] 用法：::merge apply <hh> <hh> [理由]\n"); return; }
+        int r = merge_apply(p, ha, hb, n >= 3 ? why : "-");
+        if (r == 0) printf("[合并] 没落成（消融或分配失败）\n");
+        return;
+    }
+    printf("[合并] 用法：::merge apply <hh> <hh> [理由] | log | replay\n");
 }
 
 static inline void bytes_cmd(TokenPool *p, const char *arg) {
