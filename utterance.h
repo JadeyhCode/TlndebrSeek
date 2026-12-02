@@ -9,6 +9,7 @@
 #define UTTERANCE_H
 
 #include "token.h"
+#include "concept.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -38,6 +39,27 @@ static inline UtteranceTable *utter_table(TokenPool *p) {
 static inline int utter_enabled(void) {
     const char *off = getenv("AIP_NOUTTER");
     return !(off && off[0]);
+}
+
+/* §9.5 denotes：话语 → 义项（普通边到 `[义:<cid>]` 标记；与 realizes 的词形边分开） */
+static inline void utter_denote(AI *ai, Token *node, Token *word) {
+    if (!ai || !ai->pool || !node || !word) return;
+    const char *off = getenv("AIP_NODENOTES");
+    if (off && off[0]) return;
+    ConceptId cid = concept_of_token(word);
+    if (!cid) return;
+    char nm[40];
+    snprintf(nm, sizeof nm, "[义:%u]", cid);
+    Token *sm = pool_token_intern(ai->pool, nm);
+    if (!sm || sm == node) return;
+    for (size_t j = 0; j < node->count; ++j)
+        if (token_assocs_ro(node)[j].main == sm) return;
+    if (token_add_assoc_ex(node, sm, NULL) == 0) {
+        AssocEntry *e = &token_assocs(node)[node->count - 1];
+        e->role = ASSOC_ROLE_NONE;
+        e->hits = 1;
+        e->birth_tick = 0; e->last_touch_tick = 0; e->n_tset = 0;
+    }
 }
 
 static inline UtteranceRow *utter_add_row(TokenPool *p, uint32_t id, uint8_t speaker,
@@ -72,6 +94,7 @@ static inline uint32_t utter_record(AI *ai, uint8_t speaker, const char *text) {
         if (ascii) return 0;
     }
     TokenPool *p = ai->pool;
+    concept_scan_all(p);   /* §9.5 先固定概念 id 顺序：训练态/装载态 denotes 才一致 */
     UtteranceTable *ut = utter_table(p);
     if (!ut) return 0;
     uint32_t id = 1;
@@ -88,6 +111,11 @@ static inline uint32_t utter_record(AI *ai, uint8_t speaker, const char *text) {
     char nm[420];
     snprintf(nm, sizeof nm, "[话:%c%u:%s]", speaker ? 'A' : 'U', id, hex);
     Token *node = pool_token_intern(p, nm);
+    if (node) {
+        /* §9.5 确定性：标记 token 的 tick/seq 归零，避免“训练态 vs 装载态”
+         * 因挂载时刻不同而存出不同字节（model_roundtrip 抓过） */
+        node->birth_tick = 0; node->last_touch_tick = 0; node->next_seq = 0;
+    }
     utter_add_row(p, id, speaker, text, node);
     /* §9.4 realizes：话语 → 词形（普通边，无关系位；语义推理不会读） */
     const char *no = getenv("AIP_NOREALIZES");
@@ -109,6 +137,8 @@ static inline uint32_t utter_record(AI *ai, uint8_t speaker, const char *text) {
                     AssocEntry *e = &token_assocs(node)[node->count - 1];
                     e->role = speaker ? ASSOC_ROLE_REPLY : ASSOC_ROLE_INPUT;
                     e->hits = 1;
+                    e->birth_tick = 0; e->last_touch_tick = 0; e->n_tset = 0;
+                    utter_denote(ai, node, w);
                 }
             }
             ai_free_words(ws, nw);
@@ -174,6 +204,16 @@ static inline void utter_cmd(TokenPool *p, const char *arg) {
                 any = 1;
             }
             if (!any) printf("-");
+            printf("\n");
+            printf("        denotes：");
+            int dany = 0;
+            for (size_t j = 0; j < ut->rows[i].node->count; ++j) {
+                const AssocEntry *e = &token_assocs_ro(ut->rows[i].node)[j];
+                if (!e->main || !e->main->name || strncmp(e->main->name, "[义:", 5) != 0) continue;
+                printf("%s%s", dany ? " " : "", e->main->name);
+                dany = 1;
+            }
+            if (!dany) printf("-");
             printf("\n");
         }
         return;

@@ -39654,3 +39654,16 @@ c 阶段收尾后进入 d：新增 `lexeme.h`，每个 `Token` 一条显式 `Lex
 - `::utter N` 显示 `realizes：...`；存读后边随图恢复；
 - `AIP_NOREALIZES=1` 消融（不连边，标记仍存）；语义答案不变；
 - 新盲测 `realizes` 7/7。
+
+## §9.5 v0.09d 第五刀：话语 denotes 义项 / use–mention（2026-11-27）
+
+- 话语标记节点连普通边到义项标记 `[义:<cid>]`：`realizes` 是词形（use），`denotes` 是义项（mention）；
+- `::utter N` 分开显示两行；合并概念后 denotes 用合并后的根 id；存读恢复；
+- `AIP_NODENOTES=1` 消融；两者都是普通边，语义推理不读；
+- 新盲测 `denotes` 8/8。
+
+### §9.5 门禁红→绿（denotes 轮）
+
+`model_roundtrip` 抓了两个确定性问题：话语标记/边的挂载 tick 必须归零；denotes 的概念 id
+必须在 Recording 前 `concept_scan_all` 固定顺序（否则训练态 #1、装载态 #54）。
+修后 slot2/slot3 逐字节一致（223587 字节），gate 295 套全绿。
