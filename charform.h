@@ -91,7 +91,9 @@ static inline void form_fold_show(TokenPool *p, Token *t) {
         if (s[i + 1]) {
             char mk[40];
             snprintf(mk, sizeof mk, "[合:%02x%02x]", s[i], s[i + 1]);
-            if (pool_find(p, mk)) {
+            char cmk[40];
+            snprintf(cmk, sizeof cmk, "[合:!%02x%02x]", s[i], s[i + 1]);
+            if (pool_find(p, mk) && !pool_find(p, cmk)) {
                 printf("%s{合:%02x%02x}", any ? " " : "", s[i], s[i + 1]);
                 i += 2; any = 1; continue;
             }

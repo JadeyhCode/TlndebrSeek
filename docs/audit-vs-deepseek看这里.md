@@ -39721,3 +39721,10 @@ d 线收尾后进入 e：新增 `charform.h`，每个词形记录 UTF-8 字符�
 - 计划不落标记、不写 `_t/merge.tsv`；累计增益逐条显示；
 - 阈值/预算可 policy 调；`AIP_NOMERGE=1` 消融；语义答案不变；
 - 新盲测 `mergebatch` 8/8。批量执行与淘汰留给 e 后续轮次。
+
+## §10.6 v0.09e 第六刀：批量执行 + 撤销（2026-11-27）
+
+- `::merge batch [N] --apply` 按计划逐条落 `[合:hhhh]` 并写 `_t/merge.tsv`（受预算约束）；
+- `::merge undo <hh> <hh>` 写撤销标记 `[合:!hhhh]`：折叠视图剔除、`replay` 不计；
+- 撤销后再次 apply 会被拒绝（“已被撤销”）；存读后撤销仍生效；
+- `AIP_NOMERGE=1` 消融；语义答案不变；新盲测 `mergeapply` 7/7。
