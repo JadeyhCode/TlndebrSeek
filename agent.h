@@ -11,6 +11,7 @@
 #include "sense.h"     /* §9.2 v0.09d 义项显式记录（只读派生） */
 #include "utterance.h"  /* §9.3 v0.09d 话语显式节点 */
 #include "charform.h"   /* §10.1 v0.09e 字符 Form 只读地基 */
+#include "bytes.h"      /* §10.2 v0.09e 字节图 + MDL 候选（只读） */
 static inline size_t aip_u8len(const char *s) { return adapter_u8len(s); }
 #include "lang_core.h"   /* §6.639 语言包：翻译要在分词之前发生（只依赖标准库，避免循环 include） */
 #include "drive.h"

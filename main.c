@@ -588,6 +588,7 @@ typedef enum {
     CMD_SENSE,
     CMD_UTTER,
     CMD_FORM,
+    CMD_BYTES,
     CMD_EFFECT,
     CMD_ROLECHECK,
     CMD_SISPLIT,
@@ -834,6 +835,8 @@ static const CmdDef CMDS[] = {
       "话语层（v0.09d §9.3）：::utter stats 看 Utterance 计数；::utter 1 看第 1 句（用户/AI、原文）；标记 [话:U<id>:<hex>] 随图存盘；AIP_NOUTTER=1 消融", CMD_UTTER },
     { "form", "[stats|词]", 1, "基本",
       "字符 Form（v0.09e §10.1）：::form stats 看字节/字符计数；::form 猫 看 UTF-8 字符序列；只读派生、不写存档；AIP_NOFORM=1 消融", CMD_FORM },
+    { "bytes", "[candidates]", 1, "基本",
+      "字节图（v0.09e §10.2）：::bytes 看字节节点/边数；::bytes candidates 看 MDL 合并候选（只读不执行）；AIP_NOMERGE=1 消融", CMD_BYTES },
     { "plan", "[run] <问句>", 1, "基本",
       "流程策略（§7.048）：按任务类型选步骤顺序（gap/local/paper/ask/sym/refuse…），::plan run 只执行安全的本地一步并记账 _t/plans.tsv", CMD_PLAN },
     { "gap", "<问句>", 1, "基本",
@@ -6823,6 +6826,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 relbeh_show(a->brain, arg ? arg : "");
+                continue;
+            }
+            case CMD_BYTES: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                bytes_cmd(a->brain->pool, arg ? arg : "");
                 continue;
             }
             case CMD_FORM: {
