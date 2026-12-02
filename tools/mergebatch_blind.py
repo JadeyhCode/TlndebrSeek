@@ -35,7 +35,7 @@ def main():
     prep()
     checks = []
     out = run("::merge batch\n")
-    checks.append(("计划非空且报预算", "预算 8，阈值 32" in out and "计划合并" in out))
+    checks.append(("计划非空且报预算", "预算 8 条" in out and "阈值 32" in out and "计划合并" in out))
     checks.append(("计划不执行（无标记/日志）",
                    "回放：图里 0 条合并标记" in run("::merge replay\n") and
                    not os.path.isfile(os.path.join(W, "_t", "merge.tsv"))))

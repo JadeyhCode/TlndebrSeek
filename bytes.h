@@ -137,7 +137,15 @@ static inline void merge_batch_apply(TokenPool *p, int want) {
     }
     qsort(c, n, sizeof *c, bytes_cand_cmp);
     if ((size_t)want < n) n = (size_t)want;
-    printf("[合并] 批量执行 %zu 条（预算 %ld）：\n", n, budget);
+    long gmax = aip_policy_int("merge_batch_gain_max", 0);
+    uint32_t cum = 0;
+    size_t take = 0;
+    for (size_t i = 0; i < n; ++i) {
+        if (gmax > 0 && cum + c[i].gain > (uint32_t)gmax) break;
+        cum += c[i].gain; take++;
+    }
+    n = take;
+    printf("[合并] 批量执行 %zu 条（预算 %ld 条 / 增益上限 %ld）：\n", n, budget, gmax);
     for (size_t i = 0; i < n; ++i) {
         char ha[8], hb[8];
         snprintf(ha, sizeof ha, "%02x", c[i].a);
@@ -206,14 +214,24 @@ static inline void merge_batch(TokenPool *p, int want) {
     }
     qsort(c, n, sizeof *c, bytes_cand_cmp);
     if ((size_t)want < n) n = (size_t)want;
-    printf("[合并] 批量计划（只读，不执行；预算 %ld，阈值 %ld）：\n", budget, minf);
+    long gmax = aip_policy_int("merge_batch_gain_max", 0);
     uint32_t cum = 0;
+    size_t take = 0;
     for (size_t i = 0; i < n; ++i) {
+        if (gmax > 0 && cum + c[i].gain > (uint32_t)gmax) break;
         cum += c[i].gain;
-        printf("  %zu. %02x%02x 增益=%u 累计=%u\n", i + 1, c[i].a, c[i].b, c[i].gain, cum);
+        take++;
     }
-    if (!n) printf("  （没有达到阈值的候选）\n");
-    printf("  计划合并 %zu 条，预计增益 %u 字节；执行留给 ::merge apply / 后续批量执行轮\n", n, cum);
+    printf("[合并] 批量计划（只读，不执行；预算 %ld 条 / 增益上限 %ld，阈值 %ld）：\n",
+           budget, gmax, minf);
+    uint32_t run = 0;
+    for (size_t i = 0; i < take; ++i) {
+        run += c[i].gain;
+        printf("  %zu. %02x%02x 增益=%u 累计=%u\n", i + 1, c[i].a, c[i].b, c[i].gain, run);
+    }
+    if (!take) printf("  （没有达到阈值的候选）\n");
+    if (take < n) printf("  增益上限截断：%zu → %zu 条\n", n, take);
+    printf("  计划合并 %zu 条，预计增益 %u 字节；执行留给 ::merge apply / 后续批量执行轮\n", take, cum);
     free(c);
 }
 
