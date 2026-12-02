@@ -39638,3 +39638,11 @@ c 阶段收尾后进入 d：新增 `lexeme.h`，每个 `Token` 一条显式 `Lex
 - `::sense stats/<词>` 查看；合并后猫/狗同 Sense，解合后恢复；存读后按概念重建；
 - `AIP_NOSENSE=1` 消融；多义拆分、Utterance、realizes/denotes 边留给后续轮次；
 - 新盲测 `senseseam` 8/8。
+
+## §9.3 v0.09d 第三刀：Utterance 显式节点（2026-11-27）
+
+- 每条用户输入/IR 直答生成普通标记 Token `[话:U<id>:<hex>]` / `[话:A<id>:<hex>]`：
+  文本按 UTF-8 字节十六进制编码，存读不丢内容；
+- `::utter stats/<N>` 只读查看；装载时扫标记重建话语表；
+- `AIP_NOUTTER=1` 消融；首版只接用户输入与直答，普通文本流水线回复后续再挂；
+- 新盲测 `utterance` 7/7。

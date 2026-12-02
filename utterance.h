@@ -1,0 +1,137 @@
+/* utterance.h — v0.09d 第三刀：**Utterance 显式节点**（只读派生 + 普通标记节点）
+ *
+ * 每条用户输入/直答生成一个普通标记 Token `[话:U<id>:<hex>]` / `[话:A<id>:<hex>]`：
+ * 文本用 UTF-8 字节十六进制编码，保证存读不丢内容、不引入转义歧义。
+ * 表是派生的（装载时扫标记重建）；不写档、不改 MODEL_VERSION；`AIP_NOUTTER=1` 消融。
+ * 注意：首版只接用户输入与 IR 直答；普通文本流水线的回复后续再挂同一节点。
+ */
+#ifndef UTTERANCE_H
+#define UTTERANCE_H
+
+#include "token.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    uint32_t id;
+    uint8_t  speaker;      /* 0 = 用户，1 = AI */
+    char     text[512];
+    Token   *node;
+} UtteranceRow;
+
+typedef struct UtteranceTable {
+    UtteranceRow *rows;
+    size_t        n, cap;
+} UtteranceTable;
+
+static inline UtteranceTable *utter_table(TokenPool *p) {
+    if (!p) return NULL;
+    if (!p->utters) {
+        UtteranceTable *ut = (UtteranceTable *)calloc(1, sizeof *ut);
+        if (!ut) return NULL;
+        p->utters = ut;
+    }
+    return (UtteranceTable *)p->utters;
+}
+
+static inline int utter_enabled(void) {
+    const char *off = getenv("AIP_NOUTTER");
+    return !(off && off[0]);
+}
+
+static inline UtteranceRow *utter_add_row(TokenPool *p, uint32_t id, uint8_t speaker,
+                                          const char *text, Token *node) {
+    UtteranceTable *ut = utter_table(p);
+    if (!ut) return NULL;
+    for (size_t i = 0; i < ut->n; ++i)
+        if (ut->rows[i].id == id) return &ut->rows[i];
+    if (ut->n == ut->cap) {
+        size_t ncap = ut->cap ? ut->cap * 2 : 64;
+        UtteranceRow *nr = (UtteranceRow *)realloc(ut->rows, ncap * sizeof *nr);
+        if (!nr) return NULL;
+        ut->rows = nr;
+        ut->cap = ncap;
+    }
+    UtteranceRow *r = &ut->rows[ut->n++];
+    r->id = id;
+    r->speaker = speaker;
+    snprintf(r->text, sizeof r->text, "%s", text ? text : "");
+    r->node = node;
+    return r;
+}
+
+static inline uint32_t utter_record(TokenPool *p, uint8_t speaker, const char *text) {
+    if (!p || !text || !text[0] || !utter_enabled()) return 0;
+    UtteranceTable *ut = utter_table(p);
+    if (!ut) return 0;
+    uint32_t id = 1;
+    for (size_t i = 0; i < ut->n; ++i) if (ut->rows[i].id >= id) id = ut->rows[i].id + 1;
+    /* UTF-8 字节转 hex；限长，避免标记名无限长 */
+    char hex[384];
+    size_t h = 0;
+    for (const unsigned char *q = (const unsigned char *)text; *q && h + 2 < sizeof hex; ++q) {
+        static const char *H = "0123456789abcdef";
+        hex[h++] = H[*q >> 4];
+        hex[h++] = H[*q & 15];
+    }
+    hex[h] = 0;
+    char nm[420];
+    snprintf(nm, sizeof nm, "[话:%c%u:%s]", speaker ? 'A' : 'U', id, hex);
+    Token *node = pool_token_intern(p, nm);
+    utter_add_row(p, id, speaker, text, node);
+    return id;
+}
+
+static inline void utter_restore(TokenPool *p) {
+    if (!p) return;
+    for (size_t i = 0; i < p->count; ++i) {
+        Token *t = p->tokens[i];
+        if (!t || !t->name || strncmp(t->name, "[话:", 5) != 0) continue;
+        const char *q = t->name + 5;
+        uint8_t sp = (*q == 'A') ? 1 : 0;
+        if (*q != 'U' && *q != 'A') continue;
+        q++;
+        char *end = NULL;
+        unsigned long id = strtoul(q, &end, 10);
+        if (!end || *end != ':' || !id) continue;
+        q = end + 1;
+        char txt[512];
+        size_t o = 0;
+        while (q[0] && q[1] && q[0] != ']' && o + 1 < sizeof txt) {
+            int hi = (q[0] >= '0' && q[0] <= '9') ? q[0] - '0'
+                   : (q[0] >= 'a' && q[0] <= 'f') ? q[0] - 'a' + 10 : -1;
+            int lo = (q[1] >= '0' && q[1] <= '9') ? q[1] - '0'
+                   : (q[1] >= 'a' && q[1] <= 'f') ? q[1] - 'a' + 10 : -1;
+            if (hi < 0 || lo < 0) break;
+            txt[o++] = (char)((hi << 4) | lo);
+            q += 2;
+        }
+        txt[o] = 0;
+        utter_add_row(p, (uint32_t)id, sp, txt, t);
+    }
+}
+
+static inline void utter_cmd(TokenPool *p, const char *arg) {
+    if (!p) return;
+    if (!utter_enabled()) { printf("[话] 关（AIP_NOUTTER=1）\n"); return; }
+    utter_restore(p);
+    UtteranceTable *ut = utter_table(p);
+    if (!ut) { printf("[话] 表分配失败\n"); return; }
+    if (!arg || !arg[0] || strcmp(arg, "stats") == 0) {
+        size_t u = 0, a = 0;
+        for (size_t i = 0; i < ut->n; ++i) { if (ut->rows[i].speaker) a++; else u++; }
+        printf("[话] Utterance %zu（用户 %zu / AI %zu；标记随图存盘）\n", ut->n, u, a);
+        return;
+    }
+    unsigned long id = strtoul(arg, NULL, 10);
+    for (size_t i = 0; i < ut->n; ++i) {
+        if (ut->rows[i].id != id) continue;
+        printf("[话] #%u %s：%s\n", ut->rows[i].id, ut->rows[i].speaker ? "AI" : "用户",
+               ut->rows[i].text);
+        return;
+    }
+    printf("[话] 没有 #%lu\n", id);
+}
+
+#endif /* UTTERANCE_H */

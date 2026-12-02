@@ -9,6 +9,7 @@
 #include "concept.h"   /* §8.1 v0.09c 概念层脚手架（只读，语义路径不读） */
 #include "lexeme.h"    /* §9.1 v0.09d 词形/形式显式记录（只读派生） */
 #include "sense.h"     /* §9.2 v0.09d 义项显式记录（只读派生） */
+#include "utterance.h"  /* §9.3 v0.09d 话语显式节点 */
 static inline size_t aip_u8len(const char *s) { return adapter_u8len(s); }
 #include "lang_core.h"   /* §6.639 语言包：翻译要在分词之前发生（只依赖标准库，避免循环 include） */
 #include "drive.h"

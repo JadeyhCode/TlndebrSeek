@@ -586,6 +586,7 @@ typedef enum {
     CMD_CONCEPT,
     CMD_LEXEME,
     CMD_SENSE,
+    CMD_UTTER,
     CMD_EFFECT,
     CMD_ROLECHECK,
     CMD_SISPLIT,
@@ -828,6 +829,8 @@ static const CmdDef CMDS[] = {
       "词形层自省（v0.09d §9.1）：::lexeme stats 看 Lexeme/Form/概念计数；::lexeme 猫 看词形#/形式/概念#；只读派生、不写存档；AIP_NOLEXEME=1 消融", CMD_LEXEME },
     { "sense", "[stats|词]", 1, "基本",
       "义项层自省（v0.09d §9.2）：::sense stats 看 Sense 计数；::sense 猫 看 Sense#/概念#/标签；一概念一 sense，只读派生；AIP_NOSENSE=1 消融", CMD_SENSE },
+    { "utter", "[stats|N]", 1, "基本",
+      "话语层（v0.09d §9.3）：::utter stats 看 Utterance 计数；::utter 1 看第 1 句（用户/AI、原文）；标记 [话:U<id>:<hex>] 随图存盘；AIP_NOUTTER=1 消融", CMD_UTTER },
     { "plan", "[run] <问句>", 1, "基本",
       "流程策略（§7.048）：按任务类型选步骤顺序（gap/local/paper/ask/sym/refuse…），::plan run 只执行安全的本地一步并记账 _t/plans.tsv", CMD_PLAN },
     { "gap", "<问句>", 1, "基本",
@@ -4488,6 +4491,7 @@ int main(int argc, char **argv) {
             ai_free(a->brain);
             a->brain = m;
             concept_scan_all(a->brain->pool);              /* §8.9 旧档词节点→concept/lexeme 迁移视图 */
+            utter_restore(a->brain->pool);                  /* §9.3 话语标记重建 */
             a->brain->rel_verify_hook = aip_rel_verify;    /* §6.248 */
             a->brain->tool_hook = toolcall_hook;           /* §6.993 装好模型后也要装上 */
             a->brain->curious_hook = aip_curious_hook;     /* §6.995 */
@@ -4560,6 +4564,7 @@ int main(int argc, char **argv) {
         if (want_quit) break;
         const char *input = stdin_perceive(NULL);
         if (!input) break;
+        if (input[0] && input[0] != ':') utter_record(a->brain->pool, 0, input);
 
         /* §7.100 IR 前置（默认关）：能解析的句子先回写成规范文本，再走原管线。
          * UNKNOWN/命令/中文以外的算式原样透传；`ir_front=0` 时完全不变。 */
@@ -4579,6 +4584,7 @@ int main(int argc, char **argv) {
                 }
             }
             printf("AI > %s\n", irfront_buf);
+            utter_record(a->brain->pool, 1, irfront_buf);
             if (getenv("AIP_SRC_ECHO")) fprintf(stderr, "[src] %s\n", ai_src_name(g_last_src));
             /* 与文本出口同：记住上一句问题/答复（“再说一遍”“刚才说了什么”“那狗呢”要用） */
             snprintf(a->brain->last_ask, sizeof a->brain->last_ask, "%s", input);
@@ -6644,6 +6650,7 @@ int main(int argc, char **argv) {
                     ai_free(a->brain);
                     a->brain = m;
                     concept_scan_all(a->brain->pool);      /* §8.9 ::load 也建立迁移视图 */
+                    utter_restore(a->brain->pool);        /* §9.3 话语标记重建 */
                     m->rel_verify_hook = aip_rel_verify;   /* §6.248 */
                     /* §6.520 `::load` 也会换脑子 ⇒ 外壳镜像要**重新做一次**
                      * （§6.518 只在启动加载时做过；套件里大量用 `::load`，于是镜像全丢了） */
@@ -6813,6 +6820,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 relbeh_show(a->brain, arg ? arg : "");
+                continue;
+            }
+            case CMD_UTTER: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                utter_cmd(a->brain->pool, arg ? arg : "");
                 continue;
             }
             case CMD_SENSE: {
