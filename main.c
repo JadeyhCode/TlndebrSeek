@@ -6837,7 +6837,7 @@ int main(int argc, char **argv) {
             case CMD_CONSTRUCT: {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
-                construct_cmd(a->brain->pool, arg ? arg : "");
+                construct_cmd(a->brain, arg ? arg : "");
                 continue;
             }
             case CMD_MERGE: {

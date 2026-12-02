@@ -214,9 +214,73 @@ static inline void construct_subgraph(TokenPool *p, const char *name, char words
                concept_of_token(wt[i]));
 }
 
-static inline void construct_cmd(TokenPool *p, const char *arg) {
+/* §11.6 语料自动提构式（只读候选）：按关系边统计“槽位模式”频次。
+ * 候选不写图、不定义构式；阈值 construct_induce_min，默认 2。 */
+typedef struct { RelId id; uint32_t n; char name[64]; char ex[160]; } IndCand;
+
+static int ind_cmp(const void *a, const void *b) {
+    const IndCand *x = (const IndCand *)a, *y = (const IndCand *)b;
+    if (x->n != y->n) return x->n > y->n ? -1 : 1;
+    return strcmp(x->name, y->name);
+}
+
+static inline void construct_induce(AI *ai, int want) {
+    if (!ai || !ai->pool) return;
+    if (!construct_enabled()) { printf("[构式] 关（AIP_NOCONSTRUCT=1；不提候选）\n"); return; }
+    TokenPool *p = ai->pool;
+    IndCand c[128]; size_t nc = 0;
+    memset(c, 0, sizeof c);
+    for (size_t i = 0; i < p->count; ++i) {
+        Token *a = p->tokens[i];
+        if (!a) continue;
+        for (size_t j = 0; j < a->count; ++j) {
+            const AssocEntry *e = &token_assocs_ro(a)[j];
+            if (!e->main) continue;
+            RelId ids[16]; int ni = 0;
+            if (e->rel) for (int b = 0; b < 9; ++b) if (e->rel & (1u << b)) ids[ni++] = (RelId)(b + 1);
+            if (e->dyn) ids[ni++] = (RelId)e->dyn;
+            for (int k = 0; k < ni; ++k) {
+                const char *nm = NULL;
+                const RelDef *rd = rel_by_id(ids[k]);
+                if (rd) nm = rd->name;
+                else nm = rel_dyn_name(ai, ids[k]);
+                if (!nm) continue;
+                size_t q = 0;
+                for (; q < nc; ++q) if (!strcmp(c[q].name, nm)) break;
+                if (q == nc && nc < 128) {
+                    c[nc].id = ids[k];
+                    snprintf(c[nc].name, sizeof c[nc].name, "%.60s", nm);
+                    snprintf(c[nc].ex, sizeof c[nc].ex, "%.40s -[%.40s]-> %.40s",
+                             a->name ? a->name : "?", nm, e->main->name ? e->main->name : "?");
+                    nc++;
+                }
+                if (q < nc) c[q].n++;
+            }
+        }
+    }
+    long minf = aip_policy_int("construct_induce_min", 2);
+    size_t out = 0;
+    qsort(c, nc, sizeof c[0], ind_cmp);
+    if (want <= 0) want = 8;
+    printf("[构式] 自动提候选（只读，不写图；阈值 construct_induce_min=%ld）：\n", minf);
+    for (size_t i = 0; i < nc && out < (size_t)want; ++i) {
+        if ((long)c[i].n < minf) continue;
+        out++;
+        printf("  候选%zu：%s 频次=%u 例：%s\n", out, c[i].name, c[i].n, c[i].ex);
+    }
+    if (!out) printf("  （没有达到阈值的候选）\n");
+    printf("  共 %zu 条候选；转正式构式留给后续轮次\n", out);
+}
+
+static inline void construct_cmd(AI *ai, const char *arg) {
+    TokenPool *p = ai ? ai->pool : NULL;
     if (!p) return;
     if (!construct_enabled()) { printf("[构式] 关（AIP_NOCONSTRUCT=1；语义路径不变）\n"); return; }
+    if (strncmp(arg, "induce", 6) == 0 && (arg[6] == 0 || arg[6] == ' ')) {
+        int want = (arg[6] == ' ') ? atoi(arg + 7) : 0;
+        construct_induce(ai, want);
+        return;
+    }
     if (!arg || !arg[0] || strcmp(arg, "stats") == 0) {
         printf("[构式] 已定义 %zu 条（标记随图存盘；首版不自动归纳/不合一）\n", construct_count(p));
         return;
