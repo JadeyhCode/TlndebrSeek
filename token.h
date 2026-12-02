@@ -57,6 +57,7 @@ typedef struct ConceptTable    ConceptTable;
 typedef struct LexemeTable     LexemeTable;
 typedef struct SenseTable      SenseTable;
 typedef struct UtteranceTable  UtteranceTable;
+typedef struct CharFormTable    CharFormTable;
 typedef struct PerspectiveNode PerspectiveNode;
 
 typedef enum {
@@ -343,6 +344,7 @@ struct TokenPool {
     LexemeTable  *lexemes;     /* §9.1 惰性词形表（只读派生，不写存档） */
     SenseTable   *senses;      /* §9.2 惰性义项表（只读派生，不写存档） */
     UtteranceTable *utters;    /* §9.3 话语表（标记节点派生，存读可重建） */
+    CharFormTable  *forms;     /* §10.1 字符 Form（UTF-8 只读派生，不写存档） */
     Token     **tokens;
     size_t      count, cap;
     /* **池子的序号**（§6.127）：每个 pool_new 领一个**全局单调递增**的号。
