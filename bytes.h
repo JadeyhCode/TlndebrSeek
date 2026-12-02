@@ -161,6 +161,32 @@ static inline int merge_is_canceled(TokenPool *p, uint8_t a, uint8_t b) {
     return p && pool_find(p, cn) != NULL;
 }
 
+static inline void merge_stats(TokenPool *p) {
+    if (!p) return;
+    memset(g_bigram, 0, sizeof g_bigram);
+    bytes_scan(p);
+    size_t total = 0, cancel = 0, active = 0, logn = 0;
+    uint32_t gain = 0;
+    for (size_t i = 0; i < p->count; ++i) {
+        Token *t = p->tokens[i];
+        if (!t || !t->name || strncmp(t->name, "[合:", 5) != 0) continue;
+        const char *body = t->name + 5;
+        if (*body == '!') { cancel++; continue; }
+        total++;
+        unsigned a = 0, b = 0;
+        if (sscanf(body, "%2x%2x", &a, &b) != 2) continue;
+        if (merge_is_canceled(p, (uint8_t)a, (uint8_t)b)) continue;
+        active++;
+        gain += g_bigram[(uint32_t)(a * 256 + b)];
+    }
+    FILE *f = fopen("_t/merge.tsv", "rb");
+    if (f) { char line[256]; while (fgets(line, sizeof line, f)) logn++; fclose(f); }
+    printf("[合并统计] 合并标记=%zu 撤销=%zu 生效=%zu ｜ 折叠增益≈%u 字节 ｜ 日志行=%zu\n",
+           total, cancel, active, gain, logn);
+    printf("           预算：条数=%ld 增益上限=%ld（policy 可调）\n",
+           aip_policy_int("merge_batch_max", 8), aip_policy_int("merge_batch_gain_max", 0));
+}
+
 static inline void merge_log(void) {
     FILE *f = fopen("_t/merge.tsv", "rb");
     if (!f) { printf("[合并] 还没有日志\n"); return; }
@@ -240,6 +266,7 @@ static inline void merge_cmd(TokenPool *p, const char *arg) {
     if (!bytes_enabled()) { printf("[合并] 关（AIP_NOMERGE=1）\n"); return; }
     if (!arg || !arg[0]) { printf("[合并] 用法：::merge apply <hh> <hh> [理由] | log | replay\n"); return; }
     if (!strcmp(arg, "log")) { merge_log(); return; }
+    if (!strcmp(arg, "stats")) { merge_stats(p); return; }
     if (!strncmp(arg, "batch", 5) && (arg[5] == 0 || arg[5] == ' ')) {
         const char *rest = arg + 5;
         int apply = strstr(rest, "--apply") != NULL;

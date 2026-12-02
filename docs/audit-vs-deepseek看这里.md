@@ -39735,3 +39735,14 @@ d 线收尾后进入 e：新增 `charform.h`，每个词形记录 UTF-8 字符�
   超过增益上限即截断并报告（`增益上限截断：N → M 条`）；
 - `--apply` 同样受双预算约束；计划/执行都不改词形与语义；
 - `AIP_NOMERGE=1` 消融；语义答案不变；新盲测 `mergebudget` 7/7。
+
+## §10.8 v0.09e 第八刀：合并统计 / 预算读数（2026-11-27）
+
+- `::merge stats` 汇总：合并标记数、撤销数、生效数、折叠增益、日志行数、双预算；
+- 与 apply/undo 计数一致；存读后稳定；只读，不写日志/标记；
+- `AIP_NOMERGE=1` 消融；语义答案不变；新盲测 `mergestats` 7/7。
+
+### §10.8 门禁红→绿（TSAN）
+
+`conc_tsan` 抓到 `g_relprop_gen` 的普通读写数据竞争（rel.h:534 缓存代际）。
+改成 `__atomic_add_fetch` / `__atomic_load_n` 后 `conc_tsan` 通过；gate 306 套全绿。
