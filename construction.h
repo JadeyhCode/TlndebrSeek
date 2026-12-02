@@ -88,11 +88,63 @@ static inline void construct_match(TokenPool *p, const char *name, char words[][
     printf("\n");
 }
 
+/* §11.3 变量替换 / 合一产物（只读）：每个槽变量绑定到词形+概念 id；失败不产物。 */
+static inline void construct_unify(TokenPool *p, const char *name, char words[][64], int nw) {
+    if (!p || !name || !*name) return;
+    char nm[128];
+    snprintf(nm, sizeof nm, "[构式:%s]", name);
+    Token *cn = pool_find(p, nm);
+    if (!cn) { printf("[构式] 合一失败：没有「%s」，未产出结果\n", name); return; }
+    char slots[32][64];
+    int ns = 0;
+    for (size_t i = 0; i < cn->count && ns < 32; ++i) {
+        const AssocEntry *e = &token_assocs_ro(cn)[i];
+        if (!e->main || !e->main->name || strncmp(e->main->name, "[槽:", 5) != 0) continue;
+        const char *b = e->main->name + 5;
+        size_t bl = strlen(b);
+        if (bl && b[bl - 1] == ']') bl--;
+        snprintf(slots[ns++], sizeof slots[ns], "%.*s", (int)bl, b);
+    }
+    if (nw != ns) {
+        printf("[构式] 合一失败：%s 需要 %d 个槽，输入 %d 个词（未产出结果）\n", name, ns, nw);
+        return;
+    }
+    Token *wt[32];
+    for (int i = 0; i < ns; ++i) {
+        char canon[128]; int changed = 0;
+        wt[i] = concept_boundary_word(p, words[i], canon, sizeof canon, &changed);
+        if (!wt[i]) {
+            printf("[构式] 合一失败：槽「%s」的词「%s」不在图里（未产出结果）\n",
+                   slots[i], words[i]);
+            return;
+        }
+    }
+    printf("[构式] 合一 %s：\n", name);
+    for (int i = 0; i < ns; ++i)
+        printf("  %s => %s (概念#%u, 词形#%u)\n", slots[i], wt[i]->name,
+               concept_of_token(wt[i]), wt[i]->lexeme_id);
+    printf("  合一完成：%d/%d 变量已绑定（只读产物，不写图）\n", ns, ns);
+}
+
 static inline void construct_cmd(TokenPool *p, const char *arg) {
     if (!p) return;
     if (!construct_enabled()) { printf("[构式] 关（AIP_NOCONSTRUCT=1；语义路径不变）\\n"); return; }
     if (!arg || !arg[0] || strcmp(arg, "stats") == 0) {
         printf("[构式] 已定义 %zu 条（标记随图存盘；首版不自动归纳/不合一）\\n", construct_count(p));
+        return;
+    }
+    if (strncmp(arg, "unify ", 6) == 0) {
+        char buf[512];
+        snprintf(buf, sizeof buf, "%s", arg + 6);
+        char words[32][64];
+        int nw = 0;
+        char *saveptr = NULL;
+        char *name = strtok_r(buf, " ", &saveptr);
+        if (!name) { printf("[构式] 用法：::construct unify <名> <词...>\n"); return; }
+        char *w = NULL;
+        while ((w = strtok_r(NULL, " ", &saveptr)) != NULL && nw < 32)
+            snprintf(words[nw++], sizeof words[nw], "%s", w);
+        construct_unify(p, name, words, nw);
         return;
     }
     if (strncmp(arg, "match ", 6) == 0) {
