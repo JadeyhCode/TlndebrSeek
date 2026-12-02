@@ -39746,3 +39746,10 @@ d 线收尾后进入 e：新增 `charform.h`，每个词形记录 UTF-8 字符�
 
 `conc_tsan` 抓到 `g_relprop_gen` 的普通读写数据竞争（rel.h:534 缓存代际）。
 改成 `__atomic_add_fetch` / `__atomic_load_n` 后 `conc_tsan` 通过；gate 306 套全绿。
+
+## §11.1 v0.09f 第一刀：构式只读表示（2026-11-27）
+
+e 线收尾后进入 f：新增 `construction.h`，构式是普通标记 `[构式:<名>]`，
+槽位 `[槽:<变量>]` 以普通边相连；`::construct define <名> <槽...>` 定义、
+`::construct stats/<名>` 查看；首版**不自动归纳、不做模式匹配/变量替换/合一**；
+标记随图存盘；`AIP_NOCONSTRUCT=1` 消融；语义答案不变。新盲测 `constructseam` 7/7。

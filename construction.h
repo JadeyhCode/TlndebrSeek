@@ -1,0 +1,95 @@
+/* construction.h — v0.09f 第一刀：**构式（Construction）只读表示 + 显式定义**
+ *
+ * 首版只给构式一个显式落点：
+ *   `[构式:<名>]` 普通标记，槽位 `[槽:<变量>]` 用普通边连到构式节点；
+ *   `::construct define <名> <槽...>` 定义；`::construct stats/<名>` 查看；
+ *   不自动归纳、不做模式匹配/变量替换/合一；这些留给 f 后续轮次。
+ * 标记随图存盘；`AIP_NOCONSTRUCT=1` 消融；不改语义路径。
+ */
+#ifndef CONSTRUCTION_H
+#define CONSTRUCTION_H
+
+#include "token.h"
+
+static inline int construct_enabled(void) {
+    const char *off = getenv("AIP_NOCONSTRUCT");
+    return !(off && off[0]);
+}
+
+static inline size_t construct_count(TokenPool *p) {
+    size_t n = 0;
+    if (!p) return 0;
+    for (size_t i = 0; i < p->count; ++i) {
+        Token *t = p->tokens[i];
+        if (t && t->name && strncmp(t->name, "[构式:", 8) == 0) n++;
+    }
+    return n;
+}
+
+static inline void construct_define(TokenPool *p, const char *name, char slots[][64], int ns) {
+    if (!p || !name || !*name || ns <= 0 || !construct_enabled()) return;
+    char nm[128];
+    snprintf(nm, sizeof nm, "[构式:%s]", name);
+    Token *cn = pool_token_intern(p, nm);
+    if (!cn) return;
+    cn->birth_tick = 0; cn->last_touch_tick = 0; cn->next_seq = 0;
+    for (int i = 0; i < ns; ++i) {
+        if (!slots[i][0]) continue;
+        char sm[96];
+        snprintf(sm, sizeof sm, "[槽:%.40s]", slots[i]);
+        Token *sn = pool_token_intern(p, sm);
+        if (!sn) continue;
+        sn->birth_tick = 0; sn->last_touch_tick = 0;
+        int dup = 0;
+        for (size_t j = 0; j < cn->count; ++j)
+            if (token_assocs_ro(cn)[j].main == sn) dup = 1;
+        if (!dup && token_add_assoc_ex(cn, sn, NULL) == 0) {
+            AssocEntry *e = &token_assocs(cn)[cn->count - 1];
+            e->role = ASSOC_ROLE_NONE; e->hits = 1;
+            e->birth_tick = 0; e->last_touch_tick = 0; e->n_tset = 0;
+        }
+    }
+    printf("[构式] 定义 %s，槽位 %d 个\\n", nm, ns);
+}
+
+static inline void construct_cmd(TokenPool *p, const char *arg) {
+    if (!p) return;
+    if (!construct_enabled()) { printf("[构式] 关（AIP_NOCONSTRUCT=1；语义路径不变）\\n"); return; }
+    if (!arg || !arg[0] || strcmp(arg, "stats") == 0) {
+        printf("[构式] 已定义 %zu 条（标记随图存盘；首版不自动归纳/不合一）\\n", construct_count(p));
+        return;
+    }
+    if (strncmp(arg, "define ", 7) == 0) {
+        char buf[512];
+        snprintf(buf, sizeof buf, "%s", arg + 7);
+        char *saveptr = NULL;
+        char *name = strtok_r(buf, " ", &saveptr);
+        if (!name) { printf("[构式] 用法：::construct define <名> <槽...>\\n"); return; }
+        char slots[32][64];
+        int ns = 0;
+        char *tok = NULL;
+        while ((tok = strtok_r(NULL, " ", &saveptr)) != NULL && ns < 32)
+            snprintf(slots[ns++], sizeof slots[ns], "%s", tok);
+        construct_define(p, name, slots, ns);
+        return;
+    }
+    char nm[128];
+    snprintf(nm, sizeof nm, "[构式:%s]", arg);
+    Token *cn = pool_find(p, nm);
+    if (!cn) { printf("[构式] 没有「%s」\\n", arg); return; }
+    printf("[构式] %s：", arg);
+    int any = 0;
+    for (size_t i = 0; i < cn->count; ++i) {
+        const AssocEntry *e = &token_assocs_ro(cn)[i];
+        if (!e->main || !e->main->name || strncmp(e->main->name, "[槽:", 5) != 0) continue;
+        const char *b = e->main->name + 5;
+        size_t bl = strlen(b);
+        if (bl && b[bl - 1] == ']') bl--;
+        printf("%s%.*s", any ? " " : "", (int)bl, b);
+        any = 1;
+    }
+    if (!any) printf("-");
+    printf("\\n");
+}
+
+#endif /* CONSTRUCTION_H */
