@@ -172,6 +172,48 @@ static inline void construct_unify(TokenPool *p, const char *name, char words[][
     printf("  合一完成：%d/%d 变量已绑定（只读产物，不写图）\n", ns, ns);
 }
 
+/* §11.5 子图替换的只读模拟：把槽变量绑定成词形节点，描述替换后的子图；
+ * 只输出节点/边，不写图。失败不产物。 */
+static inline void construct_subgraph(TokenPool *p, const char *name, char words[][64], int nw) {
+    if (!p || !name || !*name) return;
+    char nm[128];
+    snprintf(nm, sizeof nm, "[构式:%.80s]", name);
+    Token *cn = pool_find(p, nm);
+    if (!cn) { printf("[子图] 失败：没有「%s」，未产出子图\n", name); return; }
+    char slots[32][64];
+    int ns = 0;
+    for (size_t i = 0; i < cn->count && ns < 32; ++i) {
+        const AssocEntry *e = &token_assocs_ro(cn)[i];
+        if (!e->main || !e->main->name || strncmp(e->main->name, "[槽:", 5) != 0) continue;
+        const char *b = e->main->name + 5;
+        size_t bl = strlen(b);
+        if (bl && b[bl - 1] == ']') bl--;
+        snprintf(slots[ns++], sizeof slots[ns], "%.*s", (int)bl, b);
+    }
+    if (nw != ns) {
+        printf("[子图] 失败：%s 需要 %d 个槽，输入 %d 个词（未产出子图）\n", name, ns, nw);
+        return;
+    }
+    Token *wt[32];
+    for (int i = 0; i < ns; ++i) {
+        char canon[128]; int changed = 0;
+        wt[i] = concept_boundary_word(p, words[i], canon, sizeof canon, &changed);
+        if (!wt[i]) {
+            printf("[子图] 失败：槽「%s」的词「%s」不在图里（未产出子图）\n", slots[i], words[i]);
+            return;
+        }
+    }
+    printf("[子图] %s：槽=%d 节点=%d 边=%d（只读模拟，不写图）\n", name, ns, ns + 1, ns);
+    printf("  节点：%s", nm);
+    for (int i = 0; i < ns; ++i)
+        printf(" · %s=%s(概念#%u, 词形#%u)", slots[i], wt[i]->name,
+               concept_of_token(wt[i]), wt[i]->lexeme_id);
+    printf("\n");
+    for (int i = 0; i < ns; ++i)
+        printf("  边%d：%s -[%s]-> %s(概念#%u)\n", i + 1, nm, slots[i], wt[i]->name,
+               concept_of_token(wt[i]));
+}
+
 static inline void construct_cmd(TokenPool *p, const char *arg) {
     if (!p) return;
     if (!construct_enabled()) { printf("[构式] 关（AIP_NOCONSTRUCT=1；语义路径不变）\n"); return; }
@@ -185,6 +227,20 @@ static inline void construct_cmd(TokenPool *p, const char *arg) {
         if (d < 0) printf("[构式] %s 的嵌套深度：循环/非法\n", arg + 6);
         else printf("[构式] %s 的嵌套深度=%d（上限 %ld）\n", arg + 6, d,
                     aip_policy_int("construct_max_depth", 2));
+        return;
+    }
+    if (strncmp(arg, "subgraph ", 9) == 0) {
+        char buf[512];
+        snprintf(buf, sizeof buf, "%s", arg + 9);
+        char words[32][64];
+        int nw = 0;
+        char *saveptr = NULL;
+        char *name = strtok_r(buf, " ", &saveptr);
+        if (!name) { printf("[子图] 用法：::construct subgraph <名> <词...>\n"); return; }
+        char *w = NULL;
+        while ((w = strtok_r(NULL, " ", &saveptr)) != NULL && nw < 32)
+            snprintf(words[nw++], sizeof words[nw], "%s", w);
+        construct_subgraph(p, name, words, nw);
         return;
     }
     if (strncmp(arg, "unify ", 6) == 0) {
