@@ -41,6 +41,76 @@ static inline int utter_enabled(void) {
     return !(off && off[0]);
 }
 
+/* §9.6 quotes/means：引号里的形式是“提到”而不是“使用”。 */
+static inline void hex_enc(const char *text, char *out, size_t cap) {
+    static const char *H = "0123456789abcdef";
+    size_t o = 0;
+    for (const unsigned char *q = (const unsigned char *)text; *q && o + 2 < cap; ++q) {
+        out[o++] = H[*q >> 4]; out[o++] = H[*q & 15];
+    }
+    out[o] = 0;
+}
+
+static inline void utter_quotes(AI *ai, Token *node, const char *text) {
+    if (!ai || !ai->pool || !node || !text) return;
+    const char *off = getenv("AIP_NOQUOTES");
+    if (off && off[0]) return;
+    const char *pairs[2][2] = { { "「", "」" }, { "“", "”" } };
+    for (size_t k = 0; k < 2; ++k) {
+        const char *q = text;
+        while ((q = strstr(q, pairs[k][0])) != NULL) {
+            q += strlen(pairs[k][0]);
+            const char *e = strstr(q, pairs[k][1]);
+            if (!e) break;
+            char body[80];
+            size_t bl = (size_t)(e - q);
+            if (bl >= sizeof body) bl = sizeof body - 1;
+            memcpy(body, q, bl); body[bl] = 0;
+            char hx[200];
+            hex_enc(body, hx, sizeof hx);
+            char nm[220];
+            snprintf(nm, sizeof nm, "[引:%s]", hx);
+            Token *qn = pool_token_intern(ai->pool, nm);
+            if (qn) {
+                qn->birth_tick = 0; qn->last_touch_tick = 0; qn->next_seq = 0;
+                int dup = 0;
+                for (size_t j = 0; j < node->count; ++j)
+                    if (token_assocs_ro(node)[j].main == qn) dup = 1;
+                if (!dup && token_add_assoc_ex(node, qn, NULL) == 0) {
+                    AssocEntry *e = &token_assocs(node)[node->count - 1];
+                    e->birth_tick = 0; e->last_touch_tick = 0; e->n_tset = 0; e->hits = 1;
+                }
+                /* means：引用的形式对应哪个 Sense（查不到就不造） */
+                char canon[128];
+                if (aip_policy_int("adapter_syn", 1)) {
+                    if (!aip_apply_syn(NULL, body, canon, sizeof canon))
+                        snprintf(canon, sizeof canon, "%s", body);
+                } else snprintf(canon, sizeof canon, "%s", body);
+                Token *w = pool_find(ai->pool, canon);
+                if (w) {
+                    ConceptId cid = concept_of_token(w);
+                    if (cid) {
+                        char snm[40];
+                        snprintf(snm, sizeof snm, "[义:%u]", cid);
+                        Token *sm = pool_token_intern(ai->pool, snm);
+                        if (sm) {
+                            if (sm->birth_tick) { sm->birth_tick = 0; sm->last_touch_tick = 0; }
+                            int mdup = 0;
+                            for (size_t j = 0; j < qn->count; ++j)
+                                if (token_assocs_ro(qn)[j].main == sm) mdup = 1;
+                            if (!mdup && token_add_assoc_ex(qn, sm, NULL) == 0) {
+                                AssocEntry *e = &token_assocs(qn)[qn->count - 1];
+                                e->birth_tick = 0; e->last_touch_tick = 0; e->n_tset = 0; e->hits = 1;
+                            }
+                        }
+                    }
+                }
+            }
+            q = e + strlen(pairs[k][1]);
+        }
+    }
+}
+
 /* §9.5 denotes：话语 → 义项（普通边到 `[义:<cid>]` 标记；与 realizes 的词形边分开） */
 static inline void utter_denote(AI *ai, Token *node, Token *word) {
     if (!ai || !ai->pool || !node || !word) return;
@@ -116,6 +186,7 @@ static inline uint32_t utter_record(AI *ai, uint8_t speaker, const char *text) {
          * 因挂载时刻不同而存出不同字节（model_roundtrip 抓过） */
         node->birth_tick = 0; node->last_touch_tick = 0; node->next_seq = 0;
     }
+    utter_quotes(ai, node, text);
     utter_add_row(p, id, speaker, text, node);
     /* §9.4 realizes：话语 → 词形（普通边，无关系位；语义推理不会读） */
     const char *no = getenv("AIP_NOREALIZES");
@@ -214,6 +285,41 @@ static inline void utter_cmd(TokenPool *p, const char *arg) {
                 dany = 1;
             }
             if (!dany) printf("-");
+            printf("\n");
+            printf("        quotes：");
+            int qany = 0;
+            for (size_t j = 0; j < ut->rows[i].node->count; ++j) {
+                const AssocEntry *e = &token_assocs_ro(ut->rows[i].node)[j];
+                if (!e->main || !e->main->name || strncmp(e->main->name, "[引:", 5) != 0) continue;
+                const char *hx = e->main->name + 5;
+                char body[80]; size_t bo = 0;
+                while (hx[0] && hx[1] && hx[0] != ']' && bo + 1 < sizeof body) {
+                    int hi = (hx[0] >= '0' && hx[0] <= '9') ? hx[0] - '0'
+                           : (hx[0] >= 'a' && hx[0] <= 'f') ? hx[0] - 'a' + 10 : -1;
+                    int lo = (hx[1] >= '0' && hx[1] <= '9') ? hx[1] - '0'
+                           : (hx[1] >= 'a' && hx[1] <= 'f') ? hx[1] - 'a' + 10 : -1;
+                    if (hi < 0 || lo < 0) break;
+                    body[bo++] = (char)((hi << 4) | lo); hx += 2;
+                }
+                body[bo] = 0;
+                printf("%s%s", qany ? " " : "", body);
+                qany = 1;
+            }
+            if (!qany) printf("-");
+            printf("\n");
+            printf("        means：");
+            int many = 0;
+            for (size_t j = 0; j < ut->rows[i].node->count; ++j) {
+                const AssocEntry *e = &token_assocs_ro(ut->rows[i].node)[j];
+                if (!e->main || !e->main->name || strncmp(e->main->name, "[引:", 5) != 0) continue;
+                for (size_t k = 0; k < e->main->count; ++k) {
+                    const AssocEntry *m = &token_assocs_ro(e->main)[k];
+                    if (!m->main || !m->main->name || strncmp(m->main->name, "[义:", 5) != 0) continue;
+                    printf("%s%s", many ? " " : "", m->main->name);
+                    many = 1;
+                }
+            }
+            if (!many) printf("-");
             printf("\n");
         }
         return;

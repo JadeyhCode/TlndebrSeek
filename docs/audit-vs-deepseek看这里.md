@@ -39667,3 +39667,11 @@ c 阶段收尾后进入 d：新增 `lexeme.h`，每个 `Token` 一条显式 `Lex
 `model_roundtrip` 抓了两个确定性问题：话语标记/边的挂载 tick 必须归零；denotes 的概念 id
 必须在 Recording 前 `concept_scan_all` 固定顺序（否则训练态 #1、装载态 #54）。
 修后 slot2/slot3 逐字节一致（223587 字节），gate 295 套全绿。
+
+## §9.6 v0.09d 第六刀：quotes/means 的 use–mention 扩展（2026-11-27）
+
+- 引号 `「…」`/`“…”` 里的形式写到普通标记 `[引:<hex>]`（quotes），并连 `[义:<cid>]`
+  （means）；话语节点连 quotes 边；
+- `::utter N` 显示 `quotes：猫` / `means：[义:54]`；存读恢复；
+- `AIP_NOQUOTES=1` 消融；普通输入不产生 quotes；语义答案不变；
+- 新盲测 `quotes` 7/7。
