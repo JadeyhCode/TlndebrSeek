@@ -157,6 +157,7 @@ mergestats|python3 tools/mergestats_blind.py
 constructseam|python3 tools/constructseam_blind.py
 constructmatch|python3 tools/constructmatch_blind.py
 constructunify|python3 tools/constructunify_blind.py
+constructdepth|python3 tools/constructdepth_blind.py
 # 切分可选：拆解 / 合并 / 中转词容错 / 碎片护栏（本机实测 3.8s）
 segmentation|sh tests/segmentation.sh
 # 反事实：假设世界可推、不越界、能外推、**绝不进图**（本机实测 3.6s）

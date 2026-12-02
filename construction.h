@@ -26,10 +26,56 @@ static inline size_t construct_count(TokenPool *p) {
     return n;
 }
 
+/* §11.4 嵌套深度：槽名若本身是已定义构式，算一层嵌套；循环/超限在 define 前拒绝。 */
+static inline int construct_depth_of(TokenPool *p, const char *name, char seen[][64], int nseen) {
+    if (!p || !name || !*name) return 0;
+    for (int i = 0; i < nseen; ++i) if (!strcmp(seen[i], name)) return -1;
+    char nm[128];
+    snprintf(nm, sizeof nm, "[构式:%.80s]", name);
+    Token *cn = pool_find(p, nm);
+    if (!cn) return 0;
+    if (nseen < 32) snprintf(seen[nseen], 64, "%.63s", name);
+    int maxsub = 0;
+    for (size_t i = 0; i < cn->count; ++i) {
+        const AssocEntry *e = &token_assocs_ro(cn)[i];
+        if (!e->main || !e->main->name || strncmp(e->main->name, "[槽:", 5) != 0) continue;
+        const char *b = e->main->name + 5;
+        size_t bl = strlen(b);
+        if (bl && b[bl - 1] == ']') bl--;
+        char sub[64];
+        snprintf(sub, sizeof sub, "%.*s", (int)bl, b);
+        int d = construct_depth_of(p, sub, seen, nseen + 1);
+        if (d < 0) return -1;
+        if (d > maxsub) maxsub = d;
+    }
+    return maxsub + 1;
+}
+
 static inline void construct_define(TokenPool *p, const char *name, char slots[][64], int ns) {
     if (!p || !name || !*name || ns <= 0 || !construct_enabled()) return;
+    long dmax = aip_policy_int("construct_max_depth", 2);
+    char seen[32][64]; int nseen = 0;
+    int maxsub = 0;
+    for (int i = 0; i < ns; ++i) {
+        if (!strcmp(slots[i], name)) {
+            printf("[构式] 拒绝定义 %s：槽「%s」指向自身（循环，降级：不产生构式）\n", name, slots[i]);
+            return;
+        }
+        int d = construct_depth_of(p, slots[i], seen, nseen);
+        if (d < 0) {
+            printf("[构式] 拒绝定义 %s：槽「%s」形成循环嵌套（降级：不产生构式）\n", name, slots[i]);
+            return;
+        }
+        if (d > maxsub) maxsub = d;
+    }
+    int depth = maxsub + 1;
+    if (dmax > 0 && depth > dmax) {
+        printf("[构式] 拒绝定义 %s：嵌套深度 %d 超过 construct_max_depth=%ld（降级：不产生构式）\n",
+               name, depth, dmax);
+        return;
+    }
     char nm[128];
-    snprintf(nm, sizeof nm, "[构式:%s]", name);
+    snprintf(nm, sizeof nm, "[构式:%.80s]", name);
     Token *cn = pool_token_intern(p, nm);
     if (!cn) return;
     cn->birth_tick = 0; cn->last_touch_tick = 0; cn->next_seq = 0;
@@ -49,14 +95,14 @@ static inline void construct_define(TokenPool *p, const char *name, char slots[]
             e->birth_tick = 0; e->last_touch_tick = 0; e->n_tset = 0;
         }
     }
-    printf("[构式] 定义 %s，槽位 %d 个\\n", nm, ns);
+    printf("[构式] 定义 %s，槽位 %d 个（嵌套深度 %d）\n", nm, ns, depth);
 }
 
 /* §11.2 只读模式匹配：槽位按定义顺序对词；长度不符/词不在图里就明确降级，不猜。 */
 static inline void construct_match(TokenPool *p, const char *name, char words[][64], int nw) {
     if (!p || !name || !*name) return;
     char nm[128];
-    snprintf(nm, sizeof nm, "[构式:%s]", name);
+    snprintf(nm, sizeof nm, "[构式:%.80s]", name);
     Token *cn = pool_find(p, nm);
     if (!cn) { printf("[构式] 匹配失败：没有「%s」\n", name); return; }
     char slots[32][64];
@@ -92,7 +138,7 @@ static inline void construct_match(TokenPool *p, const char *name, char words[][
 static inline void construct_unify(TokenPool *p, const char *name, char words[][64], int nw) {
     if (!p || !name || !*name) return;
     char nm[128];
-    snprintf(nm, sizeof nm, "[构式:%s]", name);
+    snprintf(nm, sizeof nm, "[构式:%.80s]", name);
     Token *cn = pool_find(p, nm);
     if (!cn) { printf("[构式] 合一失败：没有「%s」，未产出结果\n", name); return; }
     char slots[32][64];
@@ -128,9 +174,17 @@ static inline void construct_unify(TokenPool *p, const char *name, char words[][
 
 static inline void construct_cmd(TokenPool *p, const char *arg) {
     if (!p) return;
-    if (!construct_enabled()) { printf("[构式] 关（AIP_NOCONSTRUCT=1；语义路径不变）\\n"); return; }
+    if (!construct_enabled()) { printf("[构式] 关（AIP_NOCONSTRUCT=1；语义路径不变）\n"); return; }
     if (!arg || !arg[0] || strcmp(arg, "stats") == 0) {
-        printf("[构式] 已定义 %zu 条（标记随图存盘；首版不自动归纳/不合一）\\n", construct_count(p));
+        printf("[构式] 已定义 %zu 条（标记随图存盘；首版不自动归纳/不合一）\n", construct_count(p));
+        return;
+    }
+    if (strncmp(arg, "depth ", 6) == 0) {
+        char seen[32][64]; int nseen = 0;
+        int d = construct_depth_of(p, arg + 6, seen, nseen);
+        if (d < 0) printf("[构式] %s 的嵌套深度：循环/非法\n", arg + 6);
+        else printf("[构式] %s 的嵌套深度=%d（上限 %ld）\n", arg + 6, d,
+                    aip_policy_int("construct_max_depth", 2));
         return;
     }
     if (strncmp(arg, "unify ", 6) == 0) {
@@ -166,7 +220,7 @@ static inline void construct_cmd(TokenPool *p, const char *arg) {
         snprintf(buf, sizeof buf, "%s", arg + 7);
         char *saveptr = NULL;
         char *name = strtok_r(buf, " ", &saveptr);
-        if (!name) { printf("[构式] 用法：::construct define <名> <槽...>\\n"); return; }
+        if (!name) { printf("[构式] 用法：::construct define <名> <槽...>\n"); return; }
         char slots[32][64];
         int ns = 0;
         char *tok = NULL;
@@ -178,7 +232,7 @@ static inline void construct_cmd(TokenPool *p, const char *arg) {
     char nm[128];
     snprintf(nm, sizeof nm, "[构式:%s]", arg);
     Token *cn = pool_find(p, nm);
-    if (!cn) { printf("[构式] 没有「%s」\\n", arg); return; }
+    if (!cn) { printf("[构式] 没有「%s」\n", arg); return; }
     printf("[构式] %s：", arg);
     int any = 0;
     for (size_t i = 0; i < cn->count; ++i) {
@@ -191,7 +245,7 @@ static inline void construct_cmd(TokenPool *p, const char *arg) {
         any = 1;
     }
     if (!any) printf("-");
-    printf("\\n");
+    printf("\n");
 }
 
 #endif /* CONSTRUCTION_H */
