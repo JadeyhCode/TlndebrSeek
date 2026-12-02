@@ -258,7 +258,7 @@ static inline Token *concept_boundary_word(TokenPool *p, const char *name,
     if (aip_policy_int("adapter_syn", 1))
         changed = aip_apply_syn(NULL, name, canon, cap);
     else
-        snprintf(canon, cap, "%s", name);
+        snprintf(canon, cap, "%.*s", (int)(cap - 1), name);
     if (changed_out) *changed_out = changed;
     return pool_find(p, canon);
 }

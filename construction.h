@@ -52,11 +52,61 @@ static inline void construct_define(TokenPool *p, const char *name, char slots[]
     printf("[构式] 定义 %s，槽位 %d 个\\n", nm, ns);
 }
 
+/* §11.2 只读模式匹配：槽位按定义顺序对词；长度不符/词不在图里就明确降级，不猜。 */
+static inline void construct_match(TokenPool *p, const char *name, char words[][64], int nw) {
+    if (!p || !name || !*name) return;
+    char nm[128];
+    snprintf(nm, sizeof nm, "[构式:%s]", name);
+    Token *cn = pool_find(p, nm);
+    if (!cn) { printf("[构式] 匹配失败：没有「%s」\n", name); return; }
+    char slots[32][64];
+    int ns = 0;
+    for (size_t i = 0; i < cn->count && ns < 32; ++i) {
+        const AssocEntry *e = &token_assocs_ro(cn)[i];
+        if (!e->main || !e->main->name || strncmp(e->main->name, "[槽:", 5) != 0) continue;
+        const char *b = e->main->name + 5;
+        size_t bl = strlen(b);
+        if (bl && b[bl - 1] == ']') bl--;
+        snprintf(slots[ns++], sizeof slots[ns], "%.*s", (int)bl, b);
+    }
+    if (nw != ns) {
+        printf("[构式] 匹配失败：%s 需要 %d 个槽，输入 %d 个词（降级：不猜）\n",
+               name, ns, nw);
+        return;
+    }
+    printf("[构式] 匹配 %s：", name);
+    for (int i = 0; i < ns; ++i) {
+        char canon[128]; int changed = 0;
+        Token *w = concept_boundary_word(p, words[i], canon, sizeof canon, &changed);
+        if (!w) {
+            printf("\n[构式] 匹配失败：槽「%s」的词「%s」不在图里（降级：不猜）\n",
+                   slots[i], words[i]);
+            return;
+        }
+        printf("%s%s=%s(概念#%u)", i ? " " : "", slots[i], w->name, concept_of_token(w));
+    }
+    printf("\n");
+}
+
 static inline void construct_cmd(TokenPool *p, const char *arg) {
     if (!p) return;
     if (!construct_enabled()) { printf("[构式] 关（AIP_NOCONSTRUCT=1；语义路径不变）\\n"); return; }
     if (!arg || !arg[0] || strcmp(arg, "stats") == 0) {
         printf("[构式] 已定义 %zu 条（标记随图存盘；首版不自动归纳/不合一）\\n", construct_count(p));
+        return;
+    }
+    if (strncmp(arg, "match ", 6) == 0) {
+        char buf[512];
+        snprintf(buf, sizeof buf, "%s", arg + 6);
+        char words[32][64];
+        int nw = 0;
+        char *saveptr = NULL;
+        char *name = strtok_r(buf, " ", &saveptr);
+        if (!name) { printf("[构式] 用法：::construct match <名> <词...>\n"); return; }
+        char *w = NULL;
+        while ((w = strtok_r(NULL, " ", &saveptr)) != NULL && nw < 32)
+            snprintf(words[nw++], sizeof words[nw], "%s", w);
+        construct_match(p, name, words, nw);
         return;
     }
     if (strncmp(arg, "define ", 7) == 0) {
