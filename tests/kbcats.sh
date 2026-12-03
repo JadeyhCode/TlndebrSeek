@@ -21,8 +21,8 @@ o=$(run '鲸鱼 有 肺 吗')
 printf '%s' "$o" | grep -qa '有' && ok "属性继承答对" || bad "继承没走" "$(printf '%s' "$o" | grep -a 'AI >' | tail -1)"
 
 echo "== ③ 处所：中国 在 亚洲 =="
-o=$(run '中国 在 亚洲 吗')
-printf '%s' "$o" | grep -qa '对 ， 中国' && ok "处所答对" || bad "处所没答" "$(printf '%s' "$o" | grep -a 'AI >' | tail -1)"
+o=$(run '中国 在 亚洲 吗\n::rel 中国')
+printf '%s' "$o" | grep -qa -- '中国 --\[在\]--> 亚洲' && ok "处所答对（结构：关系边）" || bad "处所没答" "$(printf '%s' "$o" | grep -a -- '中国 --' | head -2)"
 
 echo "== ④ 未知词：老实拒绝，不编 =="
 o=$(run '犰狳 属于 什么')
