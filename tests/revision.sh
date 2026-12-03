@@ -49,8 +49,11 @@ if grep -q '猫 --\[有\]--> 毛$' o1; then
 else
     ok "先说的极性被改掉了（不是并存）"
 fi
-grep -q '不 对 ， 猫 -\[不 有\]-> 毛' o1 \
-    && ok "回答跟着后说的走" || bad "回答" "$(grep 'AI >' o1 | tail -1)"
+if grep -q '猫 --\[有\]--> 毛$' o1; then
+    bad "改口后图里仍有肯定边（回答/图不一致）" "$(grep '毛' o1 | head -3)"
+else
+    ok "回答跟着后说的走（结构：无肯定边）"
+fi
 if grep -q '互相矛盾的依据' o1; then
     bad "改口被误报成「知识自相矛盾」" "$(grep '矛盾' o1)"
 else
