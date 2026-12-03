@@ -595,6 +595,7 @@ typedef enum {
     CMD_NEG,
     CMD_DIM,
     CMD_REALIZE,
+    CMD_LINEAR,
     CMD_EFFECT,
     CMD_ROLECHECK,
     CMD_SISPLIT,
@@ -855,6 +856,8 @@ static const CmdDef CMDS[] = {
       "时间/比较维度（v0.09g §12.3）：::dim time 点 2026 / ::dim cmp 大于 5 3；[时:]/[时值:]/[比:]/[比左:]/[比右:] 普通标记；只读、不推理；AIP_NODIM=1 消融", CMD_DIM },
     { "realize", "set <关系> <模板>|show <关系>|apply <关系> <主> <宾>|stats", 1, "基本",
       "实现模板（v0.09g §12.4）：::realize set 属于 {主语} 属于 {宾语}；show/apply/stats；只做模板渲染、不接回复；AIP_NOREALIZE=1 消融", CMD_REALIZE },
+    { "linear", "set <关系> <项...>|show <关系>|stats", 1, "基本",
+      "线性化（v0.09g §12.5）：::linear set 属于 猫 动物；[线性:..] 普通标记存顺序；show/stats；只读表示、不接生成；AIP_NOLINEAR=1 消融", CMD_LINEAR },
     { "plan", "[run] <问句>", 1, "基本",
       "流程策略（§7.048）：按任务类型选步骤顺序（gap/local/paper/ask/sym/refuse…），::plan run 只执行安全的本地一步并记账 _t/plans.tsv", CMD_PLAN },
     { "gap", "<问句>", 1, "基本",
@@ -6844,6 +6847,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 relbeh_show(a->brain, arg ? arg : "");
+                continue;
+            }
+            case CMD_LINEAR: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                linear_cmd(a->brain->pool, arg ? arg : "");
                 continue;
             }
             case CMD_REALIZE: {
