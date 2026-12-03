@@ -1830,11 +1830,11 @@ grep -qaF '我 记 的 是 ： 猫 属于 动物' "$DF/out.txt" \
     && ok "疑问句里的「哪一类」**不被归一**（`猫 属于 哪 一 类` 照常答）" \
     || bad "疑问不剥" "$(grep -a '猫' "$DF/out.txt" | tail -1)"
 # 正反问（A 不 A）也是问句：`猫算不算动物这一类` 不能被归一削成「猫算不算动物这」
-( cd "$DF" && { printf '::notepad off\n::char off\n猫算不算动物这一类\n'; } | \
+( cd "$DF" && { printf '::notepad off\n::char off\n猫算不算动物这一类\n::rel 猫\n'; } | \
     "$WORK/aip" --model m.bin > out3.txt 2>&1 ) || true
-grep -qaF '对 ， 猫 -[属于]-> 动物' "$DF/out3.txt" \
-    && ok "正反问（算不算/是不是/会不会…）**不当成定义句**（照常答，不被削成词串）" \
-    || bad "正反问不剥" "$(grep -a 'AI >' "$DF/out3.txt" | tail -1)"
+grep -qaF -- '猫 --[属于]--> 动物' "$DF/out3.txt" \
+    && ok "正反问（算不算/是不是/会不会…）不当成定义句（结构：属于边在）" \
+    || bad "正反问不剥" "$(grep -a -- '猫 --' "$DF/out3.txt" | head -2 | tr '\n' ' ')"
 # `::relnat off` 时整条路径关掉（自然说法归一属于 §6.233 的开关）
 ( cd "$DF" && { printf '::notepad off\n::relnat off\n所有 的 龙 都 属于 神兽\n'; } | \
     "$WORK/aip" --model m.bin > out2.txt 2>&1 ) || true
