@@ -39788,3 +39788,11 @@ e 线收尾后进入 f：新增 `construction.h`，构式是普通标记 `[构�
   （名称、频次、例子），阈值 `construct_induce_min`（默认 2），确定性排序；
 - **只出候选、不写图、不定义构式**；高阈值空候选；`AIP_NOCONSTRUCT=1` 消融；
 - 语义答案不变；新盲测 `constructinduce` 8/8。候选转正式构式留给后续轮次。
+
+## §11.7 v0.09f 第七刀：候选转正式构式（带证据，2026-11-27）
+
+- `::construct adopt <关系名>`：显式把 induce 候选转成 `[构式:<名>]`（槽：主语/宾语）；
+- 写证据标记 `[证据:构式:<名>:<频次>]`，记 `_t/construct.tsv`；重复 adopt 幂等；
+- `::construct evidence <名>` 查看证据；频率低于 `construct_induce_min` 明确拒绝、不写图；
+- `AIP_NOADOPT=1` 单独消融，`AIP_NOCONSTRUCT=1` 全关；语义答案不变；
+- 新盲测 `constructadopt` 8/8。合一执行/回滚留给后续轮次。

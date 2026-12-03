@@ -10,6 +10,8 @@
 #define CONSTRUCTION_H
 
 #include "token.h"
+#include <time.h>
+#include <sys/stat.h>
 
 static inline int construct_enabled(void) {
     const char *off = getenv("AIP_NOCONSTRUCT");
@@ -272,10 +274,105 @@ static inline void construct_induce(AI *ai, int want) {
     printf("  共 %zu 条候选；转正式构式留给后续轮次\n", out);
 }
 
+/* §11.7 候选转正式构式：显式 adopt，带频次证据 + `_t/construct.tsv`，幂等。 */
+static inline uint32_t construct_rel_freq(AI *ai, const char *rel, char *ex, size_t excap) {
+    if (!ai || !ai->pool || !rel || !*rel) return 0;
+    TokenPool *p = ai->pool;
+    uint32_t n = 0;
+    for (size_t i = 0; i < p->count; ++i) {
+        Token *a = p->tokens[i];
+        if (!a) continue;
+        for (size_t j = 0; j < a->count; ++j) {
+            const AssocEntry *e = &token_assocs_ro(a)[j];
+            if (!e->main) continue;
+            int hit = 0;
+            if (e->rel) for (int b = 0; b < 9; ++b) {
+                if (!(e->rel & (1u << b))) continue;
+                const RelDef *rd = rel_by_id((RelId)(b + 1));
+                if (rd && !strcmp(rd->name, rel)) hit = 1;
+            }
+            if (e->dyn) {
+                const char *dn = rel_dyn_name(ai, (RelId)e->dyn);
+                if (dn && !strcmp(dn, rel)) hit = 1;
+            }
+            if (!hit) continue;
+            if (n == 0 && ex && excap)
+                snprintf(ex, excap, "%.40s -[%.40s]-> %.40s", a->name ? a->name : "?",
+                         rel, e->main->name ? e->main->name : "?");
+            n++;
+        }
+    }
+    return n;
+}
+
+static inline void construct_adopt(AI *ai, const char *rel) {
+    if (!ai || !ai->pool || !rel || !*rel) return;
+    if (!construct_enabled()) { printf("[构式] 关（AIP_NOCONSTRUCT=1；不 adopt）\n"); return; }
+    const char *off = getenv("AIP_NOADOPT");
+    if (off && off[0]) { printf("[构式] adopt 关（AIP_NOADOPT=1）\n"); return; }
+    char nm[128];
+    snprintf(nm, sizeof nm, "[构式:%.80s]", rel);
+    if (pool_find(ai->pool, nm)) {
+        printf("[构式] %s 已是正式构式（adopt 幂等）\n", rel);
+        return;
+    }
+    long minf = aip_policy_int("construct_induce_min", 2);
+    char ex[160] = {0};
+    uint32_t freq = construct_rel_freq(ai, rel, ex, sizeof ex);
+    if ((long)freq < minf || freq == 0) {
+        printf("[构式] adopt 失败：%s 频次=%u 低于阈值 %ld（不写图）\n", rel, freq, minf);
+        return;
+    }
+    char slots[2][64];
+    snprintf(slots[0], sizeof slots[0], "主语");
+    snprintf(slots[1], sizeof slots[1], "宾语");
+    construct_define(ai->pool, rel, slots, 2);
+    Token *cn = pool_find(ai->pool, nm);
+    if (!cn) return;
+    char ev[180];
+    snprintf(ev, sizeof ev, "[证据:构式:%.60s:%u]", rel, freq);
+    Token *en = pool_token_intern(ai->pool, ev);
+    if (en) {
+        en->birth_tick = 0; en->last_touch_tick = 0;
+        if (token_add_assoc_ex(cn, en, NULL) == 0) {
+            AssocEntry *e = &token_assocs(cn)[cn->count - 1];
+            e->role = ASSOC_ROLE_NONE; e->hits = 1;
+            e->birth_tick = 0; e->last_touch_tick = 0; e->n_tset = 0;
+        }
+    }
+    mkdir("_t", 0755);
+    FILE *f = fopen("_t/construct.tsv", "ab");
+    if (f) {
+        fprintf(f, "%ld\tadopt\t%s\t%u\t%s\n", (long)time(NULL), rel, freq, ex[0] ? ex : "-");
+        fclose(f);
+    }
+    printf("[构式] adopt %s：槽[主语,宾语]，证据频次=%u，日志 _t/construct.tsv\n", rel, freq);
+}
+
+static inline void construct_evidence(TokenPool *p, const char *name) {
+    if (!p || !name) return;
+    char nm[128];
+    snprintf(nm, sizeof nm, "[构式:%.80s]", name);
+    Token *cn = pool_find(p, nm);
+    if (!cn) { printf("[构式] 没有「%s」\n", name); return; }
+    printf("[构式] %s 的证据：", name);
+    int any = 0;
+    for (size_t i = 0; i < cn->count; ++i) {
+        const AssocEntry *e = &token_assocs_ro(cn)[i];
+        if (!e->main || !e->main->name || strncmp(e->main->name, "[证据:", 8) != 0) continue;
+        printf("%s%s", any ? " " : "", e->main->name);
+        any = 1;
+    }
+    if (!any) printf("-");
+    printf("\n");
+}
+
 static inline void construct_cmd(AI *ai, const char *arg) {
     TokenPool *p = ai ? ai->pool : NULL;
     if (!p) return;
     if (!construct_enabled()) { printf("[构式] 关（AIP_NOCONSTRUCT=1；语义路径不变）\n"); return; }
+    if (strncmp(arg, "evidence ", 9) == 0) { construct_evidence(p, arg + 9); return; }
+    if (strncmp(arg, "adopt ", 6) == 0) { construct_adopt(ai, arg + 6); return; }
     if (strncmp(arg, "induce", 6) == 0 && (arg[6] == 0 || arg[6] == ' ')) {
         int want = (arg[6] == ' ') ? atoi(arg + 7) : 0;
         construct_induce(ai, want);
