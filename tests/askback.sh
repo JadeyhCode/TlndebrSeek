@@ -203,10 +203,10 @@ printf '%s\n' "$rel" | grep -q -- "猫 --\[不 属于\]--> 动物" \
     && chk "改口存盘后还认（结构：否定边在）" 1 \
     || chk "改口存盘后还认（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- "动物" | head -3 | tr '\n' ' ')"
 run 1 "狗 会 唱 歌 吗" "不 对" "::save $TMP/a2.bin" > /dev/null
-a=$(run 1 "::load $TMP/a2.bin" "狗 会 唱 歌 吗" | reps | head -1)
-printf '%s\n' "$a" | grep -q "不 对 ， 狗" \
-    && chk "追问回话学到的（狗 不 会 唱 歌）存盘后还在" 1 \
-    || chk "追问回话学到的存盘后还在" 0 "$a"
+rel=$(run 1 "::load $TMP/a2.bin" "::rel 狗")
+printf '%s\n' "$rel" | grep -q -- "狗 --\[不 会\]--> 唱歌" \
+    && chk "追问回话学到的（结构：否定边在）存盘后还在" 1 \
+    || chk "追问回话学到的（结构）存盘后还在" 0 "$(printf '%s\n' "$rel" | grep -a -- "唱" | head -3 | tr '\n' ' ')"
 
 echo "⑱ ::askback clear 能手动丢掉挂着的追问"
 out=$(run 1 "狗 会 唱 歌 吗" "::askback clear" "不 对" "狗 会 唱 歌 吗")

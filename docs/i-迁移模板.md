@@ -19,6 +19,7 @@
 | `tests/askback.sh` ⑭ | “我 说 的 不 对”不改图 | `::rel 猫` 肯定边在、否定边不在 | **完成（§14.21）** |
 | `tests/askback.sh` ⑯ | “::askback on 之后纠正生效”文本 | `::rel 猫` 含否定边 | **完成（§14.22）** |
 | `tests/askback.sh` ⑰ | “改口存盘后还认”文本 | 重开进程 `::rel 猫` 含否定边 | **完成（§14.23）** |
+| `tests/askback.sh` ⑰b | “狗 不 会 唱 歌”存盘后 | 重开后 `::rel 狗` 含否定边 | **完成（§14.24）** |
 | `tests/cadence.sh` | 统计行含 `叙事/诊断/内部对话` | 解析字段数值并判阈值 | 待做 |
 | `tests/polarity.sh` | `真值=真/假` 文本 | `::der` 字段 + `::contradict` 计数 | 待做 |
 
