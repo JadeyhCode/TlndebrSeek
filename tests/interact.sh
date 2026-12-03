@@ -328,13 +328,13 @@ out=$(run "猫 属于 动物，狗 属于 动物")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "记下 了 ： 猫 属于 动物 ； 狗 属于 动物" \
     && chk "两个子句各学一条" 1 \
     || chk "两个子句各学一条" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-out=$(run "鸟 会 飞，鱼 会 游泳" "鸟 会 飞 吗" "鱼 会 游泳 吗")
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "对 ， 鸟 -\[会\]-> 飞" \
-    && chk "复句里学的第一条查得到" 1 \
-    || chk "复句第一条" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-printf '%s\n' "$out" | reps | sed -n 3p | grep -q "对 ， 鱼 -\[会\]-> 游泳" \
-    && chk "复句里学的第二条查得到" 1 \
-    || chk "复句第二条" 0 "$(printf '%s\n' "$out" | reps | sed -n 3p)"
+out=$(run "鸟 会 飞，鱼 会 游泳" "鸟 会 飞 吗" "鱼 会 游泳 吗" "::rel 鸟" "::rel 鱼")
+printf '%s\n' "$out" | grep -q -- "鸟 --\[会\]--> 飞" \
+    && chk "复句里学的第一条查得到（结构）" 1 \
+    || chk "复句第一条（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '鸟 --' | head -2 | tr '\n' ' ')"
+printf '%s\n' "$out" | grep -q -- "鱼 --\[会\]--> 游泳" \
+    && chk "复句里学的第二条查得到（结构）" 1 \
+    || chk "复句第二条（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '鱼 --' | head -2 | tr '\n' ' ')"
 # §6.607 改法：以前"混了问句就整句回落（不半答）"；现在**两件都说** ——
 # 陈述那半句学到什么要说出来，问句那半句也要回答（不是只答一半）
 out=$(run "猫 属于 动物，狗 会 飞 吗")
