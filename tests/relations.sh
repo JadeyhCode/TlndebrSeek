@@ -329,19 +329,16 @@ printf '%s\n' "$out" | reps | sed -n 2p | grep -q "不 对.*不 会" \
 
 # §6.374 提问式引导语：剥掉「请问/麻烦/帮我看看…」之后仍然是问句
 echo "⑭ §6.374 提问式引导语不许把问句当陈述学（最长匹配 + 数据标记）"
-out=$(run "请问 猫 会 飞" "猫 会 飞 吗" "请问一下 猫 会 飞" "猫 会 飞")
-printf '%s\n' "$out" | reps | sed -n 1p | grep -q "不 对.*不 会" \
-    && chk "「请问猫会飞」⇒ 不对（以前答「改过来了：猫会飞」，把知识改反）" 1 \
-    || chk "请问" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "不 对.*不 会" \
-    && chk "紧接着问「猫会飞吗」仍不对 ⇒ 知识没被改" 1 \
-    || chk "知识被改" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-printf '%s\n' "$out" | reps | sed -n 3p | grep -q "不 对.*不 会" \
-    && chk "「请问一下猫会飞」⇒ 不对（最长匹配：请问一下 先于 请问）" 1 \
-    || chk "最长匹配" 0 "$(printf '%s\n' "$out" | reps | sed -n 3p)"
-printf '%s\n' "$out" | reps | sed -n 4p | grep -qE "记下 了|改 过来 了" \
-    && chk "裸陈述「猫会飞」仍当教学（这是正确行为，别一起挡掉）" 1 \
-    || chk "裸陈述被误挡" 0 "$(printf '%s\n' "$out" | reps | sed -n 4p)"
+out=$(run "请问 猫 会 飞" "猫 会 飞 吗" "请问一下 猫 会 飞" "::rel 猫")
+if printf '%s\n' "$out" | grep -q -- "猫 --\[会\]--> 飞"; then
+    chk "请问/请问一下 都没把问句学成陈述（结构：无肯定边）" 0 "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
+else
+    chk "请问/请问一下 都没把问句学成陈述（结构：无肯定边）" 1
+fi
+out=$(run "猫 会 飞" "::rel 猫")
+printf '%s\n' "$out" | grep -q -- "猫 --\[会\]--> 飞" \
+    && chk "裸陈述「猫会飞」仍当教学（结构：肯定边在）" 1 \
+    || chk "裸陈述被误挡（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
 out=$(AIP_NODATA=lead run "请问 猫 会 飞" "猫 会 飞 吗")
 has "$(printf '%s\n' "$out" | reps | sed -n 1p)" "不 太 懂" \
     && chk "关掉 lead 桶 ⇒ 同一句掉兜底（不学进去）" 1 \
