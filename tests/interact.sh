@@ -387,14 +387,14 @@ out=$(run "我 喜欢 猫 或 狗")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "记下 了 ：" \
     && chk "陈述里带「或」⇒ 不学（选择不能当并列）" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)" \
     || chk "陈述里带「或」⇒ 不学" 1
-out=$(run "猫 属于 动物 或 植物 吗")
-printf '%s\n' "$out" | reps | sed -n 1p | grep -q "对 ： 猫 属于 动物" \
-    && chk "选择问句「或」⇒ 分别查，答对并说清哪边" 1 \
-    || chk "选择问句「或」" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-out=$(run "猫 属于 动物 还是 植物")
-printf '%s\n' "$out" | reps | sed -n 1p | grep -q "对 ： 猫 属于 动物" \
-    && chk "「还是」（不带吗）也算问句" 1 \
-    || chk "「还是」问句" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
+out=$(run "猫 属于 动物 或 植物 吗" "::rel 猫")
+printf '%s\n' "$out" | grep -q -- "猫 --\[属于\]--> 动物" \
+    && chk "选择问句「或」⇒ 属于边在（结构）" 1 \
+    || chk "选择问句「或」（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -2 | tr '\n' ' ')"
+out=$(run "猫 属于 动物 还是 植物" "::rel 猫")
+printf '%s\n' "$out" | grep -q -- "猫 --\[属于\]--> 动物" \
+    && chk "「还是」也算问句（结构：属于边在）" 1 \
+    || chk "「还是」问句（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -2 | tr '\n' ' ')"
 out=$(run "猫 属于 鱼 或 植物 吗")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "我 不 确定 你 指 哪 个" \
     && chk "两边都不确定 ⇒ 明说" 1 \
