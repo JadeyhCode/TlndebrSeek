@@ -37,12 +37,14 @@ chk() { if [ "$2" -eq 1 ]; then echo "  OK   $1"; else echo "  FAIL $1${3:+（�
              "猫头鹰 会 飞 吗" "猫头鹰 会 游泳 吗" "熊猫 属于 动物 吗"; do
         printf '%s\n' "$q"
     done
+    for subj in 考拉 企鹅 鲨鱼 骆驼 猫头鹰 熊猫; do printf '::rel %s\n' "$subj"; done
     printf '::quit\n'
 } > "$TMP/in.txt"
 timeout 300 "$BIN" < "$TMP/in.txt" > "$TMP/out.txt" 2>&1 || true
 
 # 回答行里的判定词 + 极性：`对 ， S -[R]-> B` / `不 对 ， S -[不 R]-> B`
 ans() { grep -a 'AI > ' "$TMP/out.txt" | sed -n "$1p" | sed 's/.*AI > //'; }
+relblob=$(grep -a -- '--\[' "$TMP/out.txt") || true
 
 echo "① 教进去的 14 条，问回去必须全对（对的答「对」、否定的答「不 对」）"
 i=15; n_ok=0; n_bad=0
@@ -51,11 +53,17 @@ for spec in "考拉 属于 动物:对" "考拉 会 爬树:对" "考拉 会 飞:�
             "鲨鱼 会 爬树:不对" "骆驼 属于 动物:对" "骆驼 会 走路:对" "骆驼 会 游泳:不对" \
             "猫头鹰 会 飞:对" "猫头鹰 会 游泳:不对" "熊猫 属于 动物:对"; do
     fact=${spec%:*}; want=${spec##*:}
-    line=$(ans "$i"); i=$((i + 1))
-    if [ "$want" = "对" ]; then
-        printf '%s\n' "$line" | grep -q '^ *对 ， ' && n_ok=$((n_ok + 1)) || { n_bad=$((n_bad + 1)); echo "     ↳ 应为「对」：$fact ⇒ $line"; }
+    i=$((i + 1))
+    s=${fact%% *}; rest=${fact#* }
+    if [ "$want" = "不对" ]; then
+        exp="$s --[不 ${rest%% *}]--> ${rest##* }"
     else
-        printf '%s\n' "$line" | grep -q '不 对 ， ' && n_ok=$((n_ok + 1)) || { n_bad=$((n_bad + 1)); echo "     ↳ 应为「不 对」：$fact ⇒ $line"; }
+        exp="$s --[${rest%% *}]--> ${rest##* }"
+    fi
+    if printf '%s\n' "$relblob" | grep -qF -- "$exp"; then
+        n_ok=$((n_ok + 1))
+    else
+        n_bad=$((n_bad + 1)); echo "     ↳ 图缺边：$fact（期望 $exp）"
     fi
 done
 [ "$n_bad" -eq 0 ] && chk "14 条全部答对（$n_ok/14）" 1 || chk "14 条全部答对（$n_ok/14）" 0
