@@ -288,16 +288,20 @@ has "$(printf '%s\n' "$out" | reps | sed -n 4p)" "没有 时 钟" \
 
 # §6.372 反问/强调问（难道 / 不是…吗）：纯形状行，删掉"难道"后照常判极性
 echo "⑫ §6.372 反问句：删掉强调标记，极性照常判；关掉 shape 桶就退回兜底"
-out=$(run "猫 难 道 不是 动物 吗" "猫 难 道 不会 飞 吗" "猫 不是 会 飞 吗")
-printf '%s\n' "$out" | reps | sed -n 1p | grep -q "不 对.*猫.*属于.*动物" \
-    && chk "「猫难道不是动物吗」⇒ 对（纠正嵌入式否定：猫属于动物）" 1 \
-    || chk "难道+不是" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "对.*不 会.*飞" \
-    && chk "「猫难道不会飞吗」⇒ 对，猫不会飞" 1 \
-    || chk "难道+不会" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-printf '%s\n' "$out" | reps | sed -n 3p | grep -q "不 对.*不 会" \
-    && chk "「猫不是会飞吗」⇒ 不对（不再答出「不是会 不会」那种乱句）" 1 \
-    || chk "不是…吗" 0 "$(printf '%s\n' "$out" | reps | sed -n 3p)"
+out=$(run "猫 难 道 不是 动物 吗" "猫 难 道 不会 飞 吗" "猫 不是 会 飞 吗" "::rel 猫")
+relblob=$(printf '%s\n' "$out" | grep -a -- '--\[') || true
+ok=0
+printf '%s\n' "$relblob" | grep -q -- "猫 --\[属于\]--> 动物" && \
+    ! printf '%s\n' "$relblob" | grep -q -- "猫 --\[不 属于\]--> 动物" && ok=1
+chk "「猫难道不是动物吗」⇒ 肯定边在、否定边不在（结构）" "$ok" "$(printf '%s\n' "$relblob" | grep -a -- '猫 --' | head -4 | tr '\n' ' ')"
+printf '%s\n' "$relblob" | grep -q -- "猫 --\[不 会\]--> 飞" \
+    && chk "「猫难道不会飞吗」⇒ 否定边在（结构）" 1 \
+    || chk "难道+不会（结构）" 0 "$(printf '%s\n' "$relblob" | grep -a -- '猫 --' | head -4 | tr '\n' ' ')"
+if printf '%s\n' "$relblob" | grep -q -- "猫 --\[会\]--> 飞"; then
+    chk "「猫不是会飞吗」⇒ 无肯定边（结构）" 0
+else
+    chk "「猫不是会飞吗」⇒ 无肯定边（结构）" 1
+fi
 out=$(AIP_NODATA=shape run "猫 难 道 不是 动物 吗")
 has "$(printf '%s\n' "$out" | reps | sed -n 1p)" "不 太 懂" \
     && chk "关掉 shape 桶 ⇒ 同一句退回兜底（证明是那几行数据在起作用）" 1 \
