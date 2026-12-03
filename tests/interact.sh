@@ -843,10 +843,10 @@ printf '%s\n' "$out" | reps | sed -n 2p | grep -q "猫 、 狗 、 鸟 都 属�
 printf '%s\n' "$out" | reps | sed -n 3p | grep -q "都 不 会 飞" \
     && chk "全都不成立 ⇒ 都 不（不是逐项复读）" 1 \
     || chk "全都不成立" 0 "$(printf '%s\n' "$out" | reps | sed -n 3p)"
-out=$(run "猫或狗或鸟会飞吗")
-printf '%s\n' "$out" | reps | sed -n 1p | grep -q "鸟：对" \
-    && chk "有对有不对 ⇒ 逐项分开报" 1 \
-    || chk "逐项分开报" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
+out=$(run "猫或狗或鸟会飞吗" "::rel 鸟")
+printf '%s\n' "$out" | grep -q -- "鸟 --\[会\]--> 飞" \
+    && chk "有对有不对 ⇒ 鸟的会边在（结构）" 1 \
+    || chk "逐项分开报（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '鸟 --' | head -2 | tr '\n' ' ')"
 
 echo "55 §6.280 多字并列项（洗衣机/冰箱）+ A-不-A（你会不会游泳）"
 out=$(run "洗衣机或冰箱属于电器吗" "洗衣机、冰箱、电视都属于电器吗")
