@@ -40729,3 +40729,11 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - 修正 CHANGELOG 头部 `MODEL_VERSION` 说明（v13 → v18）；
 - `docs/发布清单.md` 套件数 122 → 340，并加入 `releasecheck --strict` 步骤；
 - `releasecheck --strict` 仍 0，selfcheck PASS。
+
+## §14.133 v0.09i 最终门禁与发布快照（2026-11-27）
+
+- 最新 HEAD 全量 `python3 tools/gate.py --suite`：**EXIT=0**；
+- hidden **328/328**、capbench **PASS**、**340 套全绿**；
+- 迁移账：106 条结构迁移、19 条逐类保留（§14.130）、7 项排除；
+- 发布清单 `v0.09i-收尾清单.md`：**36 done / 0 gap**；
+- 打 `V0.09i` 标签（阶段发布快照，非 v0.10）。
