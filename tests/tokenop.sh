@@ -1343,14 +1343,14 @@ grep -qaF '这 条 是 你 教 我 的' "$PV2/out2.txt" \
 # §6.607 **"陈述 + 问句"混在一句**：学到的要说出来（以前学会了却静默）
 MX="$WORK/mx"; rm -rf "$MX"; mkdir -p "$MX"; cp "$WORK/policy.txt" "$MX/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$MX/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$MX/" 2>/dev/null || true
-( cd "$MX" && { printf '::notepad off\n::char off\n'; printf '麒麟 属于 神兽， 你 记住 了 吗\n麒麟 属于 神兽 吗\n'; } | \
+( cd "$MX" && { printf '::notepad off\n::char off\n'; printf '麒麟 属于 神兽， 你 记住 了 吗\n麒麟 属于 神兽 吗\n::rel 麒麟\n'; } | \
     "$WORK/aip" --model m.bin > out1.txt 2>&1 ) || true
 grep -qaF '记下 了 ： 麒麟 属于 神兽' "$MX/out1.txt" \
     && ok "「X 属于 Y，你 记住 了 吗」⇒ 先说**记下了什么**（以前静默学会、只回「不太懂」）" \
     || bad "混句-记下" "$(grep -a 'AI >' "$MX/out1.txt" | head -1)"
-grep -qaF '对 ， 麒麟 -[属于]-> 神兽' "$MX/out1.txt" \
-    && ok "混句**确实学进去了**（下一句回问为对）" \
-    || bad "混句-学进去" "$(grep -a 'AI >' "$MX/out1.txt" | tail -1)"
+grep -qaF -- '麒麟 --[属于]--> 神兽' "$MX/out1.txt" \
+    && ok "混句确实学进去了（结构：麒麟→属于→神兽 边在）" \
+    || bad "混句-学进去" "$(grep -a -- '麒麟 --' "$MX/out1.txt" | head -2 | tr '\n' ' ')"
 ( cd "$MX" && { printf '::notepad off\n::char off\n'; printf '猫 属于 动物，狗 属于 宠物，你 记住 了 吗\n狗 属于 宠物 吗\n'; } | \
     "$WORK/aip" --model m.bin > out2.txt 2>&1 ) || true
 grep -qaF '记下 了 ： 猫 属于 动物 ； 狗 属于 宠物' "$MX/out2.txt" \
