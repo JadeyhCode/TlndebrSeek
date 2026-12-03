@@ -603,6 +603,7 @@ typedef enum {
     CMD_RELEASECHECK,
     CMD_OLDMODEL,
     CMD_CHARP95,
+    CMD_SUITEAUDIT,
     CMD_EFFECT,
     CMD_ROLECHECK,
     CMD_SISPLIT,
@@ -879,6 +880,8 @@ static const CmdDef CMDS[] = {
       "旧模型探针（v0.09i §14.2）：::oldmodel foo.bin 只读 magic/version 头，报 v1..v18 可读；不装载；AIP_NOOLDMODEL=1 消融", CMD_OLDMODEL },
     { "charp95", "", 1, "基本",
       "字符级 p95（v0.09i §14.4）：::charp95 固定 100 次 form_ensure 采样，报 p50/p95 微秒；只读探针；AIP_NOCHARP95=1 消融", CMD_CHARP95 },
+    { "suiteaudit", "[path]", 1, "基本",
+      "套件清单审计（v0.09i §14.5）：::suiteaudit [tests/suites.txt] 统计总数/Python/Shell/注释；只读、不执行；AIP_NOSUITEAUDIT=1 消融", CMD_SUITEAUDIT },
     { "plan", "[run] <问句>", 1, "基本",
       "流程策略（§7.048）：按任务类型选步骤顺序（gap/local/paper/ask/sym/refuse…），::plan run 只执行安全的本地一步并记账 _t/plans.tsv", CMD_PLAN },
     { "gap", "<问句>", 1, "基本",
@@ -6872,6 +6875,10 @@ int main(int argc, char **argv) {
             }
             case CMD_RELEASECHECK: { releasecheck_cmd(); continue; }
             case CMD_CHARP95: { form_p95_cmd(a->brain->pool); continue; }
+            case CMD_SUITEAUDIT: {
+                const char *arg=strchr(cmd,' '); if(arg)while(*arg==' ')arg++;
+                suiteaudit_cmd(arg?arg:""); continue;
+            }
             case CMD_OLDMODEL: {
                 const char *arg=strchr(cmd,' '); if(arg)while(*arg==' ')arg++;
                 oldmodel_cmd(arg?arg:""); continue;
