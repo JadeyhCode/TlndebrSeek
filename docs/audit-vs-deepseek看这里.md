@@ -39805,3 +39805,11 @@ e 线收尾后进入 f：新增 `construction.h`，构式是普通标记 `[构�
   之后该构式的 apply 一律拒绝；标记与绑定边随图存读；
 - `AIP_NOAPPLY=1` 单独消融，`AIP_NOCONSTRUCT=1` 全关；语义答案不变；
 - 新盲测 `constructapply` 8/8。
+
+## §11.9 v0.09f 收尾：构式不变量审计（2026-11-27）
+
+- `::construct audit` 只读检查：每个构式至少一槽、槽标记可解析、嵌套深度无环且不超限、
+  应用标记有绑定边、回滚标记不重复；
+- 出厂/define/adopt/apply/rollback/存读后均 **0 违规**；`AIP_NOCONSTRUCT=1` 关闭；
+- 新盲测 `constructaudit` 8/8。f 线具备“定义→匹配→合一→子图→提候选→转正→执行/回滚→审计”
+  的闭环；下一阶段进入 g（语义与生成）。

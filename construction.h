@@ -467,6 +467,58 @@ static inline void construct_evidence(TokenPool *p, const char *name) {
     printf("\n");
 }
 
+/* §11.9 f 线收尾：构式不变量审计（只读，不修）。 */
+static inline void construct_audit(AI *ai) {
+    if (!ai || !ai->pool) return;
+    TokenPool *p = ai->pool;
+    size_t cn = 0, slots = 0, apps = 0;
+    size_t bad_noslot = 0, bad_slot = 0, bad_cycle = 0, bad_depth = 0, bad_app = 0;
+    long dmax = aip_policy_int("construct_max_depth", 2);
+    for (size_t i = 0; i < p->count; ++i) {
+        Token *t = p->tokens[i];
+        if (!t || !t->name || strncmp(t->name, "[构式:", 8) != 0) continue;
+        cn++;
+        const char *nm = t->name + 8;
+        size_t nl = strlen(nm);
+        if (nl && nm[nl - 1] == ']') nl--;
+        char name[96];
+        snprintf(name, sizeof name, "%.*s", (int)nl, nm);
+        size_t ns = 0;
+        for (size_t j = 0; j < t->count; ++j) {
+            const AssocEntry *e = &token_assocs_ro(t)[j];
+            if (!e->main || !e->main->name) { bad_slot++; continue; }
+            if (strncmp(e->main->name, "[槽:", 5) == 0) {
+                ns++; slots++;
+                const char *b = e->main->name + 5;
+                size_t bl = strlen(b);
+                if (bl <= 1 || b[bl - 1] != ']') bad_slot++;
+            } else if (strncmp(e->main->name, "[证据:", 8) == 0) {
+                /* 证据标记本身不校验频次，只要求在图中 */
+            }
+        }
+        if (!ns) bad_noslot++;
+        char seen[32][64]; int nseen = 0;
+        int d = construct_depth_of(p, name, seen, nseen);
+        if (d < 0) bad_cycle++;
+        else if (dmax > 0 && d > dmax) bad_depth++;
+        char pre[128];
+        snprintf(pre, sizeof pre, "[应用:%.80s:", name);
+        int roll = 0;
+        for (size_t k = 0; k < p->count; ++k) {
+            Token *at = p->tokens[k];
+            if (!at || !at->name || strncmp(at->name, pre, strlen(pre)) != 0) continue;
+            const char *b = at->name + strlen(pre);
+            if (*b == '!') { roll++; continue; }
+            apps++;
+            if (at->count == 0) bad_app++;
+        }
+        if (roll > 1) bad_app++;
+    }
+    size_t bad = bad_noslot + bad_slot + bad_cycle + bad_depth + bad_app;
+    printf("[构式审计] 构式=%zu 槽=%zu 应用=%zu ｜ 无槽=%zu 槽非法=%zu 循环=%zu 深度超限=%zu 应用非法=%zu ⇒ **违规=%zu**\n",
+           cn, slots, apps, bad_noslot, bad_slot, bad_cycle, bad_depth, bad_app, bad);
+}
+
 static inline void construct_cmd(AI *ai, const char *arg) {
     TokenPool *p = ai ? ai->pool : NULL;
     if (!p) return;
@@ -496,6 +548,9 @@ static inline void construct_cmd(AI *ai, const char *arg) {
         int want = (arg[6] == ' ') ? atoi(arg + 7) : 0;
         construct_induce(ai, want);
         return;
+    }
+    if (!arg || !arg[0] || strcmp(arg, "audit") == 0) {
+        if (arg && strcmp(arg, "audit") == 0) { construct_audit(ai); return; }
     }
     if (!arg || !arg[0] || strcmp(arg, "stats") == 0) {
         printf("[构式] 已定义 %zu 条（标记随图存盘；首版不自动归纳/不合一）\n", construct_count(p));
