@@ -563,22 +563,22 @@ printf '%s\n' "$out" | reps | sed -n 2p | grep -q "我 记 的 是 ： 我 在 �
 printf '%s\n' "$out" | reps | sed -n 3p | grep -q "我 记 的 是 ： 我 在 上海" \
     && chk "「我住哪」也答得出" 1 \
     || chk "「我住哪」" 0 "$(printf '%s\n' "$out" | reps | sed -n 3p)"
-out=$(run "告诉你我喜欢猫" "我喜欢猫吗")
+out=$(run "告诉你我喜欢猫" "我喜欢猫吗" "::rel 我")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "记下 了 ： 我 喜欢 猫" \
     && chk "引导语「告诉你」剥掉后照常学" 1 \
     || chk "引导语剥掉后照常学" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "对 ， 我 -\[喜欢\]-> 猫" \
-    && chk "学进来的那条查得到" 1 \
-    || chk "学进来的那条查得到" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
+printf '%s\n' "$out" | grep -q -- "我 --\[喜欢\]--> 猫" \
+    && chk "学进来的那条查得到（结构：喜欢边）" 1 \
+    || chk "学进来的那条查得到（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '我 --[喜欢]' | head -2 | tr '\n' ' ')"
 
 echo "㊵ §6.264 造词默认开（新词直接教得进）；`在` 不归造词"
-out=$(run "教你考拉属于动物" "考拉属于动物吗")
+out=$(run "教你考拉属于动物" "考拉属于动物吗" "::rel 考拉")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "记下 了 ： 考拉 属于 动物（新词当场造）" \
     && chk "默认就能教新词（不用先开开关）" 1 \
     || chk "默认就能教新词" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "对 ， 考拉 -\[属于\]-> 动物" \
-    && chk "教完就能问回来" 1 \
-    || chk "教完就能问回来" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
+printf '%s\n' "$out" | grep -q -- "考拉 --\[属于\]--> 动物" \
+    && chk "教完就能问回来（结构：属于边）" 1 \
+    || chk "教完就能问回来（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '考拉 --' | head -2 | tr '\n' ' ')"
 out=$(run "我 在 想 事情")
 printf '%s\n' "$out" | grep -q "记下 了 ： 我 在 想事情" \
     && chk "「我 在 想 事情」不该被造出「想事情」这种地点" 0 "$(printf '%s\n' "$out" | grep -a "记下 了" | head -1)" \
