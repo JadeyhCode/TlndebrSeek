@@ -39965,3 +39965,9 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - `::assertaudit list [dir]` 逐文件列出 shell 套件中的词面候选行数（只列有候选的文件）；
 - 供“272 套词面断言→结构等价”分批迁移；只读、不执行；
 - `AIP_NOASSERTAUDIT=1` 消融；语义答案不变；新盲测 `assertlist` 6/6。
+
+## §14.11 v0.09i 版本号收尾（2026-11-27）
+
+- `AIP_VERSION` 从 `0.09b` 升到 `0.09i`；`MODEL_VERSION 18`、`IR_FRONT 3` 不变；
+- `releasecheck` 三组盲测（releasecheck/releasefinal/releasetags）同步到新版本号；
+- 这是阶段版本号，不等于最终发布；发布标签与说明另起一轮。
