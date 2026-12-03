@@ -39910,3 +39910,9 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - `::releasecheck` 只读报 `AIP_VERSION=0.09b`、`MODEL_VERSION=18`、`IR_FRONT=3`；
 - 明确标注 `status=snapshot`，不等同发布验收；`AIP_NORELEASECHECK=1` 消融；
 - 语义答案不变；新盲测 `releasecheck` 5/5。旧档读分支收尾留到后续轮次。
+
+## §14.2 v0.09i 第二刀：旧模型读分支探针（2026-11-27）
+
+- 新增 `oldmodel.h`：`::oldmodel <path>` 只读 8 字节头（AIMD magic+version）；
+- 报 v1..v18 可读；坏 magic/太短/读不开明确失败；不装载模型、不改图；
+- `AIP_NOOLDMODEL=1` 消融；语义答案不变；新盲测 `oldmodel` 7/7。

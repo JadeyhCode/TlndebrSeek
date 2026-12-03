@@ -601,6 +601,7 @@ typedef enum {
     CMD_SEMAUDIT,
     CMD_EPISODE,
     CMD_RELEASECHECK,
+    CMD_OLDMODEL,
     CMD_EFFECT,
     CMD_ROLECHECK,
     CMD_SISPLIT,
@@ -873,6 +874,8 @@ static const CmdDef CMDS[] = {
       "episode（v0.09h §13.1）：::episode set e1 猫 鱼；[集:..]/[集项:..] 普通标记；show/stats；只读记录、不压缩；AIP_NOEPISODE=1 消融", CMD_EPISODE },
     { "releasecheck", "", 1, "基本",
       "发布自检（v0.09i §14.1）：::releasecheck 报 AIP_VERSION/MODEL_VERSION/IR_FRONT；只读、不等同发布验收；AIP_NORELEASECHECK=1 消融", CMD_RELEASECHECK },
+    { "oldmodel", "<path>", 1, "基本",
+      "旧模型探针（v0.09i §14.2）：::oldmodel foo.bin 只读 magic/version 头，报 v1..v18 可读；不装载；AIP_NOOLDMODEL=1 消融", CMD_OLDMODEL },
     { "plan", "[run] <问句>", 1, "基本",
       "流程策略（§7.048）：按任务类型选步骤顺序（gap/local/paper/ask/sym/refuse…），::plan run 只执行安全的本地一步并记账 _t/plans.tsv", CMD_PLAN },
     { "gap", "<问句>", 1, "基本",
@@ -6865,6 +6868,10 @@ int main(int argc, char **argv) {
                 continue;
             }
             case CMD_RELEASECHECK: { releasecheck_cmd(); continue; }
+            case CMD_OLDMODEL: {
+                const char *arg=strchr(cmd,' '); if(arg)while(*arg==' ')arg++;
+                oldmodel_cmd(arg?arg:""); continue;
+            }
             case CMD_EPISODE: {
                 const char *arg=strchr(cmd,' '); if(arg)while(*arg==' ')arg++;
                 episode_cmd(a->brain->pool,arg?arg:""); continue;
