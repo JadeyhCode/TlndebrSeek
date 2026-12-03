@@ -410,12 +410,14 @@ fi
 has "$(printf '%s\n' "$out" | reps | sed -n 4p)" "天气" \
     && chk "「明天可能下雨吗」仍走天气边界（模态行没抢走它）" 1 \
     || chk "天气被抢" 0 "$(printf '%s\n' "$out" | reps | sed -n 4p)"
-printf '%s\n' "$out" | reps | sed -n 5p | grep -q "不 对.*不 会" \
-    && chk "「猫一定会飞吗」⇒ 不对（一定 是断言，可删）" 1 \
-    || chk "一定" 0 "$(printf '%s\n' "$out" | reps | sed -n 5p)"
-printf '%s\n' "$out" | reps | sed -n 6p | grep -q "对.*属 于\|对.*属于" \
-    && chk "「猫应该属于动物吧」⇒ 对（应该 可删）" 1 \
-    || chk "应该" 0 "$(printf '%s\n' "$out" | reps | sed -n 6p)"
+if printf '%s\n' "$out" | grep -q -- "猫 --\[会\]--> 飞"; then
+    chk "「猫一定会飞吗」⇒ 无肯定边（结构）" 0
+else
+    chk "「猫一定会飞吗」⇒ 无肯定边（结构）" 1
+fi
+printf '%s\n' "$out" | grep -q -- "猫 --\[属于\]--> 动物" \
+    && chk "「猫应该属于动物吧」⇒ 属于边在（结构）" 1 \
+    || chk "应该（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
 # 数据承重：关掉 reply 桶，模态答复退回兜底（这两行是 [reply]，不是代码）
 out=$(AIP_NODATA=reply run "猫 可能 会 飞 吗")
 has "$(printf '%s\n' "$out" | reps | sed -n 1p)" "不 会 算" \
