@@ -95,6 +95,7 @@ releasefinal|python3 tools/releasefinal_blind.py
 releasetags|python3 tools/releasetags_blind.py
 assertaudit|python3 tools/assertaudit_blind.py
 assertlist|python3 tools/assertlist_blind.py
+assertplan|python3 tools/assertplan_blind.py
 sismigrate|python3 tools/sismigrate_blind.py
 numcons|python3 tools/numcons_blind.py
 planfwd|python3 tools/planfwd_blind.py

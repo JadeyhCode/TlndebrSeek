@@ -18,10 +18,25 @@ static inline void assertaudit_list(const char*dir){
         fclose(f);if(w)printf("  %-28s %zu\n",de->d_name,w);}
     closedir(d);
 }
+typedef struct { char name[128]; size_t w; } ASRow;
+static int asrow_cmp(const void*a,const void*b){const ASRow*x=a,*y=b;if(x->w!=y->w)return x->w>y->w?-1:1;return strcmp(x->name,y->name);}
+static inline void assertaudit_plan(const char*dir){
+    if(!assertaudit_enabled()){printf("[断言] 关（AIP_NOASSERTAUDIT=1）\n");return;}
+    DIR*d=opendir(dir);if(!d){printf("[断言] 目录打不开 %s\n",dir);return;}
+    ASRow rows[128];size_t n=0;struct dirent*de;
+    while((de=readdir(d))&&n<128){size_t l=strlen(de->d_name);if(l<=3||strcmp(de->d_name+l-3,".sh"))continue;char path[512];snprintf(path,sizeof path,"%s/%s",dir,de->d_name);FILE*f=fopen(path,"rb");if(!f)continue;char line[1024];size_t w=0;
+        while(fgets(line,sizeof line,f))if(strstr(line,"grep")&&(strstr(line,"对")||strstr(line,"不对")||strstr(line,"是")||strstr(line,"否")))w++;
+        fclose(f);if(w){snprintf(rows[n].name,sizeof rows[n].name,"%s",de->d_name);rows[n].w=w;n++;}}
+    closedir(d);qsort(rows,n,sizeof rows[0],asrow_cmp);
+    printf("[断言] %s 迁移批次（按候选数降序，前 10）：\n",dir);
+    for(size_t i=0;i<n&&i<10;++i)printf("  %2zu. %-28s %zu\n",i+1,rows[i].name,rows[i].w);
+    if(!n)printf("  （没有候选）\n");
+}
 static inline void assertaudit_cmd(const char*dir){
     if(!assertaudit_enabled()){printf("[断言] 关（AIP_NOASSERTAUDIT=1）\n");return;}
     if(!dir||!*dir)dir="tests";
     if(!strncmp(dir,"list",4)){const char*dp=dir+4;while(*dp==' ')dp++;assertaudit_list(*dp?dp:"tests");return;}
+    if(!strncmp(dir,"plan",4)){const char*dp=dir+4;while(*dp==' ')dp++;assertaudit_plan(*dp?dp:"tests");return;}
     DIR*d=opendir(dir);if(!d){printf("[断言] 目录打不开 %s\n",dir);return;}
     size_t shf=0,blind=0,word=0,grep=0;struct dirent*de;
     while((de=readdir(d))){size_t l=strlen(de->d_name);char path[512];snprintf(path,sizeof path,"%s/%s",dir,de->d_name);

@@ -39971,3 +39971,8 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - `AIP_VERSION` 从 `0.09b` 升到 `0.09i`；`MODEL_VERSION 18`、`IR_FRONT 3` 不变；
 - `releasecheck` 三组盲测（releasecheck/releasefinal/releasetags）同步到新版本号；
 - 这是阶段版本号，不等于最终发布；发布标签与说明另起一轮。
+
+## §14.12 v0.09i 第十一刀：迁移批次计划（2026-11-27）
+
+- `::assertaudit plan [dir]` 按词面候选数降序输出前 10 个 shell 套件，作为迁移批次；
+- 只读、不执行；`AIP_NOASSERTAUDIT=1` 消融；语义答案不变；新盲测 `assertplan` 6/6。
