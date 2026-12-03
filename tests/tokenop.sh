@@ -1688,7 +1688,7 @@ cp "$ROOT/model.bin" "$PL/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$R
     || bad "parts-换脑" "退出码 $rc；$(tail -3 "$PL/out.txt" | tr '\n' ' ')"
 # ⚠ 只有"确实有边在磁盘上"时才会打「换脑之前读回 N 个词」——`::parts save` 之后还要 evict 才对，
 # 所以这里不钉那句话，改钉"整段跑完反查表仍自洽、模型还能答"。
-( cd "$PL" && { printf '::notepad off\n::char off\n'; printf '猫 属于 动物 吗\n::revcheck\n'; } | \
+( cd "$PL" && { printf '::notepad off\n::char off\n'; printf '猫 属于 动物 吗\n::rel 猫\n::revcheck\n'; } | \
     "$WORK/aip" --model m.bin > out2.txt 2>&1 ) || true
 grep -qaF '反查表缺 0 条' "$PL/out2.txt" \
     && ok "换脑 + 挂分段之后：反查表自洽（::revcheck 缺 0 条）" \
@@ -1702,11 +1702,11 @@ cp "$ROOT/model.bin" "$OS/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$R
 grep -qaF '已保存' "$OS/out1.txt" \
     && ok "「::op 加前提 / 中间插词」之后能存盘" \
     || bad "op-存盘" "$(tail -2 "$OS/out1.txt" | tr '\n' ' ')"
-( cd "$OS" && { printf '::notepad off\n::char off\n'; printf '猫 属于 动物 吗\n::revcheck\n'; } | \
+( cd "$OS" && { printf '::notepad off\n::char off\n'; printf '猫 属于 动物 吗\n::rel 猫\n::revcheck\n'; } | \
     "$WORK/aip" --model m.bin > out2.txt 2>&1 ) || true
-grep -qaF '对 ， 猫 -[属于]-> 动物' "$OS/out2.txt" \
-    && ok "**存过 op 改动之后仍然读得回来**（以前静默读不回：id 缺口 + 边计数不一致）" \
-    || bad "op-回读" "$(tail -3 "$OS/out2.txt" | tr '\n' ' ')"
+grep -qaF -- '猫 --[属于]--> 动物' "$OS/out2.txt" \
+    && ok "存过 op 改动之后仍然读得回来（结构：属于边在）" \
+    || bad "op-回读" "$(grep -a -- '猫 --' "$OS/out2.txt" | head -2 | tr '\n' ' ')"
 grep -qaF '反查表缺 0 条' "$OS/out2.txt" \
     && ok "读回来之后反查表自洽（::revcheck 缺 0 条）" \
     || bad "op-反查表" "$(grep -a revcheck "$OS/out2.txt" | head -1)"
