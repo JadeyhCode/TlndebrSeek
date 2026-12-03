@@ -30,7 +30,15 @@ static inline void episode_find(TokenPool *p,const char *item){
 static inline void episode_cmd(TokenPool *p,const char *arg){
     if(!p) return;
     if(!episode_enabled()){printf("[集] 关（AIP_NOEPISODE=1）\n");return;}
-    if(!arg||!arg[0]||!strcmp(arg,"stats")){size_t n=0;for(size_t i=0;i<p->count;++i){Token*t=p->tokens[i];if(t&&t->name&&!strncmp(t->name,"[集:",5))n++;}printf("[集] episode=%zu（只读记录）\n",n);return;}
+    if(!arg||!arg[0]||!strcmp(arg,"stats")||!strcmp(arg,"yield")){
+        size_t ne=0,items=0,uniq=0;char seen[256][64];
+        for(size_t i=0;i<p->count;++i){Token*e=p->tokens[i];if(!e||!e->name||strncmp(e->name,"[集:",5))continue;ne++;
+            for(size_t j=0;j<e->count;++j){const AssocEntry*x=&token_assocs_ro(e)[j];if(!x->main||!x->main->name||strncmp(x->main->name,"[集项:",8))continue;items++;
+                const char*b=x->main->name+8;size_t bl=strlen(b);if(bl&&b[bl-1]==']')bl--;char tmp[64];snprintf(tmp,sizeof tmp,"%.*s",(int)bl,b);
+                int f=0;for(size_t k=0;k<uniq;++k)if(!strcmp(seen[k],tmp))f=1;if(!f&&uniq<256)snprintf(seen[uniq++],sizeof seen[uniq],"%s",tmp);}}
+        printf("[集] episode=%zu 项=%zu 唯一=%zu 可压缩=%zu（只读记录，不压缩）\n",ne,items,uniq,items-uniq);
+        return;
+    }
     if(strncmp(arg,"set ",4)==0){char buf[512];snprintf(buf,sizeof buf,"%s",arg+4);char *sv=NULL;char *id=strtok_r(buf," ",&sv);if(!id){printf("[集] 用法：::episode set <id> <项...>\n");return;}char it[32][64];int n=0;char *w;while((w=strtok_r(NULL," ",&sv))&&n<32)snprintf(it[n++],sizeof it[n],"%s",w);episode_set(p,id,it,n);return;}
     if(strncmp(arg,"find ",5)==0){episode_find(p,arg+5);return;}
     if(strncmp(arg,"show ",5)==0){char nm[96];snprintf(nm,sizeof nm,"[集:%.60s]",arg+5);Token*e=pool_find(p,nm);if(!e){printf("[集] 没有 %s\n",arg+5);return;}printf("[集] %s：",arg+5);int any=0;for(size_t i=0;i<e->count;++i){const AssocEntry*x=&token_assocs_ro(e)[i];if(!x->main||!x->main->name||strncmp(x->main->name,"[集项:",8))continue;const char*b=x->main->name+8;size_t bl=strlen(b);if(bl&&b[bl-1]==']')bl--;printf("%s%.*s",any?" ":"",(int)bl,b);any=1;}if(!any)printf("-");printf("\n");return;}
