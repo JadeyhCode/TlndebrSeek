@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""releasecheck.py — §7.108 v0.09b 收尾清单审计（结构 + 证据 + 缺口诚实度）。
+"""releasecheck.py — v0.09i 收尾清单审计（结构 + 证据 + 缺口诚实度）。
 
 用法：
   python3 tools/releasecheck.py            # 结构合法即 0；有 gap 会打印“未达发布”
@@ -10,7 +10,7 @@
 import argparse, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DOC = os.path.join(ROOT, "docs", "v0.09b-收尾清单.md")
+DOC = os.path.join(ROOT, "docs", "v0.09i-收尾清单.md")
 SUITES = os.path.join(ROOT, "tests", "suites.txt")
 
 
@@ -90,7 +90,7 @@ def check(verbose=True):
     for e in errs:
         print("  FAIL %s" % e)
     if gaps:
-        print("[收尾清单] 未达 v0.09b 发布（仍有 %d 个 gap）" % len(gaps))
+        print("[收尾清单] 未达 v0.09i 发布（仍有 %d 个 gap）" % len(gaps))
     else:
         print("[收尾清单] 全部 done，可进入发布评审")
     return 0 if not errs else 1
