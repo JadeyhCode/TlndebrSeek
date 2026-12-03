@@ -1770,9 +1770,9 @@ if grep -a '^AI >' "$AC/out.txt" | grep -qaF '说「对」就改'; then
 else
     ok "关掉追问之后：**不再**问「要对才改」（帮助里没这半句 ⇒ 不会假绿）"
 fi
-grep -qaF '对 ， 狗 -[属于]-> 动物' "$AC/out.txt" \
-    && ok "关掉追问、回「对」不会撤旧值（没挂待确认）—— 旧值还在" \
-    || bad "askconflict-未撤" "$(grep -a '动物' "$AC/out.txt" | tail -1)"
+grep -qaF -- '狗 --[属于]--> 动物' "$AC/out.txt" \
+    && ok "关掉追问、回「对」不会撤旧值（结构：属于边还在）" \
+    || bad "askconflict-未撤" "$(grep -a -- '狗 --' "$AC/out.txt" | head -2 | tr '\n' ' ')"
 
 # §6.593 教学意图前缀（`我教你`/`记一下`/`请记住`）+ 「我刚才教了你什么」
 TL="$WORK/tl"; rm -rf "$TL"; mkdir -p "$TL"; cp "$WORK/policy.txt" "$TL/" 2>/dev/null || true

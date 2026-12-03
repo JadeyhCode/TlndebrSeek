@@ -40677,3 +40677,9 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - `tests/tokenop.sh` 词表“整词切之后问得出来”改为：
   `::rel 猫` 含 `猫 --[属于]--> 泡茶`；
 - `tokenop.sh` 通过；`assertaudit` 词面候选 23 → **22**。
+
+## §14.126 v0.09i 第一百二十刀：askconflict 结构迁移（2026-11-27）
+
+- `tests/tokenop.sh` askconflict“回『对』不会撤旧值”改为：
+  `::rel 狗` 含 `狗 --[属于]--> 动物`；
+- `tokenop.sh` 通过；`assertaudit` 词面候选 22 → **21**。
