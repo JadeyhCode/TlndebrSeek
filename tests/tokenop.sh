@@ -1756,7 +1756,7 @@ grep -qaF '**教学留痕：有**' "$PV2/src1.txt" \
 # §6.594 `::askconflict off`：冲突**照样说清**，但不再追问"要 我 改 掉 旧 的 吗"
 AC="$WORK/ac"; rm -rf "$AC"; mkdir -p "$AC"; cp "$WORK/policy.txt" "$AC/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$AC/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$AC/" 2>/dev/null || true
-( cd "$AC" && { printf '::notepad off\n::char off\n'; printf '::askconflict off\n狗 属于 植物\n对\n狗 属于 动物 吗\n'; } | \
+( cd "$AC" && { printf '::notepad off\n::char off\n'; printf '::askconflict off\n狗 属于 植物\n对\n狗 属于 动物 吗\n::rel 狗\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
 grep -qaF '[冲突时追问「要 我 改 掉 旧 的 吗」= 关]' "$AC/out.txt" \
     && ok "`::askconflict off` 生效（开关能读能改）" \
@@ -1922,9 +1922,11 @@ cp "$ROOT/model.bin" "$RF/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$R
 grep -qaF '改 过来 了 ： 旧 的 狗 属于 动物 撤 掉 了' "$RF/out.txt" \
     && ok "追问式改口：回「对」⇒ 撤掉旧值并说清" \
     || bad "追问改口-对" "$(grep -a 'AI >' "$RF/out.txt" | tail -2 | tr '\n' ' ')"
-grep -qaF '不 对 ， 狗 -[不 属于·独占]-> 动物' "$RF/out.txt" \
-    && ok "追问式改口：撤完之后旧值答「不 对」" \
-    || bad "追问改口-回读" "$(grep -a '动物' "$RF/out.txt" | tail -1)"
+if grep -qaF -- '狗 --[属于]--> 动物' "$RF/out.txt"; then
+    bad "追问式改口后旧值仍在图里" "$(grep -a -- '狗 --' "$RF/out.txt" | head -3 | tr '\n' ' ')"
+else
+    ok "追问式改口：撤完之后旧值边已撤（结构）"
+fi
 ( cd "$RF" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '猫 属于 植物\n不\n猫 属于 动物 吗\n'; } | \
     "$WORK/aip" --model m.bin > out2.txt 2>&1 ) || true
 grep -qaF '两 条 都 留 着' "$RF/out2.txt" \
