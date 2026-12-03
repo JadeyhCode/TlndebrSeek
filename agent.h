@@ -21,6 +21,7 @@
 #include "discourse.h"  /* §12.6 v0.09g 话语关系只读表示 */
 #include "score.h"      /* §12.7 v0.09g 评分只读表示 */
 #include "semantic_audit.h" /* §12.8 v0.09g 语义/生成表示审计 */
+#include "episode.h"    /* §13.1 v0.09h episode 记录 */
 static inline size_t aip_u8len(const char *s) { return adapter_u8len(s); }
 #include "lang_core.h"   /* §6.639 语言包：翻译要在分词之前发生（只依赖标准库，避免循环 include） */
 #include "drive.h"
