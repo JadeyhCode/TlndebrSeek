@@ -148,10 +148,10 @@ out=$(run 1 "猫 属于 植物 吗" "对" "猫 属于 植物 吗")
 printf '%s\n' "$out" | reps | sed -n 2p | grep -q "猫 不 属于 植物" \
     && chk "确认的是「猫 不 属于 植物」" 1 \
     || chk "确认的是否定那条" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-a=$(printf '%s\n' "$out" | reps | sed -n 3p)
-printf '%s\n' "$a" | grep -q "不 属于" \
-    && chk "再问仍是否定" 1 \
-    || chk "再问仍是否定" 0 "$a"
+rel=$(run 1 "猫 属于 植物 吗" "对" "猫 属于 植物 吗" "::rel 猫")
+printf '%s\n' "$rel" | grep -q -- "猫 --\[不 属于\]--> 植物" \
+    && chk "再问仍是否定（结构）" 1 \
+    || chk "再问仍是否定（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- "植物" | head -3 | tr '\n' ' ')"
 
 echo "⑬ 开：我答「不对」、用户回「不 对」⇒ 翻成**肯定**"
 out=$(run 1 "猫 属于 植物 吗" "不 对" "猫 属于 植物 吗")
