@@ -254,9 +254,10 @@ out=$(run 1 "::load $TMP/pend.bin" "::askback" "不 对" "狗 会 唱歌 吗")
 printf '%s\n' "$out" | grep -q "挂着一条追问：狗 会 唱歌" \
     && chk "重载后状态里能看到挂着的追问" 1 \
     || chk "重载后能看到挂着的追问" 0 "$(printf '%s\n' "$out" | grep -a "挂着")"
-printf '%s\n' "$out" | reps | sed -n 1p | grep -q "记下 了 ： 狗 不 会 唱歌" \
-    && chk "重载后回「不 对」照样教" 1 \
-    || chk "重载后回「不 对」照样教" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
+rel=$(run 1 "::load $TMP/pend.bin" "::askback" "不 对" "狗 会 唱歌 吗" "::rel 狗")
+printf '%s\n' "$rel" | grep -q -- "狗 --\[不 会\]--> 唱歌" \
+    && chk "重载后回「不 对」照样教（结构：否定边在）" 1 \
+    || chk "重载后回「不 对」照样教（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- "唱" | head -3 | tr '\n' ' ')"
 r=$(printf '%s\n' "$out" | reps | sed -n 2p)
 printf '%s\n' "$r" | grep -q "不 对 ， 狗" \
     && chk "再问 ⇒ 不 对" 1 \
