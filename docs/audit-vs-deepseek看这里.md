@@ -39934,3 +39934,9 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - 新增 `suiteaudit.h`：`::suiteaudit [path]` 统计套件总数与 Python/Shell 分布、注释/空行；
 - 只读清单、不执行套件；缺文件明确失败；`AIP_NOSUITEAUDIT=1` 消融；语义答案不变；
 - 新盲测 `suiteaudit` 7/7。i 的“词面断言→结构等价”迁移盘点有了入口。
+
+## §14.6 v0.09i 第六刀：盲测校准入口（2026-11-27）
+
+- 新增 `blindcalib.h`：`::blindcalib [dir]` 统计目录内 `*_blind.py` 数量与名字；
+- 只读清单、不执行盲测；缺目录明确失败；`AIP_NOBLINDCALIB=1` 消融；语义答案不变；
+- 新盲测 `blindcalib` 7/7。

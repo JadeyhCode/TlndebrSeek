@@ -25,6 +25,7 @@
 #include "release.h"    /* §14.1 v0.09i 发布自检 */
 #include "oldmodel.h"   /* §14.2 v0.09i 旧模型探针 */
 #include "suiteaudit.h" /* §14.5 v0.09i 套件清单审计 */
+#include "blindcalib.h" /* §14.6 v0.09i 盲测校准 */
 static inline size_t aip_u8len(const char *s) { return adapter_u8len(s); }
 #include "lang_core.h"   /* §6.639 语言包：翻译要在分词之前发生（只依赖标准库，避免循环 include） */
 #include "drive.h"

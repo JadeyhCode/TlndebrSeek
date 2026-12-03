@@ -90,6 +90,7 @@ oldmodel|python3 tools/oldmodel_blind.py
 oldmodelscan|python3 tools/oldmodelscan_blind.py
 charp95|python3 tools/charp95_blind.py
 suiteaudit|python3 tools/suiteaudit_blind.py
+blindcalib|python3 tools/blindcalib_blind.py
 sismigrate|python3 tools/sismigrate_blind.py
 numcons|python3 tools/numcons_blind.py
 planfwd|python3 tools/planfwd_blind.py
