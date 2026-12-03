@@ -53,13 +53,13 @@ else
 fi
 
 echo "== ② 反虚构：不知道就带保留地说，不硬凑断言 =="
-run '猫 会 跳舞 吗\n::delib\n' o4
-r=$(sed -n 's/.*AI > //p' o4 | tail -1)
-if printf '%s\n' "$r" | grep -qE '对 *(，|,) *猫 *-\['; then
-    bad "把没有依据的事说成了断言" "$r"
+run '猫 会 跳舞 吗\n::delib\n::rel 猫\n' o4
+if grep -q -- "猫 --\[会\]--> 跳舞" o4; then
+    bad "图里出现了无依据的断言边" "$(grep -a -- '猫 --' o4 | head -3)"
 else
-    ok "没有把「没有依据」说成断言（实得「$r」）"
+    ok "图里没有无依据的断言边（结构）"
 fi
+r=$(sed -n 's/.*AI > //p' o4 | head -1)
 if printf '%s\n' "$r" | grep -qE '应该|大概|可能|不 太 懂|不 知道'; then
     ok "答复带着保留/降级（不像知道那样说）"
 else
