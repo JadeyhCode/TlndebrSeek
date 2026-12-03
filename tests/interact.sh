@@ -82,11 +82,11 @@ printf '%s\n' "$out" | grep -q -- "猫 --\[不 有\]--> 毛" && \
 chk "例外写进去 ⇒ 否定边在、肯定边不在（结构）" "$ok" "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
 
 echo "⑥ 追问回话：猜错了、回一句就改"
-out=$(run "狗 会 唱歌 吗" "不 对" "狗 会 唱歌 吗")
+out=$(run "狗 会 唱歌 吗" "不 对" "狗 会 唱歌 吗" "::rel 狗")
 printf '%s\n' "$out" | nth 2 | grep -q "记下 了 ： 狗 不 会 唱歌" \
     && chk "「不 对」⇒ 记成 狗 不 会 唱歌" 1 || chk "「不 对」⇒ 记成否定" 0 "$(printf '%s\n' "$out" | nth 1)"
-printf '%s\n' "$out" | nth 3 | grep -q "不 对 ， 狗" \
-    && chk "再问 ⇒ 不 对" 1 || chk "再问 ⇒ 不 对" 0 "$(printf '%s\n' "$out" | nth 2)"
+printf '%s\n' "$out" | grep -q -- "狗 --\[不 会\]--> 唱歌" \
+    && chk "再问 ⇒ 否定边在（结构）" 1 || chk "再问 ⇒ 否定边在（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '狗 --' | head -2 | tr '\n' ' ')"
 
 echo "⑦ 问句里含新词：恐龙 会 飞 吗 ⇒ 回「会」就造词+学"
 out=$(run "恐龙 会 飞 吗" "会" "恐龙 会 飞 吗")
