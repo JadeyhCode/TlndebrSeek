@@ -72,9 +72,10 @@ printf '%s\n' "$a" | grep -q "不 对" \
 
 echo "④ 开：问句本身否定（桌子 不 会 飞 吗）回「对」⇒ 记成否定"
 out=$(run 1 "桌子 不 会 飞 吗" "对" "桌子 不 会 飞 吗")
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "记下 了 ： 桌子 不 会 飞" \
-    && chk "否定问句 + 对 ⇒ 否定事实" 1 \
-    || chk "否定问句 + 对 ⇒ 否定事实" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
+rel=$(run 1 "桌子 不 会 飞 吗" "对" "桌子 不 会 飞 吗" "::rel 桌子")
+printf '%s\n' "$rel" | grep -q -- "桌子 --\[不 会\]--> 飞" \
+    && chk "否定问句 + 对 ⇒ 否定事实（结构）" 1 \
+    || chk "否定问句 + 对 ⇒ 否定事实（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- "桌子 --" | head -3 | tr '\n' ' ')"
 a=$(printf '%s\n' "$out" | reps | sed -n 3p)
 printf '%s\n' "$a" | grep -q "对 ，" \
     && chk "再问否定问句 ⇒ 对" 1 \
