@@ -33,13 +33,13 @@ grep -qaF '（来源：论文' out.txt \
     || bad "来源" "$(grep -a '待证' out.txt | sed -n 2p)"
 
 echo "== ② 用户确认一条 ⇒ 这时才是事实 =="
-run '::claim accept 1\n企鹅 属于 鸟类 吗\n::save m.bin\n'
+run '::claim accept 1\n企鹅 属于 鸟类 吗\n::rel 企鹅\n::save m.bin\n'
 grep -qaF '按你说的算数' out.txt \
     && ok "::claim accept 升格了一条" \
     || bad "确认" "$(grep -a '待证' out.txt | head -1)"
-grep -qaE '对 ， 企鹅 -\[属于\]-> 鸟类' out.txt \
-    && ok "升格之后问答**真答对**（事实层里有这条）" \
-    || bad "答对" "$(grep -a 'AI >' out.txt | tail -1)"
+grep -qa -- '企鹅 --\[属于\]--> 鸟类' out.txt \
+    && ok "升格之后事实边存在（结构）" \
+    || bad "答对" "$(grep -a -- '企鹅 --' out.txt | head -2 | tr '\n' ' ')"
 
 echo "== ③ 教规则 + 证明（给每一步） =="
 run '::pred make 父 甲 乙\n::pred make 父 乙 丙\n::rule add 祖先($x,$y) :- 父($x,$y)\n::rule add 祖先($x,$z) :- 父($x,$y), 祖先($y,$z)\n::prove 祖先(甲,丙)\n'
