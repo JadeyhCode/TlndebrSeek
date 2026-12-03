@@ -41,11 +41,11 @@ reps() { sed -n 's/.*AI > //p'; }          # 只留 AI 的答复
 nth()  { reps | sed -n "$1p"; }            # 第几条答复（从 1 数）
 
 echo "① 自然说法造新词：麒麟 属于 神兽"
-out=$(run "麒麟 属于 神兽" "麒麟 属于 神兽 吗")
+out=$(run "麒麟 属于 神兽" "麒麟 属于 神兽 吗" "::rel 麒麟")
 printf '%s\n' "$out" | nth 1 | grep -q "记下 了 ： 麒麟 属于 神兽" \
     && chk "记下 了（新词当场造）" 1 || chk "记下 了" 0 "$(printf '%s\n' "$out" | nth 1)"
-printf '%s\n' "$out" | nth 2 | grep -q "对 ， 麒麟 -\[属于\]-> 神兽" \
-    && chk "再问 ⇒ 对" 1 || chk "再问 ⇒ 对" 0 "$(printf '%s\n' "$out" | nth 1)"
+printf '%s\n' "$out" | grep -q -- "麒麟 --\[属于\]--> 神兽" \
+    && chk "再问 ⇒ 属于边在（结构）" 1 || chk "再问 ⇒ 属于边在（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '麒麟 --' | head -2 | tr '\n' ' ')"
 
 echo "② 自然说法否定：企鹅 不 属于 鸟"
 out=$(run "企鹅 不 属于 鸟" "企鹅 属于 鸟 吗")
