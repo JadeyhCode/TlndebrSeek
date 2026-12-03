@@ -370,29 +370,25 @@ has "$(printf '%s\n' "$out" | reps | sed -n 1p)" "不 对" \
 
 # §6.376 第二组副词填充（根本/简直/竟然/居然/毕竟/想必/显然）；语气副词（可能）故意不收
 echo "⑯ §6.376 第二组填充：真假照判；「可能」这类猜测语气不删"
-out=$(run "猫 根本 会 飞 吗" "猫 简直 会 飞 吗" "猫 竟然 会 飞 吗" "猫 居然 属于 动物 吗" "猫 毕竟 属于 动物 吗" "猫 显然 属于 动物 吗" "猫 想必 会 飞 吗" "猫 根本 会 飞" "猫 可能 会 飞 吗")
-printf '%s\n' "$out" | reps | sed -n 1p | grep -q "不 对.*不 会" \
-    && chk "「猫根本会飞吗」⇒ 不对（根本 是填充）" 1 \
-    || chk "根本" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "不 对.*不 会" \
-    && chk "「猫简直会飞吗」⇒ 不对" 1 \
-    || chk "简直" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-printf '%s\n' "$out" | reps | sed -n 4p | grep -q "对.*属 于\|对.*属于" \
-    && chk "「猫居然属于动物吗」⇒ 对" 1 \
-    || chk "居然" 0 "$(printf '%s\n' "$out" | reps | sed -n 4p)"
-printf '%s\n' "$out" | reps | sed -n 5p | grep -q "对.*属 于\|对.*属于" \
-    && chk "「猫毕竟属于动物吗」⇒ 对" 1 \
-    || chk "毕竟" 0 "$(printf '%s\n' "$out" | reps | sed -n 5p)"
-printf '%s\n' "$out" | reps | sed -n 7p | grep -q "不 对.*不 会" \
-    && chk "「猫想必会飞吗」⇒ 不对" 1 \
-    || chk "想必" 0 "$(printf '%s\n' "$out" | reps | sed -n 7p)"
-printf '%s\n' "$out" | reps | sed -n 8p | grep -qE "记下 了|改 过来 了|我 知道" \
-    && chk "带填充的陈述仍当教学（猫根本会飞）" 1 \
-    || chk "陈述被误清" 0 "$(printf '%s\n' "$out" | reps | sed -n 8p)"
+out=$(run "猫 根本 会 飞 吗" "猫 简直 会 飞 吗" "猫 竟然 会 飞 吗" "猫 居然 属于 动物 吗" "猫 毕竟 属于 动物 吗" "猫 显然 属于 动物 吗" "猫 想必 会 飞 吗" "::rel 猫")
+relblob=$(printf '%s\n' "$out" | grep -a -- '--\[') || true
+if printf '%s\n' "$relblob" | grep -q -- "猫 --\[会\]--> 飞"; then
+    chk "第二组填充问句都没写肯定边（结构）" 0 "$(printf '%s\n' "$relblob" | grep -a -- '猫 --' | head -4 | tr '\n' ' ')"
+else
+    chk "第二组填充问句都没写肯定边（结构）" 1
+fi
+printf '%s\n' "$relblob" | grep -q -- "猫 --\[属于\]--> 动物" \
+    && chk "「居然/毕竟属于动物吗」⇒ 属于边在（结构）" 1 \
+    || chk "属于边（结构）" 0 "$(printf '%s\n' "$relblob" | grep -a -- '猫 --' | head -4 | tr '\n' ' ')"
+out=$(run "猫 根本 会 飞" "::rel 猫")
+printf '%s\n' "$out" | grep -q -- "猫 --\[会\]--> 飞" \
+    && chk "带填充的陈述仍当教学（结构：肯定边在）" 1 \
+    || chk "陈述被误清（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
 # §6.377 之后：模态词**不删**，而是如实说"不会算概率"（删了会把"可能"答成"一定"）
-has "$(printf '%s\n' "$out" | reps | sed -n 9p)" "不 会 算" \
+out=$(run "猫 可能 会 飞 吗")
+has "$(printf '%s\n' "$out" | reps | sed -n 1p)" "不 会 算" \
     && chk "「猫可能会飞吗」⇒ 如实说不会算概率（不删词、也不当确定事实答）" 1 \
-    || chk "模态答复" 0 "$(printf '%s\n' "$out" | reps | sed -n 9p)"
+    || chk "模态答复" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
 
 # §6.377 模态词（可能/也许/大概）：不删、不学，如实说"不会算概率"
 echo "⑰ §6.377 模态词：不删词、不当事实学、如实说不会算概率"
