@@ -15,6 +15,7 @@
 #include "construction.h"/* §11.1 v0.09f 构式表示（首版只读定义/查看） */
 #include "quant.h"      /* §12.1 v0.09g 量词辖域只读表示 */
 #include "neg.h"        /* §12.2 v0.09g 分层否定只读表示 */
+#include "dim.h"        /* §12.3 v0.09g 时间/比较维度只读表示 */
 static inline size_t aip_u8len(const char *s) { return adapter_u8len(s); }
 #include "lang_core.h"   /* §6.639 语言包：翻译要在分词之前发生（只依赖标准库，避免循环 include） */
 #include "drive.h"

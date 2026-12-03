@@ -593,6 +593,7 @@ typedef enum {
     CMD_CONSTRUCT,
     CMD_QUANT,
     CMD_NEG,
+    CMD_DIM,
     CMD_EFFECT,
     CMD_ROLECHECK,
     CMD_SISPLIT,
@@ -849,6 +850,8 @@ static const CmdDef CMDS[] = {
       "量词辖域（v0.09g §12.1）：::quant set 每 猫 登记 [量:..]/[域:..] 普通边；stats/<量词> 查看；只读表示、不推理；AIP_NOQUANT=1 消融", CMD_QUANT },
     { "neg", "set <不|没|未> <命题>|stats|<词>", 1, "基本",
       "分层否定（v0.09g §12.2）：::neg set 不 猫会飞 登记 [否:..]/[否域:..] 普通边；stats/<词> 查看；只读表示、不推理；AIP_NONEG=1 消融", CMD_NEG },
+    { "dim", "time <点|段> <值>|cmp <大于|小于|等于> <左> <右>|stats", 1, "基本",
+      "时间/比较维度（v0.09g §12.3）：::dim time 点 2026 / ::dim cmp 大于 5 3；[时:]/[时值:]/[比:]/[比左:]/[比右:] 普通标记；只读、不推理；AIP_NODIM=1 消融", CMD_DIM },
     { "plan", "[run] <问句>", 1, "基本",
       "流程策略（§7.048）：按任务类型选步骤顺序（gap/local/paper/ask/sym/refuse…），::plan run 只执行安全的本地一步并记账 _t/plans.tsv", CMD_PLAN },
     { "gap", "<问句>", 1, "基本",
@@ -6838,6 +6841,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 relbeh_show(a->brain, arg ? arg : "");
+                continue;
+            }
+            case CMD_DIM: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                dim_cmd(a->brain->pool, arg ? arg : "");
                 continue;
             }
             case CMD_NEG: {
