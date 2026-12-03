@@ -40722,3 +40722,10 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - 迁移行如实写：106 条迁移、231→19 候选、19 条逐类保留（§14.130）；
 - `tools/releasecheck.py` 默认文档改为 v0.09i；
 - `python3 tools/releasecheck.py`：**36 done / 0 gap**；`--strict` 0；`--selftest` 3/3。
+
+## §14.132 v0.09i 发布说明与发布清单同步（2026-11-27）
+
+- `CHANGELOG.md` 增加 **v0.09i** 节：106 条迁移、19 条保留、340 套门禁、旧档/p95/盲测校准；
+- 修正 CHANGELOG 头部 `MODEL_VERSION` 说明（v13 → v18）；
+- `docs/发布清单.md` 套件数 122 → 340，并加入 `releasecheck --strict` 步骤；
+- `releasecheck --strict` 仍 0，selfcheck PASS。
