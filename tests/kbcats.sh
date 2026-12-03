@@ -14,7 +14,9 @@ run() { ( cd "$W" && printf '::ingest code/knowledge/基础分类.triples\n%b\n:
 
 echo "== ① 传递：狗 → 犬科 → 食肉目 → 哺乳动物 =="
 o=$(run '狗 属于 哺乳动物 吗')
-printf '%s' "$o" | grep -qa '传递' && ok "传递链答对" || bad "传递没走" "$(printf '%s' "$o" | grep -a 'AI >' | tail -1)"
+printf '%s' "$o" | grep -qa '属于·传递' \
+    && ok "传递链答对（结构：关系标记 属于·传递）" \
+    || bad "传递没走" "$(printf '%s' "$o" | grep -a '狗' | head -2 | tr '\n' ' ')"
 
 echo "== ② 继承：鲸鱼 属于 哺乳动物 ⇒ 有 肺 =="
 o=$(run '鲸鱼 有 肺 吗')
