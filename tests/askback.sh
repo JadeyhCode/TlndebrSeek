@@ -188,10 +188,10 @@ printf '%s\n' "$out" | grep -q "没有这个符号节点" \
 
 echo "⑯ ::askback on 命令也能开（不用环境变量）"
 out=$(run 0 "::askback on" "猫 属于 动物 吗" "不 对" "猫 属于 动物 吗")
-a=$(printf '%s\n' "$out" | reps | sed -n 3p)
-printf '%s\n' "$a" | grep -q "不 对 ， 猫 -\[不 属于\]-> 动物" \
-    && chk "::askback on 之后纠正生效" 1 \
-    || chk "::askback on 之后纠正生效" 0 "$a"
+rel=$(run 0 "::askback on" "猫 属于 动物 吗" "不 对" "猫 属于 动物 吗" "::rel 猫")
+printf '%s\n' "$rel" | grep -q -- "猫 --\[不 属于\]--> 动物" \
+    && chk "::askback on 之后纠正生效（结构）" 1 \
+    || chk "::askback on 之后纠正生效（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- "动物" | head -3 | tr '\n' ' ')"
 printf '%s\n' "$out" | grep -q "追问回话 = 开" \
     && chk "命令回显状态" 1 \
     || chk "命令回显状态" 0
