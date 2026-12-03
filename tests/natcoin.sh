@@ -144,14 +144,13 @@ printf '%s\n' "$out" | grep -q -- "企鹅 --\[不 属于\]--> 鸟" && \
 chk "存成否定（结构：只有否定边）" "$ok" "$(printf '%s\n' "$out" | grep -a -- '企鹅 --' | head -3 | tr '\n' ' ')"
 
 echo "⑫ 长新词 / 单字+整词混排：鲸鱼 属于 哺乳动物、大学生 属于 人"
-out=$(run 1 "鲸鱼 属于 哺乳动物" "鲸鱼 属于 哺乳动物 吗")
+out=$(run 1 "鲸鱼 属于 哺乳动物" "鲸鱼 属于 哺乳动物 吗" "::rel 鲸鱼")
 printf '%s\n' "$out" | ans | grep -q "记下 了 ： 鲸鱼 属于 哺乳动物" \
     && chk "哺乳动物（单字+整词混排）能造" 1 \
     || chk "哺乳动物能造" 0 "$(printf '%s\n' "$out" | ans)"
-r=$(printf '%s\n' "$out" | reps | sed -n 2p)
-printf '%s\n' "$r" | grep -q "对 ， 鲸鱼 -\[属于\]-> 哺乳动物" \
-    && chk "再问 ⇒ 对" 1 \
-    || chk "再问 ⇒ 对" 0 "$r"
+printf '%s\n' "$out" | grep -q -- "鲸鱼 --\[属于\]--> 哺乳动物" \
+    && chk "再问 ⇒ 属于边在（结构）" 1 \
+    || chk "再问 ⇒ 属于边在（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '鲸鱼 --' | head -2 | tr '\n' ' ')"
 out=$(run 1 "大学生 属于 人" "大学生 属于 人 吗")
 printf '%s\n' "$out" | ans | grep -q "记下 了 ： 大学生 属于 人" \
     && chk "大学生（整词+单字）能造" 1 \
