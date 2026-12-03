@@ -294,10 +294,11 @@ out=$(run "考拉 和 熊猫 都 是 动物 吗")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "我 不 确定" \
     && chk "两边都不知道 ⇒ 明说「只知一边」" 1 \
     || chk "两边都不知道" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-out=$(run "猫 和 狗 都 是 动物")
-printf '%s\n' "$out" | reps | sed -n 1p | grep -q "记下 了 ： 猫 和 狗 都 是 动物" \
-    && chk "陈述 ⇒ 拆成两条学" 1 \
-    || chk "陈述 ⇒ 拆成两条学" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
+out=$(run "猫 和 狗 都 是 动物" "::rel 猫" "::rel 狗")
+printf '%s\n' "$out" | grep -q -- "猫 --\[属于\]--> 动物" && \
+    printf '%s\n' "$out" | grep -q -- "狗 --\[属于\]--> 动物" \
+    && chk "陈述 ⇒ 拆成两条学（结构：两条属于边）" 1 \
+    || chk "陈述 ⇒ 拆成两条学（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '--[属于]' | head -3 | tr '\n' ' ')"
 
 echo "㉓ §6.240 并列宾语「A R B1 和 B2」（含顿号）"
 out=$(run "我 喜欢 猫 和 狗")
