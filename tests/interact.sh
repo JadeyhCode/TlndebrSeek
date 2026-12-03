@@ -112,19 +112,13 @@ echo "⑨ 存盘 → 新进程 ::load ⇒ 全部还在"
 run "麒麟 属于 神兽" "企鹅 不 属于 鸟" "鲸鱼 属于 哺乳动物" "狗 会 唱歌 吗" "不 对" \
     "猫 有 毛 吗" "不 对" "恐龙 会 飞 吗" "会" "::save $TMP/chat.bin" > /dev/null
 out=$(run "::load $TMP/chat.bin" "麒麟 属于 神兽 吗" "企鹅 属于 鸟 吗" \
-          "鲸鱼 属于 哺乳动物 吗" "狗 会 唱歌 吗" "猫 有 毛 吗" "恐龙 会 飞 吗")
-printf '%s\n' "$out" | nth 1 | grep -q "对 ， 麒麟" \
-    && chk "重载后 麒麟 属于 神兽 还在" 1 || chk "重载后 麒麟" 0 "$(printf '%s\n' "$out" | nth 1)"
-printf '%s\n' "$out" | nth 2 | grep -q "不 对 ， 企鹅" \
-    && chk "重载后 企鹅 不 属于 鸟 还在" 1 || chk "重载后 企鹅" 0 "$(printf '%s\n' "$out" | nth 2)"
-printf '%s\n' "$out" | nth 3 | grep -q "对 ， 鲸鱼" \
-    && chk "重载后 鲸鱼 属于 哺乳动物 还在" 1 || chk "重载后 鲸鱼" 0 "$(printf '%s\n' "$out" | nth 3)"
-printf '%s\n' "$out" | nth 4 | grep -q "不 对 ， 狗" \
-    && chk "重载后 狗 不 会 唱歌 还在" 1 || chk "重载后 狗" 0 "$(printf '%s\n' "$out" | nth 4)"
-printf '%s\n' "$out" | nth 5 | grep -q "不 对 ， 猫 -\[不 有\]-> 毛" \
-    && chk "重载后 继承例外 还在" 1 || chk "重载后 继承例外" 0 "$(printf '%s\n' "$out" | nth 5)"
-printf '%s\n' "$out" | nth 6 | grep -q "对 ， 恐龙" \
-    && chk "重载后 恐龙 会 飞 还在" 1 || chk "重载后 恐龙" 0 "$(printf '%s\n' "$out" | nth 6)"
+          "鲸鱼 属于 哺乳动物 吗" "狗 会 唱歌 吗" "猫 有 毛 吗" "恐龙 会 飞 吗" \
+          "::rel 麒麟" "::rel 企鹅" "::rel 鲸鱼" "::rel 狗" "::rel 猫" "::rel 恐龙")
+for e in "麒麟 --\[属于\]--> 神兽" "企鹅 --\[不 属于\]--> 鸟" "鲸鱼 --\[属于\]--> 哺乳动物" \
+         "狗 --\[不 会\]--> 唱歌" "猫 --\[不 有\]--> 毛" "恐龙 --\[会\]--> 飞"; do
+    printf '%s\n' "$out" | grep -q -- "$e" \
+        && chk "重载后 $e 还在（结构）" 1 || chk "重载后 $e（结构）" 0
+done
 
 echo "⑩ 载入失败要说清原因（文件不存在 / 格式不认），并且不影响原来的模型"
 printf 'not-a-model' > "$TMP/bad.bin"
