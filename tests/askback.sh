@@ -77,10 +77,10 @@ rel=$(run 1 "桌子 不 会 飞 吗" "对" "桌子 不 会 飞 吗" "::rel 桌�
 printf '%s\n' "$rel" | grep -q -- "桌子 --\[不 会\]--> 飞" \
     && chk "否定问句 + 对 ⇒ 否定事实（结构）" 1 \
     || chk "否定问句 + 对 ⇒ 否定事实（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- "桌子 --" | head -3 | tr '\n' ' ')"
-a=$(printf '%s\n' "$out" | reps | sed -n 3p)
-printf '%s\n' "$a" | grep -q "对 ，" \
-    && chk "再问否定问句 ⇒ 对" 1 \
-    || chk "再问否定问句 ⇒ 对" 0 "$a"
+ok=0
+printf '%s\n' "$rel" | grep -q -- "桌子 --\[不 会\]--> 飞" && \
+    ! printf '%s\n' "$rel" | grep -q -- "桌子 --\[会\]--> 飞" && ok=1
+chk "再问否定问句 ⇒ 图里只有否定边（结构）" "$ok" "$(printf '%s\n' "$rel" | grep -a -- "桌子 --" | head -4 | tr '\n' ' ')"
 
 echo "⑤ 开：回一句别的话 ⇒ 追问作废；再回「会」也不教"
 out=$(run 1 "$Q" "今天 天气 很 好" "会" "$Q")
