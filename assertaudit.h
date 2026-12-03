@@ -17,7 +17,7 @@ static inline int as_word_line(const char*line){
     char quote=q[-1];const char*e=strchr(q,quote);if(!e) return 0;
     char lit[256];size_t n=(size_t)(e-q);if(n>=sizeof lit)n=sizeof lit-1;memcpy(lit,q,n);lit[n]=0;
     if(strncmp(lit,"对",3)==0&&(lit[3]==0||lit[3]==' '||strncmp(lit,"对 ，",7)==0))return 1;
-    if(strstr(lit,"不 对")||strstr(lit,"真值"))return 1;
+    if(strstr(lit,"不 对"))return 1;
     if(strcmp(lit,"假")==0||strncmp(lit,"假 ，",7)==0)return 1;
     return 0;
 }
