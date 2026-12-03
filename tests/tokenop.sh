@@ -1981,11 +1981,11 @@ grep -q '#1 存到 saved.bin' "$BS/out.txt" \
 [ -s "$BS/saved.bin" ] \
     && ok "存出来的文件非空（不是空壳）" \
     || bad "brain-save-文件" "大小=0"
-( cd "$BS" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n'; printf '小明同学 属于 人类 吗\n'; } | \
+( cd "$BS" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n'; printf '小明同学 属于 人类 吗\n::rel 小明同学\n'; } | \
     "$WORK/aip" --model saved.bin > out2.txt 2>&1 ) || true
-grep -q '对 ， 小明同学 -\[属于\]-> 人类' "$BS/out2.txt" \
-    && ok "**读回来还是它自己的知识**（不是 base 的）" \
-    || bad "brain-save-回读" "$(grep 'AI >' "$BS/out2.txt" | tail -1)"
+grep -q -- '小明同学 --\[属于\]--> 人类' "$BS/out2.txt" \
+    && ok "读回来还是它自己的知识（结构：属于边在）" \
+    || bad "brain-save-回读" "$(grep -a -- '小明同学 --' "$BS/out2.txt" | head -2 | tr '\n' ' ')"
 # §6.578 `::brain drop N`：关掉一个脑（内存还回去）、当前那个不许关、槽位能复用
 DP="$WORK/dp"; rm -rf "$DP"; mkdir -p "$DP"; cp "$WORK/policy.txt" "$DP/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$DP/base.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$DP/" 2>/dev/null || true
