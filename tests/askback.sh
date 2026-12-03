@@ -65,10 +65,11 @@ out=$(run 1 "$Q" "不 会" "$Q")
 printf '%s\n' "$out" | reps | sed -n 2p | grep -q "记下 了 ： 桌子 不 会 飞" \
     && chk "回「不 会」⇒ 记成 不 会" 1 \
     || chk "回「不 会」⇒ 记成 不 会" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-a=$(printf '%s\n' "$out" | reps | sed -n 3p)
-printf '%s\n' "$a" | grep -q "不 对" \
-    && chk "再问 ⇒ 不 对" 1 \
-    || chk "再问 ⇒ 不 对" 0 "$a"
+rel=$(run 1 "$Q" "不 会" "$Q" "::rel 桌子")
+ok=0
+printf '%s\n' "$rel" | grep -q -- "桌子 --\[不 会\]--> 飞" && \
+    ! printf '%s\n' "$rel" | grep -q -- "桌子 --\[会\]--> 飞" && ok=1
+chk "再问 ⇒ 图里只有否定边（结构）" "$ok" "$(printf '%s\n' "$rel" | grep -a -- "桌子 --" | head -4 | tr '\n' ' ')"
 
 echo "④ 开：问句本身否定（桌子 不 会 飞 吗）回「对」⇒ 记成否定"
 out=$(run 1 "桌子 不 会 飞 吗" "对" "桌子 不 会 飞 吗")
