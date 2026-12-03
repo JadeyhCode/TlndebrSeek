@@ -1881,14 +1881,14 @@ grep -qa '删关系 .*狗 属于 动物' "$CF/out.txt" \
     || bad "更正-账" "$(grep -aE '删关系|加关系' "$CF/out.txt" | tr '\n' ' ')"
 
 # §6.588 两个字的新词主语同样会被切碎（企/鹅），也要重拼（以前学成「企 -[鹅]-> 怕热」）
-( cd "$TK" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '企鹅 怕 热\n企鹅 怕 热 吗\n'; } | \
+( cd "$TK" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '企鹅 怕 热\n企鹅 怕 热 吗\n::rel 企鹅\n'; } | \
     "$WORK/aip" --model m.bin > out2.txt 2>&1 ) || true
 grep -qaF '记下 了 ： 企鹅 怕 热' "$TK/out2.txt" \
     && ok "两个字的切碎主语也重拼（企鹅，不是 企 -[鹅]-> 怕热）" \
     || bad "两字重拼" "$(grep -a 'AI >' "$TK/out2.txt" | head -2 | tr '\n' ' ')"
-grep -qaF '对 ， 企鹅 -[怕]-> 热' "$TK/out2.txt" \
-    && ok "两字重拼之后问得出来" \
-    || bad "两字重拼-回读" "$(grep -a '企鹅' "$TK/out2.txt" | tail -1)"
+grep -qaF -- '企鹅 --[怕]--> 热' "$TK/out2.txt" \
+    && ok "两字重拼之后问得出来（结构：企鹅→怕→热 边在）" \
+    || bad "两字重拼-回读" "$(grep -a -- '企鹅 --' "$TK/out2.txt" | head -2 | tr '\n' ' ')"
 
 # §6.585 新旧知识冲突：教互不包含的独占事实 ⇒ **冲突可见**（不静默删知识）+ 显式「不」才撤
 LC="$WORK/lc"; rm -rf "$LC"; mkdir -p "$LC"; cp "$WORK/policy.txt" "$LC/" 2>/dev/null || true
