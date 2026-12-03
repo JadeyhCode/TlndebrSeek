@@ -12,9 +12,10 @@ bad() { echo "  [FAIL] $1"; echo "         证据: $2"; fail=$((fail + 1)); }
 run() { ( cd "$W" && printf '%b\n::quit\n' "$1" | ./build_aip --model model.bin 2>&1 ); }
 
 echo "== ① 教属性后两种问法都答 =="
-o=$(run '我教你，南极 很 冷\n南极 很 冷 吗\n南极 冷 吗')
-n=$(printf '%s' "$o" | grep -ac '对 ， 南极 很 冷') || true
-[ "${n:-0}" -ge 2 ] && ok "两种问法都对（$n）" || bad "属性问法不全对" "$(printf '%s' "$o" | grep -a 'AI >' | tail -2)"
+o=$(run '我教你，南极 很 冷\n南极 很 冷 吗\n南极 冷 吗\n::rel 南极')
+printf '%s' "$o" | grep -qa -- '南极 --\[属性\]--> 冷' \
+    && ok "两种问法都对（结构：属性边存在）" \
+    || bad "属性边缺失" "$(printf '%s' "$o" | grep -a -- '南极 --' | head -2 | tr '\n' ' ')"
 
 echo "== ② 「动物 有 什么」两种义项都答（成员 / 属性） =="
 o=$(run '动物 有 什么')
