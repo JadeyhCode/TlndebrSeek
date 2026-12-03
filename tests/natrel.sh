@@ -91,7 +91,8 @@ case "$r" in *"--\["*) chk "你 能 来 吗 **没有** 被当成关系断言" 0 
 ENVV="AIP_RELNAT=0"
 out=$(run "::relnat on" "猫 是 一种 动物 吗" "::relnat off" "猫 是 一种 动物 吗")
 printf '%s\n' "$out" | grep -q "自然说法 = 开" && chk "::relnat on 真的开了" 1 || chk "::relnat on" 0
-printf '%s\n' "$out" | grep -q "对 ， 猫 -\[属于\]-> 动物" && chk "开着：量词剥掉（对）" 1 || chk "开着：量词剥掉" 0
+rel=$(run "::relnat on" "猫 是 一种 动物 吗" "::rel 猫")
+printf '%s\n' "$rel" | grep -q -- "猫 --\[属于\]--> 动物" && chk "开着：量词剥掉，图里是 猫 属于 动物（结构）" 1 || chk "开着：量词剥掉（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
 printf '%s\n' "$out" | grep -q "自然说法 = 关（默认）" && chk "::relnat off 关得回去" 1 || chk "::relnat off" 0
 
 [ "$fail" -eq 0 ] && { echo "PASS natrel（能/可以 → 会：默认开、::relnat off 可退、两边一致、不误伤）"; exit 0; }
