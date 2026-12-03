@@ -605,6 +605,7 @@ typedef enum {
     CMD_CHARP95,
     CMD_SUITEAUDIT,
     CMD_BLINDCALIB,
+    CMD_RELEASETAGS,
     CMD_EFFECT,
     CMD_ROLECHECK,
     CMD_SISPLIT,
@@ -885,6 +886,8 @@ static const CmdDef CMDS[] = {
       "套件清单审计（v0.09i §14.5）：::suiteaudit [tests/suites.txt] 统计总数/Python/Shell/注释；只读、不执行；AIP_NOSUITEAUDIT=1 消融", CMD_SUITEAUDIT },
     { "blindcalib", "[dir]", 1, "基本",
       "盲测校准（v0.09i §14.6）：::blindcalib [tools] 列出 *_blind.py 计数；只读、不执行；AIP_NOBLINDCALIB=1 消融", CMD_BLINDCALIB },
+    { "releasetags", "[gitdir]", 1, "基本",
+      "发布标签（v0.09i §14.8）：::releasetags [.git] 只读 packed-refs/refs/tags 的 V* 标签；不执行 git；AIP_NORELEASETAGS=1 消融", CMD_RELEASETAGS },
     { "plan", "[run] <问句>", 1, "基本",
       "流程策略（§7.048）：按任务类型选步骤顺序（gap/local/paper/ask/sym/refuse…），::plan run 只执行安全的本地一步并记账 _t/plans.tsv", CMD_PLAN },
     { "gap", "<问句>", 1, "基本",
@@ -6878,6 +6881,10 @@ int main(int argc, char **argv) {
             }
             case CMD_RELEASECHECK: { releasecheck_cmd(strstr(cmd,"full") != NULL); continue; }
             case CMD_CHARP95: { form_p95_cmd(a->brain->pool); continue; }
+            case CMD_RELEASETAGS: {
+                const char *arg=strchr(cmd,' '); if(arg)while(*arg==' ')arg++;
+                releasetags_cmd(arg?arg:""); continue;
+            }
             case CMD_BLINDCALIB: {
                 const char *arg=strchr(cmd,' '); if(arg)while(*arg==' ')arg++;
                 blindcalib_cmd(arg?arg:""); continue;
