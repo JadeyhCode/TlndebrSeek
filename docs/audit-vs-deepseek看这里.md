@@ -39916,3 +39916,9 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - 新增 `oldmodel.h`：`::oldmodel <path>` 只读 8 字节头（AIMD magic+version）；
 - 报 v1..v18 可读；坏 magic/太短/读不开明确失败；不装载模型、不改图；
 - `AIP_NOOLDMODEL=1` 消融；语义答案不变；新盲测 `oldmodel` 7/7。
+
+## §14.3 v0.09i 第三刀：旧模型目录扫描（2026-11-27）
+
+- `::oldmodel scan <dir>`：列目录内 `.bin` 的 magic/version，按文件名排序；
+- 报 v14/v17 可读、v19 超范围、坏 magic 拒绝；只读、不装载；
+- `AIP_NOOLDMODEL=1` 消融；语义答案不变；新盲测 `oldmodelscan` 7/7。
