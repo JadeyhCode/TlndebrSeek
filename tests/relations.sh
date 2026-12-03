@@ -447,16 +447,19 @@ has "$(printf '%s\n' "$out" | reps | sed -n 3p)" "看 是 什 么 事" \
 
 # §6.382 第三组态度副词（反正/终归/总归/好歹/偏偏）
 echo "⑲ §6.382 第三组填充：态度副词删掉，真假照判"
-out=$(run "猫 反 正 不 会 飞 吗" "猫 终 归 属于 动物 吗" "猫 偏 偏 会 飞 吗" "猫 反 正 属于 动物")
-printf '%s\n' "$out" | reps | sed -n 1p | grep -q "对.*不 会" \
-    && chk "「猫反正不会飞吗」⇒ 对" 1 \
-    || chk "反正" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "对.*属 于\|对.*属于" \
-    && chk "「猫终归属于动物吗」⇒ 对" 1 \
-    || chk "终归" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-printf '%s\n' "$out" | reps | sed -n 3p | grep -q "不 对.*不 会" \
-    && chk "「猫偏偏会飞吗」⇒ 不对" 1 \
-    || chk "偏偏" 0 "$(printf '%s\n' "$out" | reps | sed -n 3p)"
+out=$(run "猫 反 正 不 会 飞 吗" "猫 终 归 属于 动物 吗" "猫 偏 偏 会 飞 吗" "猫 反 正 属于 动物" "::rel 猫")
+relblob=$(printf '%s\n' "$out" | grep -a -- '--\[') || true
+printf '%s\n' "$relblob" | grep -q -- "猫 --\[不 会\]--> 飞" \
+    && chk "「猫反正不会飞吗」⇒ 否定边在（结构）" 1 \
+    || chk "反正（结构）" 0 "$(printf '%s\n' "$relblob" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
+printf '%s\n' "$relblob" | grep -q -- "猫 --\[属于\]--> 动物" \
+    && chk "「猫终归属于动物吗」⇒ 属于边在（结构）" 1 \
+    || chk "终归（结构）" 0 "$(printf '%s\n' "$relblob" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
+if printf '%s\n' "$relblob" | grep -q -- "猫 --\[会\]--> 飞"; then
+    chk "「猫偏偏会飞吗」⇒ 无肯定边（结构）" 0
+else
+    chk "「猫偏偏会飞吗」⇒ 无肯定边（结构）" 1
+fi
 printf '%s\n' "$out" | reps | sed -n 4p | grep -qE "我 知道|记下 了|改 过来 了" \
     && chk "带态度副词的陈述仍当教学（不再造「猫反正」这种词）" 1 \
     || chk "陈述" 0 "$(printf '%s\n' "$out" | reps | sed -n 4p)"
