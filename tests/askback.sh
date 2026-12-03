@@ -158,10 +158,11 @@ out=$(run 1 "猫 属于 植物 吗" "不 对" "猫 属于 植物 吗")
 printf '%s\n' "$out" | reps | sed -n 2p | grep -q "改 过来 了 ： 猫 属于 植物" \
     && chk "回「不 对」⇒ 翻成肯定" 1 \
     || chk "回「不 对」⇒ 翻成肯定" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-a=$(printf '%s\n' "$out" | reps | sed -n 3p)
-printf '%s\n' "$a" | grep -q "^对 ，" \
-    && chk "再问 ⇒「对」" 1 \
-    || chk "再问 ⇒「对」" 0 "$a"
+rel=$(run 1 "猫 属于 植物 吗" "不 对" "猫 属于 植物 吗" "::rel 猫")
+ok=0
+printf '%s\n' "$rel" | grep -q -- "猫 --\[属于\]--> 植物" && \
+    ! printf '%s\n' "$rel" | grep -q -- "猫 --\[不 属于\]--> 植物" && ok=1
+chk "再问 ⇒ 图里翻成肯定边（结构）" "$ok" "$(printf '%s\n' "$rel" | grep -a -- "植物" | head -3 | tr '\n' ' ')"
 
 echo "⑭ 开：整句说法也认（你 说 的 不 对），但不替我认领别人的错（我 说 的 不 对）"
 out=$(run 1 "猫 属于 动物 吗" "你 说 的 不 对" "猫 属于 动物 吗")
