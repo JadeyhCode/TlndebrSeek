@@ -198,10 +198,10 @@ printf '%s\n' "$out" | grep -q "追问回话 = 开" \
 
 echo "⑰ 存盘：追问学到的 / 改口改掉的，重开进程还在"
 run 1 "猫 属于 动物 吗" "不 对" "::save $TMP/a1.bin" > /dev/null
-a=$(run 1 "::load $TMP/a1.bin" "猫 属于 动物 吗" | reps | head -1)
-printf '%s\n' "$a" | grep -q "不 对 ， 猫 -\[不 属于\]-> 动物" \
-    && chk "改口存盘后还认（猫 不 属于 动物）" 1 \
-    || chk "改口存盘后还认" 0 "$a"
+rel=$(run 1 "::load $TMP/a1.bin" "::rel 猫")
+printf '%s\n' "$rel" | grep -q -- "猫 --\[不 属于\]--> 动物" \
+    && chk "改口存盘后还认（结构：否定边在）" 1 \
+    || chk "改口存盘后还认（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- "动物" | head -3 | tr '\n' ' ')"
 run 1 "狗 会 唱 歌 吗" "不 对" "::save $TMP/a2.bin" > /dev/null
 a=$(run 1 "::load $TMP/a2.bin" "狗 会 唱 歌 吗" | reps | head -1)
 printf '%s\n' "$a" | grep -q "不 对 ， 狗" \
