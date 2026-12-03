@@ -11,7 +11,7 @@ def prep():
         if os.path.isfile(s): shutil.copy2(s,W)
     os.makedirs(os.path.join(W,"ts"),exist_ok=True)
     open(os.path.join(W,"ts","a.sh"),"w").write('grep -q "对" x\ngrep -q "不对" x\n')
-    open(os.path.join(W,"ts","b.sh"),"w").write('grep -q "是" x\n')
+    open(os.path.join(W,"ts","b.sh"),"w").write('grep -q "对" x\n')
     open(os.path.join(W,"ts","c.sh"),"w").write('grep -q "abc" x\n')
 def run(text,env_extra=None):
     e=dict(os.environ)
