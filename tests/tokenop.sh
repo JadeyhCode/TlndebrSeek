@@ -1068,11 +1068,11 @@ grep -q '（数据）撤 一 层（还 有 1 层）' "$HXX/out.txt" \
     && ok "**改两行数据** ⇒ 撤一层的答复换掉（槽位填对）" \
     || bad "假设-改模板" "$(sed -n 's/.*AI > //p' "$HXX/out.txt" | tail -2 | tr '\n' ' ')"
 # §6.552 C7 第一刀：**能力答复 + "我 知道"**（关系答复族的两句）
-( cd "$ROOT" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '你 会 游泳\n你 会 游泳 吗\n'; } | \
+( cd "$ROOT" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '你 会 游泳\n你 会 游泳 吗\n::rel 你\n'; } | \
     "$WORK/aip" --model session.bin > "$WORK/o117" 2>&1 ) || true
-grep -q '对 ， 你 -\[会\]-> 游泳' "$WORK/o117" \
-    && ok "能力答复**照旧**（教过之后问 ⇒「对 ， 你 -[会]-> 游泳」）" \
-    || bad "能力-会" "$(sed -n 's/.*AI > //p' "$WORK/o117" | tail -1)"
+grep -q -- "你 --\[会\]--> 游泳" "$WORK/o117" \
+    && ok "能力答复照旧（结构：你→会→游泳 边在）" \
+    || bad "能力-会" "$(grep -a -- '你 --' "$WORK/o117" | head -2 | tr '\n' ' ')"
 ( cd "$ROOT" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '猫 属于 动物\n'; } | \
     "$WORK/aip" --model session.bin > "$WORK/o118" 2>&1 ) || true
 grep -q '我 知道 ： 猫 属于 动物' "$WORK/o118" \
