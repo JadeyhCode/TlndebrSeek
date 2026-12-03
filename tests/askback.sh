@@ -258,10 +258,9 @@ rel=$(run 1 "::load $TMP/pend.bin" "::askback" "不 对" "狗 会 唱歌 吗" ":
 printf '%s\n' "$rel" | grep -q -- "狗 --\[不 会\]--> 唱歌" \
     && chk "重载后回「不 对」照样教（结构：否定边在）" 1 \
     || chk "重载后回「不 对」照样教（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- "唱" | head -3 | tr '\n' ' ')"
-r=$(printf '%s\n' "$out" | reps | sed -n 2p)
-printf '%s\n' "$r" | grep -q "不 对 ， 狗" \
-    && chk "再问 ⇒ 不 对" 1 \
-    || chk "再问 ⇒ 不 对" 0 "$r"
+printf '%s\n' "$rel" | grep -q -- "狗 --\[会\]--> 唱歌" \
+    && chk "再问 ⇒ 图里只有否定边（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- "唱" | head -3 | tr '\n' ' ')" \
+    || chk "再问 ⇒ 图里只有否定边（结构）" 1
 echo "㉒ 吃过的那条追问不该在下次载入时复活"
 run 1 "狗 会 唱歌 吗" "不 对" "::save $TMP/pend2.bin" > /dev/null
 out=$(run 1 "::load $TMP/pend2.bin" "::askback" "不 对" "狗 会 唱歌 吗")
