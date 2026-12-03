@@ -60,6 +60,14 @@ static inline void episode_index(TokenPool*p,int prune){
     size_t one=0;for(size_t k=0;k<nk;++k)if(cnt[k]==1)one++;
     printf("[集] %s：键=%zu 项=%zu 唯一键桶=%zu 可剪枝=%zu（只读索引）\n",prune?"prune":"index",nk,ni,nk,one);
 }
+static inline void episode_audit(TokenPool*p){
+    if(!p) return;
+    size_t ne=0,ni=0,bad=0;
+    for(size_t i=0;i<p->count;++i){Token*e=p->tokens[i];if(!e||!e->name||strncmp(e->name,"[集:",5))continue;ne++;size_t k=0;
+        for(size_t j=0;j<e->count;++j){const AssocEntry*x=&token_assocs_ro(e)[j];if(!x->main||!x->main->name||strncmp(x->main->name,"[集项:",8))continue;k++;const char*b=x->main->name+8;size_t bl=strlen(b);if(bl<=1||b[bl-1]!=']')bad++;}
+        ni+=k;if(k==0)bad++;}
+    printf("[集] 审计：episode=%zu 项=%zu ⇒ **违规=%zu**\n",ne,ni,bad);
+}
 static inline void episode_cmd(TokenPool *p,const char *arg){
     if(!p) return;
     if(!episode_enabled()){printf("[集] 关（AIP_NOEPISODE=1）\n");return;}
@@ -73,6 +81,7 @@ static inline void episode_cmd(TokenPool *p,const char *arg){
         return;
     }
     if(strncmp(arg,"set ",4)==0){char buf[512];snprintf(buf,sizeof buf,"%s",arg+4);char *sv=NULL;char *id=strtok_r(buf," ",&sv);if(!id){printf("[集] 用法：::episode set <id> <项...>\n");return;}char it[32][64];int n=0;char *w;while((w=strtok_r(NULL," ",&sv))&&n<32)snprintf(it[n++],sizeof it[n],"%s",w);episode_set(p,id,it,n);return;}
+    if(!strcmp(arg,"audit")){episode_audit(p);return;}
     if(!strcmp(arg,"index")||!strcmp(arg,"prune")){episode_index(p,!strcmp(arg,"prune"));return;}
     if(strncmp(arg,"support ",8)==0){char a[64]={0},b[64]={0};int n=sscanf(arg+8,"%63s %63s",a,b);if(n<1){printf("[集] 用法：::episode support <项> [项]\n");return;}episode_support(p,a,n>=2?b:NULL);return;}
     if(strncmp(arg,"find ",5)==0){episode_find(p,arg+5);return;}

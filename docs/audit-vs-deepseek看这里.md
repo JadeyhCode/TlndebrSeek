@@ -39898,3 +39898,9 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - `::episode index/prune`：把 episode 项按已存在的 `[合:hhhh]` 字节对建倒排键；
 - 报键数、项数、唯一键桶、可剪枝桶（桶大小=1）；只读、不剪；
 - 存读稳定；`AIP_NOEPISODE=1` 消融；语义答案不变；新盲测 `episodeindex` 6/6。
+
+## §13.6 v0.09h 收尾：episode 不变量审计（2026-11-27）
+
+- `::episode audit` 只读检查每个 episode 至少一项、项标记可解析；
+- 空表/记录后/存读后均 **0 违规**；`AIP_NOEPISODE=1` 消融；语义答案不变；
+- 新盲测 `episodeaudit` 6/6。h 线闭环。
