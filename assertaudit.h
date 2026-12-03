@@ -1,0 +1,25 @@
+/* assertaudit.h — v0.09i 第九刀：**词面断言/结构盲测盘点（只读）**
+ * `::assertaudit [dir]` 扫目录：`.sh` 里 `grep` 字面断言的行数、`*_blind.py` 数量；
+ * 为 272 套“词面断言→结构等价”迁移提供清单；不执行、不改文件。
+ */
+#ifndef ASSERTSAUDIT_H
+#define ASSERTSAUDIT_H
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <dirent.h>
+static inline int assertaudit_enabled(void){const char*o=getenv("AIP_NOASSERTAUDIT");return !(o&&o[0]);}
+static inline void assertaudit_cmd(const char*dir){
+    if(!assertaudit_enabled()){printf("[断言] 关（AIP_NOASSERTAUDIT=1）\n");return;}
+    if(!dir||!*dir)dir="tests";
+    DIR*d=opendir(dir);if(!d){printf("[断言] 目录打不开 %s\n",dir);return;}
+    size_t shf=0,blind=0,word=0,grep=0;struct dirent*de;
+    while((de=readdir(d))){size_t l=strlen(de->d_name);char path[512];snprintf(path,sizeof path,"%s/%s",dir,de->d_name);
+        if(l>3&&!strcmp(de->d_name+l-3,".sh")){shf++;FILE*f=fopen(path,"rb");if(!f)continue;char line[1024];
+            while(fgets(line,sizeof line,f)){if(!strstr(line,"grep"))continue;grep++;if(strstr(line,"对")||strstr(line,"不对")||strstr(line,"是")||strstr(line,"否"))word++;}fclose(f);}
+        else if(l>9&&!strcmp(de->d_name+l-9,"_blind.py"))blind++;
+    }
+    closedir(d);
+    printf("[断言] %s：shell=%zu grep行=%zu 词面候选=%zu 盲测脚本=%zu（只读清单，不执行）\n",dir,shf,grep,word,blind);
+}
+#endif

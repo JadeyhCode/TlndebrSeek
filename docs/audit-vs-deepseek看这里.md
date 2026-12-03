@@ -39953,3 +39953,9 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - 新增 `releasetags.h`：`::releasetags [gitdir]` 只读 `.git/packed-refs` 与 `.git/refs/tags` 的 `V*` 标签；
 - 报标签数并带当前 `AIP_VERSION`；不执行 git、不改仓库；
 - 缺标签明确提示；`AIP_NORELEASETAGS=1` 消融；语义答案不变；新盲测 `releasetags` 7/7。
+
+## §14.9 v0.09i 第九刀：断言盘点（2026-11-27）
+
+- 新增 `assertaudit.h`：`::assertaudit [tests]` 统计 shell 套件、`grep` 行、词面候选、`*_blind.py` 数量；
+- 为“272 套词面断言→结构等价”提供迁移清单；只读、不执行；
+- 缺目录明确失败；`AIP_NOASSERTAUDIT=1` 消融；语义答案不变；新盲测 `assertaudit` 6/6。

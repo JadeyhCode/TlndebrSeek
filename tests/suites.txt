@@ -93,6 +93,7 @@ suiteaudit|python3 tools/suiteaudit_blind.py
 blindcalib|python3 tools/blindcalib_blind.py
 releasefinal|python3 tools/releasefinal_blind.py
 releasetags|python3 tools/releasetags_blind.py
+assertaudit|python3 tools/assertaudit_blind.py
 sismigrate|python3 tools/sismigrate_blind.py
 numcons|python3 tools/numcons_blind.py
 planfwd|python3 tools/planfwd_blind.py
