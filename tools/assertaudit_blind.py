@@ -10,7 +10,7 @@ def prep():
         s=os.path.join(ROOT,f)
         if os.path.isfile(s): shutil.copy2(s,W)
     os.makedirs(os.path.join(W,"ts"),exist_ok=True)
-    open(os.path.join(W,"ts","a.sh"),"w").write('if grep -q "对 ，" x; then :; fi\ngrep -q "不对" x\n')
+    open(os.path.join(W,"ts","a.sh"),"w").write('if grep -q "对 ，" x; then :; fi\ngrep -q "不 对" x\n')
     open(os.path.join(W,"ts","b.sh"),"w").write('grep -q "abc" y\n')
     open(os.path.join(W,"ts","c_blind.py"),"w").close()
 def run(text,env_extra=None):
