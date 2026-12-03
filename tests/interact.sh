@@ -441,10 +441,10 @@ out=$(run "忘 掉 猫 属于 动物")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "这 条 我 删 不 了" \
     && chk "要求删除 ⇒ 说清硬底线（不假装删了）" 1 \
     || chk "要求删除 ⇒ 说清硬底线" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-out=$(run "删 掉 猫 属于 动物" "猫 属于 动物 吗")
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "对 ， 猫 -\[属于\]-> 动物" \
-    && chk "说完也没真删（再问还是 对）" 1 \
-    || chk "说完也没真删" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
+out=$(run "删 掉 猫 属于 动物" "猫 属于 动物 吗" "::rel 猫")
+printf '%s\n' "$out" | grep -q -- "猫 --\[属于\]--> 动物" \
+    && chk "说完也没真删（结构：属于边仍在）" 1 \
+    || chk "说完也没真删（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -2 | tr '\n' ' ')"
 out=$(run "忘 掉 猫 属于 石头")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "我 图 里 没 有" \
     && chk "本来没这条 ⇒ 说「不用删」" 1 \
