@@ -322,12 +322,11 @@ for a in "嗯" "好的" "行了" "嗯 嗯" "可以"; do
         && chk "回「$a」⇒ 图里否定边（结构）" 1 \
         || chk "回「$a」⇒ 图里否定边（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- "桌子 --" | head -4 | tr '\n' ' ')"
 done
-out=$(run 1 "桌子 会 飞 吗" "会" "桌子 会 飞 吗")
-got=$(printf '%s\n' "$out" | reps | sed -n 3p)
-if printf '%s\n' "$got" | grep -q "桌子 -\[会\]-> 飞"; then
-    chk "对照：回「会」⇒ 会 飞（能力问句的肯定回答）" 1
+rel=$(run 1 "桌子 会 飞 吗" "会" "::rel 桌子")
+if printf '%s\n' "$rel" | grep -q -- "桌子 --\[会\]--> 飞"; then
+    chk "对照：回「会」⇒ 图里肯定边（结构）" 1
 else
-    chk "回「会」⇒ 会 飞" 0 "$got"
+    chk "回「会」⇒ 图里肯定边（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- "桌子 --" | head -4 | tr '\n' ' ')"
 fi
 
 if [ "$fail" -ne 0 ]; then
