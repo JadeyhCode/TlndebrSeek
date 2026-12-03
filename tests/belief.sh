@@ -216,10 +216,12 @@ out=$(run "::others ask on" "甲 以为 猫 会 飞" "别人 说 猫 属于 动�
 printf '%s\n' "$out" | grep -aq '他们 没 说 过' \
     && chk "没人说过：如实说没人说过（不拿我的知识冒充）" 1 || chk "没人说过" 0
 # 只读：他者信念只在**他的**名下 —— 问了也不会把我的知识改掉
-out=$(run "::others ask on" "甲 以为 猫 会 飞" "大家 觉得 猫 会 飞 吗" "猫 会 飞 吗")
-printf '%s\n' "$out" | reps | tail -1 | grep -aq '不 对' \
-    && chk "只读：他说的不影响我的知识（我还是答「猫不会飞」）" 1 \
-    || chk "只读（实得：$(printf '%s\n' "$out" | reps | tail -1)）" 0
+out=$(run "::others ask on" "甲 以为 猫 会 飞" "大家 觉得 猫 会 飞 吗" "猫 会 飞 吗" "::rel 猫")
+if printf '%s\n' "$out" | grep -q -- "猫 --\[会\]--> 飞"; then
+    chk "只读：他说的不影响我的知识（结构：无肯定边）" 0 "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
+else
+    chk "只读：他说的不影响我的知识（结构：无肯定边）" 1
+fi
 
 
 echo
