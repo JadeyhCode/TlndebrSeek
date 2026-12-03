@@ -73,11 +73,13 @@ printf '%s\n' "$out" | grep -q -- "猫 --\[属于\]--> 植物" && \
 chk "再问 ⇒ 肯定边在、否定边不在（结构）" "$ok" "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
 
 echo "⑤ 继承来的答案被纠正成**具体例外**"
-out=$(run "猫 有 毛 吗" "不 对" "猫 有 毛 吗")
+out=$(run "猫 有 毛 吗" "不 对" "猫 有 毛 吗" "::rel 猫")
 printf '%s\n' "$out" | nth 1 | grep -q "属于·继承" \
     && chk "先答是继承来的" 1 || chk "先答是继承来的" 0 "$(printf '%s\n' "$out" | nth 1)"
-printf '%s\n' "$out" | nth 3 | grep -q "不 对 ， 猫 -\[不 有\]-> 毛" \
-    && chk "例外写进去 ⇒ 再问 不 对" 1 || chk "例外写进去" 0 "$(printf '%s\n' "$out" | nth 2)"
+ok=0
+printf '%s\n' "$out" | grep -q -- "猫 --\[不 有\]--> 毛" && \
+    ! printf '%s\n' "$out" | grep -q -- "猫 --\[有\]--> 毛" && ok=1
+chk "例外写进去 ⇒ 否定边在、肯定边不在（结构）" "$ok" "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
 
 echo "⑥ 追问回话：猜错了、回一句就改"
 out=$(run "狗 会 唱歌 吗" "不 对" "狗 会 唱歌 吗")
