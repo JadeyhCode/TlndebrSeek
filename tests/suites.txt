@@ -175,6 +175,7 @@ episodeseam|python3 tools/episodeseam_blind.py
 episoderecall|python3 tools/episoderecall_blind.py
 episodeyield|python3 tools/episodeyield_blind.py
 episodesupport|python3 tools/episodesupport_blind.py
+episodeindex|python3 tools/episodeindex_blind.py
 # 切分可选：拆解 / 合并 / 中转词容错 / 碎片护栏（本机实测 3.8s）
 segmentation|sh tests/segmentation.sh
 # 反事实：假设世界可推、不越界、能外推、**绝不进图**（本机实测 3.6s）

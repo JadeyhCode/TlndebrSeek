@@ -39892,3 +39892,9 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - `::episode support <a> [b]`：统计同时含 a/b 的 episode（support）与只含一侧的反例；
 - 单项支持只报 support/总数；空集为 0；存读稳定；只读；
 - `AIP_NOEPISODE=1` 消融；语义答案不变；新盲测 `episodesupport` 6/6。
+
+## §13.5 v0.09h 第五刀：合并符号索引 / 分片剪枝（只读，2026-11-27）
+
+- `::episode index/prune`：把 episode 项按已存在的 `[合:hhhh]` 字节对建倒排键；
+- 报键数、项数、唯一键桶、可剪枝桶（桶大小=1）；只读、不剪；
+- 存读稳定；`AIP_NOEPISODE=1` 消融；语义答案不变；新盲测 `episodeindex` 6/6。
