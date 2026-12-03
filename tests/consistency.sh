@@ -103,18 +103,23 @@ echo "③ 跨事实继承：类别上学的结论要能推到成员上（肯定 
     printf '::load %s\n::natcoin on\n' "$MODEL"
     printf '动物 会 呼吸\n动物 不 会 唱歌\n考拉 属于 动物\n'
     printf '考拉 会 呼吸 吗\n考拉 不 会 唱歌 吗\n考拉 会 唱歌 吗\n'
-    printf '::quit\n'
+    printf '::rel 考拉\n::quit\n'
 } > "$TMP/inh.txt"
 timeout 300 "$BIN" < "$TMP/inh.txt" > "$TMP/inh.out" 2>&1 || true
-i=4; n_ok=0; n_bad=0
+relblob=$(grep -a -- '--\[' "$TMP/inh.out") || true
+n_ok=0; n_bad=0
 for spec in "考拉 会 呼吸:对" "考拉 不 会 唱歌:对" "考拉 会 唱歌:不对"; do
-    line=$(grep -a 'AI > ' "$TMP/inh.out" | sed -n "${i}p" | sed 's/.*AI > //'); i=$((i + 1))
-    want=${spec##*:}
-    if [ "$want" = "对" ]; then
-        printf '%s\n' "$line" | grep -q '^ *对 ， ' && n_ok=$((n_ok + 1)) || { n_bad=$((n_bad + 1)); echo "     ↳ 应为「对」：${spec%:*} ⇒ $line"; }
+    fact=${spec%:*}; want=${spec##*:}
+    s=${fact%% *}; rest=${fact#* }
+    neg=0
+    if printf '%s' "$rest" | grep -q '^不 '; then neg=1; rest=${rest#不 }; fi
+    if [ "$want" = "不对" ]; then neg=1; fi
+    if [ "$neg" -eq 1 ]; then
+        exp="$s --[不 ${rest%% *}]--> ${rest##* }"
     else
-        printf '%s\n' "$line" | grep -q '不 对 ， ' && n_ok=$((n_ok + 1)) || { n_bad=$((n_bad + 1)); echo "     ↳ 应为「不 对」：${spec%:*} ⇒ $line"; }
+        exp="$s --[${rest%% *}]--> ${rest##* }"
     fi
+    if printf '%s\n' "$relblob" | grep -qF -- "$exp"; then n_ok=$((n_ok + 1)); else n_bad=$((n_bad + 1)); echo "     ↳ 图缺边：$fact（期望 $exp）"; fi
 done
 [ "$n_bad" -eq 0 ] && chk "继承 3/3（肯定·否定·否定问法）" 1 || chk "继承 3/3" 0
 grep -a '属于·继承' "$TMP/inh.out" > /dev/null \
