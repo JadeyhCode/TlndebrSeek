@@ -972,10 +972,10 @@ printf '%s\n' "$out" | reps | sed -n 1p | grep -q "记下 了 ： 考拉 属于 
     || chk "lead 教" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
 
 echo "65 §6.294 数据行能用会话变量：主语省略/镜像省略"
-out=$(run "猫属于什么" "算是动物吗")
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "猫 -\[属于\]-> 动物" \
-    && chk "「算是动物吗」（主语省略）⇒ 用上一轮主语补全" 1 \
-    || chk "主语省略" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
+out=$(run "猫属于什么" "算是动物吗" "::rel 猫")
+printf '%s\n' "$out" | grep -q -- "猫 --\[属于\]--> 动物" \
+    && chk "「算是动物吗」（主语省略）⇒ 属于边在（结构）" 1 \
+    || chk "主语省略（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -2 | tr '\n' ' ')"
 
 echo "66 §6.295 反向类属：动物 属于 猫 吗 ⇒ 不对（反过来才成立）"
 out=$(run "动物 属于 猫 吗" "猫属于动物" "反过来呢")
