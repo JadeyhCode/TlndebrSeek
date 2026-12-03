@@ -55,10 +55,10 @@ out=$(run 1 "$Q" "会" "$Q")
 printf '%s\n' "$out" | reps | sed -n 2p | grep -q "记下 了 ： 桌子 会 飞" \
     && chk "回「会」⇒「记下 了 ： 桌子 会 飞」" 1 \
     || chk "回「会」⇒「记下 了 ： 桌子 会 飞」" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-a=$(printf '%s\n' "$out" | reps | sed -n 3p)
-printf '%s\n' "$a" | grep -q "对" \
-    && chk "再问 ⇒ 对" 1 \
-    || chk "再问 ⇒ 对" 0 "$a"
+rel=$(run 1 "$Q" "会" "$Q" "::rel 桌子")
+printf '%s\n' "$rel" | grep -q -- "桌子 --\[会\]--> 飞" \
+    && chk "再问 ⇒ 学后关系边存在（结构）" 1 \
+    || chk "再问 ⇒ 学后关系边存在（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- "桌子 --" | head -3 | tr '\n' ' ')"
 
 echo "③ 开：回「不 会」⇒ 记成否定；再问 ⇒ 不对"
 out=$(run 1 "$Q" "不 会" "$Q")
