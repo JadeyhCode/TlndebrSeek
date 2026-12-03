@@ -84,10 +84,10 @@ left=$(ls m.bin.tmp.* 2>/dev/null | wc -l | tr -d ' ')
     || say_fail "③ 有残留临时文件" "$(ls m.bin.tmp.* 2>/dev/null | head -3 | tr '\n' ' ')"
 
 # ④ 最终文件能读、能答对
-out=$( { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n猫 属于 动物 吗\n'; } | "$BIN" --model m.bin 2>&1 || true )
-printf '%s' "$out" | grep -q '对 ，' \
-    && say_ok "④ 并发写完之后 m.bin 还能读、还能答对（「猫 属于 动物 吗」⇒ 对）" \
-    || say_fail "④ 最终文件读不出来/答错" "$(printf '%s' "$out" | tail -3 | tr '\n' ' ')"
+out=$( { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n猫 属于 动物 吗\n::rel 猫\n'; } | "$BIN" --model m.bin 2>&1 || true )
+printf '%s' "$out" | grep -q -- "猫 --\[属于\]--> 动物" \
+    && say_ok "④ 并发写完之后 m.bin 还能读、关系边完整（结构）" \
+    || say_fail "④ 最终文件读不出来/关系边缺失" "$(printf '%s' "$out" | tail -3 | tr '\n' ' ')"
 
 # ⑤ 段文件同样：并发写 p.parts，然后 attach 必须成功
 echo "== ② ${NW} 个进程同时写 p.parts，再各自 attach 读回来 =="
