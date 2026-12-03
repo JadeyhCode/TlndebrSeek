@@ -39796,3 +39796,12 @@ e 线收尾后进入 f：新增 `construction.h`，构式是普通标记 `[构�
 - `::construct evidence <名>` 查看证据；频率低于 `construct_induce_min` 明确拒绝、不写图；
 - `AIP_NOADOPT=1` 单独消融，`AIP_NOCONSTRUCT=1` 全关；语义答案不变；
 - 新盲测 `constructadopt` 8/8。合一执行/回滚留给后续轮次。
+
+## §11.8 v0.09f 第八刀：合一执行 + 回滚（2026-11-27）
+
+- `::construct apply <名> <词...>`：匹配成功后写普通标记 `[应用:<构式>:<n>]` 与绑定边，
+  记 `_t/construct.tsv`；不改语义关系图；失败不写；
+- `::construct applied <名>` 看生效/回滚数；`::construct rollback <名>` 写 `[应用:<构式>:!]`，
+  之后该构式的 apply 一律拒绝；标记与绑定边随图存读；
+- `AIP_NOAPPLY=1` 单独消融，`AIP_NOCONSTRUCT=1` 全关；语义答案不变；
+- 新盲测 `constructapply` 8/8。

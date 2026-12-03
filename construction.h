@@ -349,6 +349,106 @@ static inline void construct_adopt(AI *ai, const char *rel) {
     printf("[构式] adopt %s：槽[主语,宾语]，证据频次=%u，日志 _t/construct.tsv\n", rel, freq);
 }
 
+/* §11.8 合一执行/回滚：应用写普通标记 `[应用:<构式>:<n>]` + 绑定边；
+ * 回滚写 `[应用:<构式>:!]`，该构式之后的应用一律拒绝。只写普通标记，不改语义图。 */
+static inline int construct_rolled_back(TokenPool *p, const char *name) {
+    char nm[128];
+    snprintf(nm, sizeof nm, "[应用:%.80s:!]", name);
+    return p && pool_find(p, nm) != NULL;
+}
+
+static inline void construct_applied(TokenPool *p, const char *name) {
+    if (!p || !name) return;
+    char pre[128];
+    snprintf(pre, sizeof pre, "[应用:%.80s:", name);
+    size_t n = 0, roll = 0;
+    for (size_t i = 0; i < p->count; ++i) {
+        Token *t = p->tokens[i];
+        if (!t || !t->name || strncmp(t->name, pre, strlen(pre)) != 0) continue;
+        const char *b = t->name + strlen(pre);
+        if (*b == '!') roll++;
+        else n++;
+    }
+    int rb = construct_rolled_back(p, name);
+    printf("[构式] %s 的合一应用：%zu 条生效 / %zu 条回滚%s\n", name,
+           rb ? 0 : n, roll, rb ? "（该构式已回滚）" : "");
+}
+
+static inline void construct_apply(AI *ai, const char *name, char words[][64], int nw) {
+    if (!ai || !ai->pool || !name || !*name) return;
+    if (!construct_enabled()) { printf("[构式] 关（AIP_NOCONSTRUCT=1；不执行）\n"); return; }
+    const char *off = getenv("AIP_NOAPPLY");
+    if (off && off[0]) { printf("[构式] apply 关（AIP_NOAPPLY=1）\n"); return; }
+    TokenPool *p = ai->pool;
+    char nm[128];
+    snprintf(nm, sizeof nm, "[构式:%.80s]", name);
+    Token *cn = pool_find(p, nm);
+    if (!cn) { printf("[构式] apply 失败：没有「%s」\n", name); return; }
+    if (construct_rolled_back(p, name)) { printf("[构式] apply 拒绝：%s 已回滚（不重写）\n", name); return; }
+    char slots[32][64];
+    int ns = 0;
+    for (size_t i = 0; i < cn->count && ns < 32; ++i) {
+        const AssocEntry *e = &token_assocs_ro(cn)[i];
+        if (!e->main || !e->main->name || strncmp(e->main->name, "[槽:", 5) != 0) continue;
+        const char *b = e->main->name + 5;
+        size_t bl = strlen(b);
+        if (bl && b[bl - 1] == ']') bl--;
+        snprintf(slots[ns++], sizeof slots[ns], "%.*s", (int)bl, b);
+    }
+    if (nw != ns) { printf("[构式] apply 失败：需要 %d 个槽，输入 %d 个词（不写图）\n", ns, nw); return; }
+    Token *wt[32];
+    for (int i = 0; i < ns; ++i) {
+        char canon[128]; int changed = 0;
+        wt[i] = concept_boundary_word(p, words[i], canon, sizeof canon, &changed);
+        if (!wt[i]) { printf("[构式] apply 失败：词「%s」不在图里（不写图）\n", words[i]); return; }
+    }
+    size_t n = 0;
+    char pre[128];
+    snprintf(pre, sizeof pre, "[应用:%.80s:", name);
+    for (size_t i = 0; i < p->count; ++i) {
+        Token *t = p->tokens[i];
+        if (t && t->name && strncmp(t->name, pre, strlen(pre)) == 0) n++;
+    }
+    char am[160];
+    snprintf(am, sizeof am, "[应用:%.80s:%zu]", name, n + 1);
+    Token *an = pool_token_intern(p, am);
+    if (!an) return;
+    an->birth_tick = 0; an->last_touch_tick = 0; an->next_seq = 0;
+    for (int i = 0; i < ns; ++i) {
+        int dup = 0;
+        for (size_t j = 0; j < an->count; ++j) if (token_assocs_ro(an)[j].main == wt[i]) dup = 1;
+        if (!dup && token_add_assoc_ex(an, wt[i], NULL) == 0) {
+            AssocEntry *e = &token_assocs(an)[an->count - 1];
+            e->role = ASSOC_ROLE_NONE; e->hits = 1;
+            e->birth_tick = 0; e->last_touch_tick = 0; e->n_tset = 0;
+        }
+    }
+    mkdir("_t", 0755);
+    FILE *f = fopen("_t/construct.tsv", "ab");
+    if (f) {
+        fprintf(f, "%ld\tapply\t%.60s\t%d\t%s\n", (long)time(NULL), name, ns,
+                name);
+        fclose(f);
+    }
+    printf("[构式] apply %s ⇒ %s（%d 条绑定边，普通标记，不写语义图）\n", name, am, ns);
+}
+
+static inline void construct_rollback(TokenPool *p, const char *name) {
+    if (!p || !name || !*name) return;
+    if (!construct_enabled()) { printf("[构式] 关（AIP_NOCONSTRUCT=1；不回滚）\n"); return; }
+    const char *off = getenv("AIP_NOAPPLY");
+    if (off && off[0]) { printf("[构式] rollback 关（AIP_NOAPPLY=1）\n"); return; }
+    char nm[128];
+    snprintf(nm, sizeof nm, "[应用:%.80s:!]", name);
+    Token *t = pool_token_intern(p, nm);
+    if (!t) return;
+    t->birth_tick = 0; t->last_touch_tick = 0;
+    mkdir("_t", 0755);
+    FILE *f = fopen("_t/construct.tsv", "ab");
+    if (f) { fprintf(f, "%ld\trollback\t%.60s\t0\t-\n", (long)time(NULL), name); fclose(f); }
+    printf("[构式] rollback %s ⇒ %s（后续 apply 拒绝）\n", name, nm);
+}
+
 static inline void construct_evidence(TokenPool *p, const char *name) {
     if (!p || !name) return;
     char nm[128];
@@ -371,6 +471,25 @@ static inline void construct_cmd(AI *ai, const char *arg) {
     TokenPool *p = ai ? ai->pool : NULL;
     if (!p) return;
     if (!construct_enabled()) { printf("[构式] 关（AIP_NOCONSTRUCT=1；语义路径不变）\n"); return; }
+    if (strncmp(arg, "apply ", 6) == 0 || strncmp(arg, "rollback ", 9) == 0 ||
+        strncmp(arg, "applied ", 8) == 0) {
+        int is_apply = strncmp(arg, "apply ", 6) == 0;
+        int is_rb = strncmp(arg, "rollback ", 9) == 0;
+        const char *rest = arg + (is_apply ? 6 : is_rb ? 9 : 8);
+        if (!is_apply && !is_rb) { construct_applied(p, rest); return; }
+        char buf[512];
+        snprintf(buf, sizeof buf, "%s", rest);
+        char words[32][64]; int nw = 0;
+        char *saveptr = NULL;
+        char *name = strtok_r(buf, " ", &saveptr);
+        if (!name) { printf("[构式] 用法：::construct apply <名> <词...> | rollback <名>\n"); return; }
+        if (is_rb) { construct_rollback(p, name); return; }
+        char *w = NULL;
+        while ((w = strtok_r(NULL, " ", &saveptr)) != NULL && nw < 32)
+            snprintf(words[nw++], sizeof words[nw], "%s", w);
+        construct_apply(ai, name, words, nw);
+        return;
+    }
     if (strncmp(arg, "evidence ", 9) == 0) { construct_evidence(p, arg + 9); return; }
     if (strncmp(arg, "adopt ", 6) == 0) { construct_adopt(ai, arg + 6); return; }
     if (strncmp(arg, "induce", 6) == 0 && (arg[6] == 0 || arg[6] == ' ')) {
