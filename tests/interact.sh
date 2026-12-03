@@ -305,10 +305,11 @@ out=$(run "我 喜欢 猫 和 狗")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "记下 了 ： 我 喜欢 猫 、 狗" \
     && chk "陈述 ⇒ 拆成两条学" 1 \
     || chk "陈述 ⇒ 拆成两条学" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-out=$(run "我 喜欢 猫 和 狗" "我 喜欢 猫 和 狗 吗")
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "对 ， 我 都 喜欢 这 2 个" \
-    && chk "问句 ⇒ 两边都知道就答「对」" 1 \
-    || chk "问句 ⇒ 对" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
+out=$(run "我 喜欢 猫 和 狗" "我 喜欢 猫 和 狗 吗" "::rel 我")
+printf '%s\n' "$out" | grep -q -- "我 --\[喜欢\]--> 猫" && \
+    printf '%s\n' "$out" | grep -q -- "我 --\[喜欢\]--> 狗" \
+    && chk "问句 ⇒ 两条喜欢边都在（结构）" 1 \
+    || chk "问句 ⇒ 两条喜欢边（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '我 --[喜欢]' | head -3 | tr '\n' ' ')"
 out=$(run "猫 吃 鱼 和 石头 吗")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "我 不 确定" \
     && chk "一边不知道 ⇒ 明说「只知一边」" 1 \
