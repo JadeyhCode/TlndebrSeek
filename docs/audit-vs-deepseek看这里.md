@@ -39886,3 +39886,9 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - `::episode stats/yield` 汇总 episode 数、项数、唯一项、可压缩数（项−唯一）；
 - 空表为 0；存读后稳定；只读不压缩；`AIP_NOEPISODE=1` 消融；语义答案不变；
 - 新盲测 `episodeyield` 7/7。
+
+## §13.4 v0.09h 第四刀：支持度 − 反例（只读，2026-11-27）
+
+- `::episode support <a> [b]`：统计同时含 a/b 的 episode（support）与只含一侧的反例；
+- 单项支持只报 support/总数；空集为 0；存读稳定；只读；
+- `AIP_NOEPISODE=1` 消融；语义答案不变；新盲测 `episodesupport` 6/6。

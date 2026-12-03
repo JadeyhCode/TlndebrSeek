@@ -27,6 +27,21 @@ static inline void episode_find(TokenPool *p,const char *item){
     if(!hits)printf("-（0 命中）");else printf("（%zu 命中）",hits);
     printf("\n");
 }
+static inline int episode_has(Token *e,const char *item){char want[96];snprintf(want,sizeof want,"[集项:%.60s]",item);for(size_t j=0;j<e->count;++j){const AssocEntry*x=&token_assocs_ro(e)[j];if(x->main&&x->main->name&&!strcmp(x->main->name,want))return 1;}return 0;}
+static inline void episode_support(TokenPool*p,const char*aa,const char*bb){
+    if(!p||!aa) return;
+    size_t sup=0,ca=0,cb=0,ne=0;
+    for(size_t i=0;i<p->count;++i){
+        Token*e=p->tokens[i];
+        if(!e||!e->name||strncmp(e->name,"[集:",5))continue;
+        ne++;
+        int a=episode_has(e,aa),b=bb?episode_has(e,bb):0;
+        if(bb){if(a&&b)sup++;else if(a)ca++;else if(b)cb++;}
+        else if(a)sup++;
+    }
+    if(bb)printf("[集] 支持 %s+%s：support=%zu 反例A=%zu 反例B=%zu 总=%zu\n",aa,bb,sup,ca,cb,ne);
+    else printf("[集] 支持 %s：support=%zu 反例A=0 反例B=0 总=%zu\n",aa,sup,ne);
+}
 static inline void episode_cmd(TokenPool *p,const char *arg){
     if(!p) return;
     if(!episode_enabled()){printf("[集] 关（AIP_NOEPISODE=1）\n");return;}
@@ -40,6 +55,7 @@ static inline void episode_cmd(TokenPool *p,const char *arg){
         return;
     }
     if(strncmp(arg,"set ",4)==0){char buf[512];snprintf(buf,sizeof buf,"%s",arg+4);char *sv=NULL;char *id=strtok_r(buf," ",&sv);if(!id){printf("[集] 用法：::episode set <id> <项...>\n");return;}char it[32][64];int n=0;char *w;while((w=strtok_r(NULL," ",&sv))&&n<32)snprintf(it[n++],sizeof it[n],"%s",w);episode_set(p,id,it,n);return;}
+    if(strncmp(arg,"support ",8)==0){char a[64]={0},b[64]={0};int n=sscanf(arg+8,"%63s %63s",a,b);if(n<1){printf("[集] 用法：::episode support <项> [项]\n");return;}episode_support(p,a,n>=2?b:NULL);return;}
     if(strncmp(arg,"find ",5)==0){episode_find(p,arg+5);return;}
     if(strncmp(arg,"show ",5)==0){char nm[96];snprintf(nm,sizeof nm,"[集:%.60s]",arg+5);Token*e=pool_find(p,nm);if(!e){printf("[集] 没有 %s\n",arg+5);return;}printf("[集] %s：",arg+5);int any=0;for(size_t i=0;i<e->count;++i){const AssocEntry*x=&token_assocs_ro(e)[i];if(!x->main||!x->main->name||strncmp(x->main->name,"[集项:",8))continue;const char*b=x->main->name+8;size_t bl=strlen(b);if(bl&&b[bl-1]==']')bl--;printf("%s%.*s",any?" ":"",(int)bl,b);any=1;}if(!any)printf("-");printf("\n");return;}
     printf("[集] 用法：::episode set/show/stats\n");
