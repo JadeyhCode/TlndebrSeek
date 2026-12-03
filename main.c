@@ -596,6 +596,7 @@ typedef enum {
     CMD_DIM,
     CMD_REALIZE,
     CMD_LINEAR,
+    CMD_DISCOURSE,
     CMD_EFFECT,
     CMD_ROLECHECK,
     CMD_SISPLIT,
@@ -858,6 +859,8 @@ static const CmdDef CMDS[] = {
       "实现模板（v0.09g §12.4）：::realize set 属于 {主语} 属于 {宾语}；show/apply/stats；只做模板渲染、不接回复；AIP_NOREALIZE=1 消融", CMD_REALIZE },
     { "linear", "set <关系> <项...>|show <关系>|stats", 1, "基本",
       "线性化（v0.09g §12.5）：::linear set 属于 猫 动物；[线性:..] 普通标记存顺序；show/stats；只读表示、不接生成；AIP_NOLINEAR=1 消融", CMD_LINEAR },
+    { "discourse", "set <因果|转折|并列|递进> <句id> <句id>|show <关系>|stats", 1, "基本",
+      "话语关系（v0.09g §12.6）：::discourse set 因果 1 2；[话系:..] 普通标记连两句话语节点；show/stats；只读表示、不接生成；AIP_NODISCOURSE=1 消融", CMD_DISCOURSE },
     { "plan", "[run] <问句>", 1, "基本",
       "流程策略（§7.048）：按任务类型选步骤顺序（gap/local/paper/ask/sym/refuse…），::plan run 只执行安全的本地一步并记账 _t/plans.tsv", CMD_PLAN },
     { "gap", "<问句>", 1, "基本",
@@ -6847,6 +6850,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 relbeh_show(a->brain, arg ? arg : "");
+                continue;
+            }
+            case CMD_DISCOURSE: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                discourse_cmd(a->brain->pool, arg ? arg : "");
                 continue;
             }
             case CMD_LINEAR: {
