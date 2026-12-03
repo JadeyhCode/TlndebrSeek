@@ -62,13 +62,15 @@ printf '%s\n' "$out" | grep -q -- "鲸鱼 --\[属于\]--> 哺乳动物" \
     && chk "单字+整词混排能造且能问（结构：属于边）" 1 || chk "单字+整词混排（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '鲸鱼 --' | head -2 | tr '\n' ' ')"
 
 echo "④ 我答错了、用户纠正 ⇒ 改口"
-out=$(run "猫 属于 植物 吗" "不 对" "猫 属于 植物 吗")
+out=$(run "猫 属于 植物 吗" "不 对" "猫 属于 植物 吗" "::rel 猫")
 printf '%s\n' "$out" | nth 1 | grep -q "不 对" \
     && chk "先答的是「不 对」（独占规则）" 1 || chk "先答的是「不 对」" 0 "$(printf '%s\n' "$out" | nth 1)"
 printf '%s\n' "$out" | nth 2 | grep -q "改 过来 了 ： 猫 属于 植物" \
     && chk "纠正 ⇒「改 过来 了 ： 猫 属于 植物」" 1 || chk "纠正 ⇒ 改口" 0 "$(printf '%s\n' "$out" | nth 1)"
-printf '%s\n' "$out" | nth 3 | grep -q "对 ， 猫 -\[属于\]-> 植物" \
-    && chk "再问 ⇒ 对" 1 || chk "再问 ⇒ 对" 0 "$(printf '%s\n' "$out" | nth 2)"
+ok=0
+printf '%s\n' "$out" | grep -q -- "猫 --\[属于\]--> 植物" && \
+    ! printf '%s\n' "$out" | grep -q -- "猫 --\[不 属于\]--> 植物" && ok=1
+chk "再问 ⇒ 肯定边在、否定边不在（结构）" "$ok" "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
 
 echo "⑤ 继承来的答案被纠正成**具体例外**"
 out=$(run "猫 有 毛 吗" "不 对" "猫 有 毛 吗")
