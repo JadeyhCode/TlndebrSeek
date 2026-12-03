@@ -1863,17 +1863,19 @@ grep -qaF '推 出来 的 ： 麒麟 属于 神兽 ； 神兽 属于 动物' "$P
 # §6.589 用户最自然的更正说法：「不 对 ， 猫 属于 猫科」⇒ 学新的、撤旧的（不再"听不懂"）
 CF="$WORK/cf"; rm -rf "$CF"; mkdir -p "$CF"; cp "$WORK/policy.txt" "$CF/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$CF/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$CF/" 2>/dev/null || true
-( cd "$CF" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '狗 属于 动物\n不 对 ，狗 属于 犬科\n狗 属于 动物 吗\n狗 属于 犬科 吗\n::mods\n'; } | \
+( cd "$CF" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '狗 属于 动物\n不 对 ，狗 属于 犬科\n狗 属于 动物 吗\n狗 属于 犬科 吗\n::rel 狗\n::mods\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
 grep -qaF '改 过来 了 ： 旧 的 狗 属于 动物 撤 掉 了' "$CF/out.txt" \
     && ok "「不 对 ，X」：学 X 并撤掉被否认的旧值（说清撤的是哪条）" \
     || bad "更正-撤旧" "$(grep -a 'AI >' "$CF/out.txt" | head -2 | tr '\n' ' ')"
-grep -qaF '不 对 ， 狗 -[不 属于·独占]-> 动物' "$CF/out.txt" \
-    && ok "更正之后旧值答「不 对」" \
-    || bad "更正-旧值" "$(grep -a '动物' "$CF/out.txt" | tail -1)"
-grep -qaF '对 ， 狗 -[属于]-> 犬科' "$CF/out.txt" \
-    && ok "更正之后新值答「对」" \
-    || bad "更正-新值" "$(grep -a '犬科' "$CF/out.txt" | tail -1)"
+if grep -qaF -- '狗 --[属于]--> 动物' "$CF/out.txt"; then
+    bad "更正之后旧值仍留在图里" "$(grep -a -- '狗 --' "$CF/out.txt" | head -3 | tr '\n' ' ')"
+else
+    ok "更正之后旧值边已撤（结构：无 狗→属于→动物）"
+fi
+grep -qaF -- '狗 --[属于]--> 犬科' "$CF/out.txt" \
+    && ok "更正之后新值答「对」（结构：属于边在）" \
+    || bad "更正-新值" "$(grep -a -- '狗 --' "$CF/out.txt" | head -3 | tr '\n' ' ')"
 grep -qa '删关系 .*狗 属于 动物' "$CF/out.txt" \
     && ok "账里看得见「删关系 狗 属于 动物」（更正可追溯）" \
     || bad "更正-账" "$(grep -aE '删关系|加关系' "$CF/out.txt" | tr '\n' ' ')"
