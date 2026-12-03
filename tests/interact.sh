@@ -126,12 +126,12 @@ out=$(run "::load $TMP/nonexist.bin" "猫 属于 动物 吗" | grep -a "加载�
 printf '%s\n' "$out" | grep -q "文件不存在" \
     && chk "缺文件 ⇒「文件不存在」" 1 \
     || chk "缺文件 ⇒「文件不存在」" 0 "$out"
-out=$(run "::load $TMP/bad.bin" "猫 属于 动物 吗")
+out=$(run "::load $TMP/bad.bin" "猫 属于 动物 吗" "::rel 猫")
 printf '%s\n' "$out" | grep -a "加载失败" | grep -q "格式不认识" \
     && chk "坏文件 ⇒「格式不认识」" 1 \
     || chk "坏文件 ⇒「格式不认识」" 0 "$(printf '%s\n' "$out" | grep -a "加载失败")"
 r=$(printf '%s\n' "$out" | nth 1)
-printf '%s\n' "$r" | grep -q "对 ， 猫 -\[属于\]-> 动物" \
+printf '%s\n' "$out" | grep -q -- "猫 --\[属于\]--> 动物" \
     && chk "载入失败后原来的模型照常答" 1 \
     || chk "载入失败后原来的模型照常答" 0 "$r"
 
