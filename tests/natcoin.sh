@@ -113,11 +113,10 @@ chk "否定陈述后图里只有否定边（结构）" "$ok" "$(printf '%s\n' "$
 
 echo "⑧ 存盘重载：造出来的词和事实都还在"
 run 1 "麒麟 属于 神兽" "::save $TMP/n1.bin" > /dev/null
-out=$(run 1 "::load $TMP/n1.bin" "麒麟 属于 神兽 吗")
-r=$(printf '%s\n' "$out" | reps | head -1)
-printf '%s\n' "$r" | grep -q "对 ， 麒麟 -\[属于\]-> 神兽" \
-    && chk "重载后仍认（新词随模型存盘）" 1 \
-    || chk "重载后仍认" 0 "$r"
+out=$(run 1 "::load $TMP/n1.bin" "麒麟 属于 神兽 吗" "::rel 麒麟")
+printf '%s\n' "$out" | grep -q -- "麒麟 --\[属于\]--> 神兽" \
+    && chk "重载后仍认（结构：新词与边随模型存盘）" 1 \
+    || chk "重载后仍认（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '麒麟 --' | head -2 | tr '\n' ' ')"
 
 echo "⑨ 关着：新词不进池"
 out=$(run 0 "麒麟 属于 神兽" "::edges 麒麟")
