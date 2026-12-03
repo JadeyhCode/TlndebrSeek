@@ -48,11 +48,13 @@ printf '%s\n' "$out" | grep -q -- "麒麟 --\[属于\]--> 神兽" \
     && chk "再问 ⇒ 属于边在（结构）" 1 || chk "再问 ⇒ 属于边在（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '麒麟 --' | head -2 | tr '\n' ' ')"
 
 echo "② 自然说法否定：企鹅 不 属于 鸟"
-out=$(run "企鹅 不 属于 鸟" "企鹅 属于 鸟 吗")
+out=$(run "企鹅 不 属于 鸟" "企鹅 属于 鸟 吗" "::rel 企鹅")
 printf '%s\n' "$out" | nth 1 | grep -q "记下 了 ： 企鹅 不 属于 鸟" \
     && chk "记成否定" 1 || chk "记成否定" 0 "$(printf '%s\n' "$out" | nth 1)"
-printf '%s\n' "$out" | nth 2 | grep -q "不 对 ， 企鹅 -\[不 属于\]-> 鸟" \
-    && chk "问肯定的 ⇒ 不 对" 1 || chk "问肯定的 ⇒ 不 对" 0 "$(printf '%s\n' "$out" | nth 1)"
+ok=0
+printf '%s\n' "$out" | grep -q -- "企鹅 --\[不 属于\]--> 鸟" && \
+    ! printf '%s\n' "$out" | grep -q -- "企鹅 --\[属于\]--> 鸟" && ok=1
+chk "问肯定的 ⇒ 只有否定边（结构）" "$ok" "$(printf '%s\n' "$out" | grep -a -- '企鹅 --' | head -3 | tr '\n' ' ')"
 
 echo "③ 长新词：鲸鱼 属于 哺乳动物"
 out=$(run "鲸鱼 属于 哺乳动物" "鲸鱼 属于 哺乳动物 吗")
