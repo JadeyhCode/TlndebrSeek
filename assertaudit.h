@@ -9,9 +9,19 @@
 #include <stdlib.h>
 #include <dirent.h>
 static inline int assertaudit_enabled(void){const char*o=getenv("AIP_NOASSERTAUDIT");return !(o&&o[0]);}
+static inline void assertaudit_list(const char*dir){
+    if(!assertaudit_enabled()){printf("[断言] 关（AIP_NOASSERTAUDIT=1）\n");return;}
+    DIR*d=opendir(dir);if(!d){printf("[断言] 目录打不开 %s\n",dir);return;}
+    struct dirent*de;printf("[断言] %s 逐文件词面候选：\n",dir);
+    while((de=readdir(d))){size_t l=strlen(de->d_name);if(l<=3||strcmp(de->d_name+l-3,".sh"))continue;char path[512];snprintf(path,sizeof path,"%s/%s",dir,de->d_name);FILE*f=fopen(path,"rb");if(!f)continue;char line[1024];size_t w=0;
+        while(fgets(line,sizeof line,f))if(strstr(line,"grep")&&(strstr(line,"对")||strstr(line,"不对")||strstr(line,"是")||strstr(line,"否")))w++;
+        fclose(f);if(w)printf("  %-28s %zu\n",de->d_name,w);}
+    closedir(d);
+}
 static inline void assertaudit_cmd(const char*dir){
     if(!assertaudit_enabled()){printf("[断言] 关（AIP_NOASSERTAUDIT=1）\n");return;}
     if(!dir||!*dir)dir="tests";
+    if(!strncmp(dir,"list",4)){const char*dp=dir+4;while(*dp==' ')dp++;assertaudit_list(*dp?dp:"tests");return;}
     DIR*d=opendir(dir);if(!d){printf("[断言] 目录打不开 %s\n",dir);return;}
     size_t shf=0,blind=0,word=0,grep=0;struct dirent*de;
     while((de=readdir(d))){size_t l=strlen(de->d_name);char path[512];snprintf(path,sizeof path,"%s/%s",dir,de->d_name);

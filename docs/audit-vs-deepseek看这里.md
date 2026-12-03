@@ -39959,3 +39959,9 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - 新增 `assertaudit.h`：`::assertaudit [tests]` 统计 shell 套件、`grep` 行、词面候选、`*_blind.py` 数量；
 - 为“272 套词面断言→结构等价”提供迁移清单；只读、不执行；
 - 缺目录明确失败；`AIP_NOASSERTAUDIT=1` 消融；语义答案不变；新盲测 `assertaudit` 6/6。
+
+## §14.10 v0.09i 第十刀：逐文件断言清单（2026-11-27）
+
+- `::assertaudit list [dir]` 逐文件列出 shell 套件中的词面候选行数（只列有候选的文件）；
+- 供“272 套词面断言→结构等价”分批迁移；只读、不执行；
+- `AIP_NOASSERTAUDIT=1` 消融；语义答案不变；新盲测 `assertlist` 6/6。
