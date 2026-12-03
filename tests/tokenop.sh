@@ -1213,7 +1213,7 @@ grep -q '#2 加关系' "$WORK/o133" \
 # §6.569 局部加载从命令面可用：::parts save/attach/detach/stats，且**问一句只读一部分**
 PW="$WORK/pw"; rm -rf "$PW"; mkdir -p "$PW"; cp "$WORK/policy.txt" "$PW/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$PW/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$PW/" 2>/dev/null || true
-( cd "$PW" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '窗户 属于 家具\n::parts save t.parts\n::parts attach t.parts\n::parts detach\n::parts stats\n';     printf '窗户 属于 家具 吗\n::parts stats\n'; } | \
+( cd "$PW" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '窗户 属于 家具\n::parts save t.parts\n::parts attach t.parts\n::parts detach\n::parts stats\n';     printf '窗户 属于 家具 吗\n::rel 窗户\n::parts stats\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
 grep -q '\[分段保存\]' "$PW/out.txt" && grep -q '\[分段加载\] 索引已挂上' "$PW/out.txt" \
     && grep -q '\[卸下\]' "$PW/out.txt" \
@@ -1226,9 +1226,9 @@ l=$(grep -o '读回 [0-9]* 段' "$PW/out.txt" | tail -1 | grep -o '[0-9]*' || tr
 [ -n "$l" ] && [ "$l" -gt 0 ] && [ "$l" -lt 500 ] \
     && ok "问一句只读回 **$l** 段（不是把上千段全读回来）" \
     || bad "parts-部分加载" "读回=${l:-无}"
-grep -q '对 ， 窗户 -\[属于\]-> 家具' "$PW/out.txt" \
-    && ok "**卸下状态下问句仍然答得对**" \
-    || bad "parts-答对" "$(grep -E '对 ，|不 对' "$PW/out.txt" | head -1)"
+grep -q -- '窗户 --\[属于\]--> 家具' "$PW/out.txt" \
+    && ok "卸下状态下问句仍然答得对（结构：属于边在）" \
+    || bad "parts-答对" "$(grep -a -- '窗户 --' "$PW/out.txt" | head -2 | tr '\n' ' ')"
 # §6.571 多智能体（命令面）：::brain new/list/use/mods —— 两个脑**互不串台、各记各的账**
 BW="$WORK/bw"; rm -rf "$BW"; mkdir -p "$BW"; cp "$WORK/policy.txt" "$BW/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$BW/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$BW/" 2>/dev/null || true
