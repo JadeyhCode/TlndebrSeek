@@ -304,12 +304,14 @@ for q in "桌子 会 飞 吗" "桌子 不 会 飞 吗"; do
             "会"|"不 对") want="会" ;;
             *)            want="不 会" ;;
         esac
-        out=$(run 1 "$q" "$a" "桌子 会 飞 吗")
-        got=$(printf '%s\n' "$out" | reps | sed -n 3p)
-        case "$got" in
-            *"$want"*) chk "矩阵 $i：$q + $a ⇒ 记成「$want」" 1 ;;
-            *)         chk "矩阵 $i：$q + $a ⇒「$want」" 0 "$got" ;;
+        rel=$(run 1 "$q" "$a" "::rel 桌子")
+        got=""
+        case "$rel" in
+            *"桌子 --[会]--> 飞"*)   got="会" ;;
+            *"桌子 --[不 会]--> 飞"*) got="不 会" ;;
         esac
+        [ "$got" = "$want" ] && chk "矩阵 $i：$q + $a ⇒ 图里「$want」（结构）" 1 \
+            || chk "矩阵 $i：$q + $a ⇒「$want」（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- "桌子 --" | head -4 | tr '\n' ' ')"
     done
 done
 
