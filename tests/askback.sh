@@ -243,10 +243,10 @@ printf '%s\n' "$out" | reps | sed -n 1p | grep -q "属于·继承" \
 printf '%s\n' "$out" | reps | sed -n 2p | grep -q "改 过来 了 ： 猫 不 有 毛" \
     && chk "纠正写成具体事实（猫 不 有 毛）" 1 \
     || chk "纠正写成具体事实" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-r=$(printf '%s\n' "$out" | reps | sed -n 3p)
-printf '%s\n' "$r" | grep -q "不 对 ， 猫 -\[不 有\]-> 毛" \
-    && chk "再问 ⇒ 具体事实压过继承" 1 \
-    || chk "再问 ⇒ 具体事实压过继承" 0 "$r"
+r=$(run 1 "猫 有 毛 吗" "不 对" "猫 有 毛 吗" "::rel 猫")
+printf '%s\n' "$r" | grep -q -- "猫 --\[不 有\]--> 毛" \
+    && chk "再问 ⇒ 图里有具体否定例外（结构）" 1 \
+    || chk "再问 ⇒ 图里有具体否定例外（结构）" 0 "$(printf '%s\n' "$r" | grep -a -- "毛" | head -3 | tr '\n' ' ')"
 
 echo "㉑ §6.188 追问能跨存盘：挂起 → ::save → 新进程 ::load → 回一句照样教"
 run 1 "狗 会 唱歌 吗" "::save $TMP/pend.bin" > /dev/null
