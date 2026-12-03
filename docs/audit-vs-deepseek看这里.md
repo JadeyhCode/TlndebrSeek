@@ -39904,3 +39904,9 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - `::episode audit` 只读检查每个 episode 至少一项、项标记可解析；
 - 空表/记录后/存读后均 **0 违规**；`AIP_NOEPISODE=1` 消融；语义答案不变；
 - 新盲测 `episodeaudit` 6/6。h 线闭环。
+
+## §14.1 v0.09i 第一刀：发布自检快照（2026-11-27）
+
+- `::releasecheck` 只读报 `AIP_VERSION=0.09b`、`MODEL_VERSION=18`、`IR_FRONT=3`；
+- 明确标注 `status=snapshot`，不等同发布验收；`AIP_NORELEASECHECK=1` 消融；
+- 语义答案不变；新盲测 `releasecheck` 5/5。旧档读分支收尾留到后续轮次。
