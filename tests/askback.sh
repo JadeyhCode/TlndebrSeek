@@ -137,10 +137,11 @@ out=$(run 1 "猫 属于 动物 吗" "今天 天气 很 好" "不 对" "猫 属�
 printf '%s\n' "$out" | reps | grep -q "改 过来 了" \
     && chk "追问只等一轮（插话后不纠正）" 0 "$(printf '%s\n' "$out" | reps | grep "改 过来 了")" \
     || chk "追问只等一轮（插话后不纠正）" 1
-a=$(printf '%s\n' "$out" | reps | sed -n 4p)
-printf '%s\n' "$a" | grep -q "^对 ，" \
-    && chk "插话之后知识没被改" 1 \
-    || chk "插话之后知识没被改" 0 "$a"
+rel=$(run 1 "猫 属于 动物 吗" "今天 天气 很 好" "不 对" "猫 属于 动物 吗" "::rel 猫")
+ok=0
+printf '%s\n' "$rel" | grep -q -- "猫 --\[属于\]--> 动物" && \
+    ! printf '%s\n' "$rel" | grep -q -- "猫 --\[不 属于\]--> 动物" && ok=1
+chk "插话之后知识没被改（结构）" "$ok" "$(printf '%s\n' "$rel" | grep -a -- "猫 --" | head -4 | tr '\n' ' ')"
 
 echo "⑫ 开：我答「不对」、用户回「对」⇒ 确认**否定**那条（极性不能弄反）"
 out=$(run 1 "猫 属于 植物 吗" "对" "猫 属于 植物 吗")
