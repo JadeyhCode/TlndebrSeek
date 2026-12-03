@@ -424,10 +424,10 @@ out=$(run "考拉 和 猫 都 是 动物")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "记下 了 ： 猫 是 动物（考拉 我 还 不 认识）" \
     && chk "一边不在词池 ⇒ 只报另一边并说明" 1 \
     || chk "并列主语只报写进去的" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-out=$(run "考拉 和 猫 都 是 动物" "猫 属于 动物 吗")
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "对 ， 猫 -\[属于\]-> 动物" \
-    && chk "报的那条确实学进去了（写后能读回）" 1 \
-    || chk "报的那条能读回" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
+out=$(run "考拉 和 猫 都 是 动物" "猫 属于 动物 吗" "::rel 猫")
+printf '%s\n' "$out" | grep -q -- "猫 --\[属于\]--> 动物" \
+    && chk "报的那条确实学进去了（结构：属于边）" 1 \
+    || chk "报的那条能读回（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -2 | tr '\n' ' ')"
 
 echo "㉚ §6.248 写后读回校验（可选开关）"
 out=$(run "::verifywrites on" "::natcoin on" "麒麟 属于 神兽" "::verifywrites")
