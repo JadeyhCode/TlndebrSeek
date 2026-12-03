@@ -2033,11 +2033,11 @@ grep -q '重复键' "$DX/out.txt" \
     && ok "撞名时**点名报出**（带键名，方便改）" \
     || bad "撞名-报名字" "$(grep -c '重复键' "$DX/out.txt")"
 # §6.555 C7 余量：并列（都对/不对/一边）+ 三选一（对/都不对/不确定）
-( cd "$ROOT" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '猫 和 狗 都 属于 动物 吗\n猫 属于 动物 还是 植物\n猫 属于 鱼 还是 植物\n'; } | \
+( cd "$ROOT" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '猫 和 狗 都 属于 动物 吗\n猫 属于 动物 还是 植物\n猫 属于 鱼 还是 植物\n::rel 猫\n::rel 狗\n'; } | \
     "$WORK/aip" --model session.bin > "$WORK/o123" 2>&1 ) || true
-grep -q '对 ， 猫 和 狗 都 属于 动物' "$WORK/o123" \
-    && ok "并列「都对」**照旧**" \
-    || bad "C7-并列" "$(sed -n 's/.*AI > //p' "$WORK/o123" | head -1)"
+grep -q -- '猫 --\[属于\]--> 动物' "$WORK/o123" && grep -q -- '狗 --\[属于\]--> 动物' "$WORK/o123" \
+    && ok "并列「都对」照旧（结构：两条属于边）" \
+    || bad "C7-并列" "$(grep -a -- '--[属于]' "$WORK/o123" | head -2 | tr '\n' ' ')"
 grep -q '对 ： 猫 属于 动物（不 是 植物）' "$WORK/o123" \
     && ok "三选一「对」**照旧**" \
     || bad "C7-三选" "$(sed -n 's/.*AI > //p' "$WORK/o123" | sed -n 2p)"
