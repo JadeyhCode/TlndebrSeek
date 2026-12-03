@@ -591,6 +591,7 @@ typedef enum {
     CMD_BYTES,
     CMD_MERGE,
     CMD_CONSTRUCT,
+    CMD_QUANT,
     CMD_EFFECT,
     CMD_ROLECHECK,
     CMD_SISPLIT,
@@ -843,6 +844,8 @@ static const CmdDef CMDS[] = {
       "受控合并（v0.09e §10.3）：落 [合:<a><b>] 普通标记并记 _t/merge.tsv；不改词形；log 看日志、replay 幂等回放；AIP_NOMERGE=1 消融", CMD_MERGE },
     { "construct", "define <名> <槽...>|stats|<名>", 1, "基本",
       "构式（v0.09f §11.1）：::construct define 及物 主语 动词 宾语 定义 [构式:..]/[槽:..]；stats/<名> 查看；首版不自动归纳/不合一；AIP_NOCONSTRUCT=1 消融", CMD_CONSTRUCT },
+    { "quant", "set <每|所有|有些> <名词>|stats|<量词>", 1, "基本",
+      "量词辖域（v0.09g §12.1）：::quant set 每 猫 登记 [量:..]/[域:..] 普通边；stats/<量词> 查看；只读表示、不推理；AIP_NOQUANT=1 消融", CMD_QUANT },
     { "plan", "[run] <问句>", 1, "基本",
       "流程策略（§7.048）：按任务类型选步骤顺序（gap/local/paper/ask/sym/refuse…），::plan run 只执行安全的本地一步并记账 _t/plans.tsv", CMD_PLAN },
     { "gap", "<问句>", 1, "基本",
@@ -6832,6 +6835,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 relbeh_show(a->brain, arg ? arg : "");
+                continue;
+            }
+            case CMD_QUANT: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                quant_cmd(a->brain->pool, arg ? arg : "");
                 continue;
             }
             case CMD_CONSTRUCT: {
