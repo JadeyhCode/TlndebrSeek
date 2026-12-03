@@ -218,10 +218,10 @@ printf '%s\n' "$out" | grep -q "丢掉了挂着的追问" \
     || chk "clear 回显状态" 0
 
 echo "⑲ §6.174 问句里含新词（恐龙 会 飞 吗）：回一句就造词 + 学"
-out=$(run 1 "恐龙 会 飞 吗" "会" "恐龙 会 飞 吗")
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "记下 了 ： 恐龙 会 飞" \
-    && chk "回「会」⇒ 造词 + 记成肯定" 1 \
-    || chk "回「会」⇒ 造词 + 记成肯定" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
+out=$(run 1 "恐龙 会 飞 吗" "会" "恐龙 会 飞 吗" "::rel 恐龙")
+printf '%s\n' "$out" | grep -q -- "恐龙 --\[会\]--> 飞" \
+    && chk "回「会」⇒ 造词 + 关系边（结构）" 1 \
+    || chk "回「会」⇒ 造词 + 关系边（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- "恐龙" | head -3 | tr '\n' ' ')"
 a=$(printf '%s\n' "$out" | reps | sed -n 3p)
 printf '%s\n' "$a" | grep -q "对 ， 恐龙 -\[会\]-> 飞" \
     && chk "再问 ⇒ 对" 1 \
