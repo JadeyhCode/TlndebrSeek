@@ -166,6 +166,7 @@ constructaudit|python3 tools/constructaudit_blind.py
 quantseam|python3 tools/quantseam_blind.py
 negseam|python3 tools/negseam_blind.py
 dimseam|python3 tools/dimseam_blind.py
+realizeseam|python3 tools/realizeseam_blind.py
 # 切分可选：拆解 / 合并 / 中转词容错 / 碎片护栏（本机实测 3.8s）
 segmentation|sh tests/segmentation.sh
 # 反事实：假设世界可推、不越界、能外推、**绝不进图**（本机实测 3.6s）
