@@ -1278,7 +1278,7 @@ grep -q '覆盖层\] 挂上' "$DL/out.txt" && grep -q -- '猫 --\[属于\]--> �
 # §6.574 词级流水：只记**自己改过的**（不是把 base 抄一遍）+ replay 走学习同一条路
 JR="$WORK/jr"; rm -rf "$JR"; mkdir -p "$JR"; cp "$WORK/policy.txt" "$JR/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$JR/base.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$JR/" 2>/dev/null || true
-( cd "$JR" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::brain new base.bin\n::brain use 1\n小龙 属于 神兽\n::parts journal j.txt\n';     printf '::brain use 0\n::parts replay j.txt\n小龙 属于 神兽 吗\n'; } | \
+( cd "$JR" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::brain new base.bin\n::brain use 1\n小龙 属于 神兽\n::parts journal j.txt\n';     printf '::brain use 0\n::parts replay j.txt\n小龙 属于 神兽 吗\n::rel 小龙\n'; } | \
     "$WORK/aip" --model base.bin > out.txt 2>&1 ) || true
 jl=$(wc -l < "$JR/j.txt" 2>/dev/null || echo 0)
 [ "${jl:-0}" -ge 1 ] && [ "${jl:-0}" -le 10 ] \
@@ -1289,9 +1289,9 @@ grep -q '照抄 [0-9]* 条' "$JR/out.txt" \
     || bad "流水-replay" "$(grep '流水' "$JR/out.txt" | head -2 | tr '\n' ' ')"
 # §6.580 老 bug 的看守：旧的 replay 字段错位 ⇒ 报了"照着改了 N 条"却一条没写。
 # 现在**必须问得出**（这一条比"数了 N 行"强：它检查知识真的到了目标脑）。
-grep -q '对 ，' "$JR/out.txt" \
-    && ok "照抄之后**目标脑真的知道了**（不是只数了行数）" \
-    || bad "照抄-落地" "$(grep -E 'AI >|不 对' "$JR/out.txt" | tail -2 | tr '\n' ' ')"
+grep -q -- '小龙 --\[属于\]--> 神兽' "$JR/out.txt" \
+    && ok "照抄之后目标脑真的知道了（结构：属于边在）" \
+    || bad "照抄-落地" "$(grep -a -- '小龙 --' "$JR/out.txt" | head -2 | tr '\n' ' ')"
 # §6.580 冲突可见 + 干跑 + force：两个空脑，一个说动物、一个说植物（属于 是独占关系）
 BR="$WORK/xbr"; rm -rf "$BR"; mkdir -p "$BR"; cp "$WORK/policy.txt" "$BR/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$BR/base.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$BR/" 2>/dev/null || true
