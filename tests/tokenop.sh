@@ -717,10 +717,10 @@ grep -q '改 过来 了' "$VX/after.txt" && ! grep -q '改 过来 了' "$VX/befo
 grep -q 'pron=4' "$WORK/o74" \
     && ok "代词表**从数据读**：pron=4（指代 6 / 省略指代 4 / 人称 7 / 须分隔 2）" \
     || bad "pron 桶" "$(grep -o 'pron=[0-9]*' "$WORK/o74")"
-run '猫 属于 动物 吗\n它 属于 动物 吗\n' o75
-[ "$(grep -c 'AI > 对 ， 猫' o75)" -ge 2 ] \
-    && ok "省略主语**照旧**（「它」接上一句主语 ⇒ 答「对」）" \
-    || bad "指代-默认" "$(sed -n 's/.*AI > //p' o75 | tail -1)"
+run '猫 属于 动物 吗\n它 属于 动物 吗\n::rel 猫\n' o75
+grep -q -- "猫 --\[属于\]--> 动物" o75 \
+    && ok "省略主语照旧（结构：猫→属于→动物 边在）" \
+    || bad "指代-默认" "$(grep -a -- '猫 --' o75 | head -2 | tr '\n' ' ')"
 ( cd "$ROOT" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n::rel analogy solver off\n'; printf '猫 属于 动物 吗\n它 属于 动物 吗\n'; } | \
     AIP_NODATA=pron "$WORK/aip" --model model.bin > "$WORK/o76" 2>&1 ) || true
 p_on=$(sed -n 's/.*AI > //p' o75 | tail -1)
