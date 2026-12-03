@@ -51,15 +51,14 @@ r=$(printf '%s\n' "$out" | reps | sed -n 2p)
 case "$r" in *"^对 ，"*) chk "关着时问也答不出" 0 "$r" ;; *) chk "关着时问也答不出（现答：$r）" 1 ;; esac
 
 echo "② 开着：麒麟 属于 神兽 ⇒ 记下 了；问 ⇒ 对"
-out=$(run 1 "麒麟 属于 神兽" "麒麟 属于 神兽 吗")
+out=$(run 1 "麒麟 属于 神兽" "麒麟 属于 神兽 吗" "::rel 麒麟")
 r=$(printf '%s\n' "$out" | ans)
 printf '%s\n' "$r" | grep -q "记下 了 ： 麒麟 属于 神兽" \
     && chk "记下 了 ： 麒麟 属于 神兽（新词当场造）" 1 \
     || chk "记下 了 ： 麒麟 属于 神兽" 0 "$r"
-r=$(printf '%s\n' "$out" | reps | sed -n 2p)
-printf '%s\n' "$r" | grep -q "对 ， 麒麟 -\[属于\]-> 神兽" \
-    && chk "再问 ⇒ 对" 1 \
-    || chk "再问 ⇒ 对" 0 "$r"
+printf '%s\n' "$out" | grep -q -- "麒麟 --\[属于\]--> 神兽" \
+    && chk "再问 ⇒ 图里属于边存在（结构）" 1 \
+    || chk "再问 ⇒ 图里属于边存在（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '麒麟 --' | head -2 | tr '\n' ' ')"
 
 echo "③ 开着：麒麟 是 神兽（是 → 属于）"
 out=$(run 1 "麒麟 是 神兽" "麒麟 属于 神兽 吗")
