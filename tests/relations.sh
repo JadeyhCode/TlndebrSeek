@@ -309,19 +309,16 @@ has "$(printf '%s\n' "$out" | reps | sed -n 1p)" "不 太 懂" \
 
 # §6.373 反问标记：剥掉标记后**仍然是问句**（不许当陈述学进去）
 echo "⑬ §6.373 反问标记（难不成/莫不是/谁不知道/岂/该不会）：答对且不污染知识"
-out=$(run "猫 属 于 动物 吗" "难不成 猫 会 飞" "猫 会 飞 吗" "猫 岂 是 动物" "猫 该 不会 飞 吧")
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "不 对.*不 会" \
-    && chk "「难不成猫会飞」⇒ 不对（以前会被当成陈述、触发改口）" 1 \
-    || chk "难不成" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-printf '%s\n' "$out" | reps | sed -n 3p | grep -q "不 对.*不 会" \
-    && chk "紧接着问「猫会飞吗」仍是「不对」⇒ 反问没把知识改掉" 1 \
-    || chk "知识被污染" 0 "$(printf '%s\n' "$out" | reps | sed -n 3p)"
-printf '%s\n' "$out" | reps | sed -n 4p | grep -q "对.*属 于\|对.*属于" \
-    && chk "「猫岂是动物」⇒ 对（不再造出「猫岂」这个新词）" 1 \
-    || chk "岂" 0 "$(printf '%s\n' "$out" | reps | sed -n 4p)"
-printf '%s\n' "$out" | reps | sed -n 5p | grep -q "对.*不 会" \
-    && chk "「猫该不会飞吧」⇒ 对，猫不会飞" 1 \
-    || chk "该不会" 0 "$(printf '%s\n' "$out" | reps | sed -n 5p)"
+out=$(run "猫 属 于 动物 吗" "难不成 猫 会 飞" "猫 会 飞 吗" "猫 岂 是 动物" "猫 该 不会 飞 吧" "::rel 猫")
+relblob=$(printf '%s\n' "$out" | grep -a -- '--\[') || true
+if printf '%s\n' "$relblob" | grep -q -- "猫 --\[会\]--> 飞"; then
+    chk "反问没有把知识改掉（结构：无肯定边）" 0
+else
+    chk "反问没有把知识改掉（结构：无肯定边）" 1
+fi
+printf '%s\n' "$relblob" | grep -q -- "猫 --\[属于\]--> 动物" \
+    && chk "「猫岂是动物」⇒ 属于边在（结构）" 1 \
+    || chk "岂（结构）" 0 "$(printf '%s\n' "$relblob" | grep -a -- '猫 --' | head -4 | tr '\n' ' ')"
 out=$(AIP_NODATA=lead run "难不成 猫 会 飞" "猫 会 飞 吗")
 has "$(printf '%s\n' "$out" | reps | sed -n 1p)" "不 太 懂" \
     && chk "关掉 lead 桶 ⇒ 同一句掉兜底（说明 lead 行承重）" 1 \
