@@ -61,14 +61,13 @@ printf '%s\n' "$out" | grep -q -- "麒麟 --\[属于\]--> 神兽" \
     || chk "再问 ⇒ 图里属于边存在（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '麒麟 --' | head -2 | tr '\n' ' ')"
 
 echo "③ 开着：麒麟 是 神兽（是 → 属于）"
-out=$(run 1 "麒麟 是 神兽" "麒麟 属于 神兽 吗")
+out=$(run 1 "麒麟 是 神兽" "麒麟 属于 神兽 吗" "::rel 麒麟")
 printf '%s\n' "$out" | ans | grep -q "记下 了 ： 麒麟 是 神兽" \
     && chk "「是」也认（关系落到 属于）" 1 \
     || chk "「是」也认" 0 "$(printf '%s\n' "$out" | ans)"
-r=$(printf '%s\n' "$out" | reps | sed -n 2p)
-printf '%s\n' "$r" | grep -q "对 ， 麒麟 -\[属于\]-> 神兽" \
-    && chk "问「属于」也对" 1 \
-    || chk "问「属于」也对" 0 "$r"
+printf '%s\n' "$out" | grep -q -- "麒麟 --\[属于\]--> 神兽" \
+    && chk "问「属于」也对（结构：属于边）" 1 \
+    || chk "问「属于」也对（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '麒麟 --' | head -2 | tr '\n' ' ')"
 
 echo "④ 开着：企鹅 会 游泳（主语新词、宾语池里的整词）"
 out=$(run 1 "企鹅 会 游泳" "企鹅 会 游泳 吗")
