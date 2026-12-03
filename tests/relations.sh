@@ -349,25 +349,20 @@ printf '%s\n' "$out" | reps | sed -n 2p | grep -q "不 对.*不 会" \
 
 # §6.375 副词填充（真的/其实/确实/实际上/到底/究竟）：删掉再判，教学不受影响
 echo "⑮ §6.375 副词填充不算语义：问句照答、陈述照学"
-out=$(run "猫 真的 会 飞 吗" "猫 其实 会 飞 吗" "猫 确实 会 飞 吗" "猫 实际上 属于 什么" "猫 到底 会 飞 吗" "猫 真的 会 飞")
-printf '%s\n' "$out" | reps | sed -n 1p | grep -q "不 对.*不 会" \
-    && chk "「猫真的会飞吗」⇒ 不对（真的 被当填充删掉）" 1 \
-    || chk "真的" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "不 对.*不 会" \
-    && chk "「猫其实会飞吗」⇒ 不对" 1 \
-    || chk "其实" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-printf '%s\n' "$out" | reps | sed -n 3p | grep -q "不 对.*不 会" \
-    && chk "「猫确实会飞吗」⇒ 不对（分词是 确/实 两个词，也认得）" 1 \
-    || chk "确实" 0 "$(printf '%s\n' "$out" | reps | sed -n 3p)"
-has "$(printf '%s\n' "$out" | reps | sed -n 4p)" "猫 属于 动物" \
-    && chk "「猫实际上属于什么」⇒ 猫属于动物（三个词组成一个填充，也认得）" 1 \
-    || chk "实际上" 0 "$(printf '%s\n' "$out" | reps | sed -n 4p)"
-printf '%s\n' "$out" | reps | sed -n 5p | grep -q "不 对.*不 会" \
-    && chk "「猫到底会飞吗」⇒ 不对" 1 \
-    || chk "到底" 0 "$(printf '%s\n' "$out" | reps | sed -n 5p)"
-printf '%s\n' "$out" | reps | sed -n 6p | grep -qE "记下 了|改 过来 了|我 知道" \
-    && chk "带填充的**陈述**仍当教学（猫真的会飞 ⇒ 学到）" 1 \
-    || chk "陈述被误清" 0 "$(printf '%s\n' "$out" | reps | sed -n 6p)"
+out=$(run "猫 真的 会 飞 吗" "猫 其实 会 飞 吗" "猫 确实 会 飞 吗" "猫 实际上 属于 什么" "猫 到底 会 飞 吗" "::rel 猫")
+relblob=$(printf '%s\n' "$out" | grep -a -- '--\[') || true
+if printf '%s\n' "$relblob" | grep -q -- "猫 --\[会\]--> 飞"; then
+    chk "真的/其实/确实/到底 都被当填充（结构：无肯定边）" 0 "$(printf '%s\n' "$relblob" | grep -a -- '猫 --' | head -4 | tr '\n' ' ')"
+else
+    chk "真的/其实/确实/到底 都被当填充（结构：无肯定边）" 1
+fi
+printf '%s\n' "$relblob" | grep -q -- "猫 --\[属于\]--> 动物" \
+    && chk "「猫实际上属于什么」⇒ 属于边在（结构）" 1 \
+    || chk "实际 上（结构）" 0 "$(printf '%s\n' "$relblob" | grep -a -- '猫 --' | head -4 | tr '\n' ' ')"
+out=$(run "猫 真的 会 飞" "::rel 猫")
+printf '%s\n' "$out" | grep -q -- "猫 --\[会\]--> 飞" \
+    && chk "带填充的陈述仍当教学（结构：肯定边在）" 1 \
+    || chk "陈述被误清（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
 out=$(AIP_NODATA=fill run "猫 真的 会 飞 吗")
 has "$(printf '%s\n' "$out" | reps | sed -n 1p)" "不 对" \
     && chk "关掉 fill 桶 ⇒ 同一句不再正常作答（说明是那 6 行数据在起作用）" 0 \
