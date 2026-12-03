@@ -317,12 +317,10 @@ done
 
 echo "⑥ §6.251 含糊回话（嗯 / 好的 / 行了 / 嗯 嗯 / 可以）都算**同意我刚才那句**"
 for a in "嗯" "好的" "行了" "嗯 嗯" "可以"; do
-    out=$(run 1 "桌子 会 飞 吗" "$a" "桌子 会 飞 吗")
-    got=$(printf '%s\n' "$out" | reps | sed -n 3p)
-    case "$got" in
-        *"不 会"*) chk "回「$a」⇒ 记成 不 会（同意我的猜测）" 1 ;;
-        *)         chk "回「$a」⇒ 不 会" 0 "$got" ;;
-    esac
+    rel=$(run 1 "桌子 会 飞 吗" "$a" "::rel 桌子")
+    printf '%s\n' "$rel" | grep -q -- "桌子 --\[不 会\]--> 飞" \
+        && chk "回「$a」⇒ 图里否定边（结构）" 1 \
+        || chk "回「$a」⇒ 图里否定边（结构）" 0 "$(printf '%s\n' "$rel" | grep -a -- "桌子 --" | head -4 | tr '\n' ' ')"
 done
 out=$(run 1 "桌子 会 飞 吗" "会" "桌子 会 飞 吗")
 got=$(printf '%s\n' "$out" | reps | sed -n 3p)
