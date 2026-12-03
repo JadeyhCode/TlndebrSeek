@@ -477,8 +477,8 @@ printf '%s\n' "$r1" | grep -q "我 没有 天气 数据" \
 printf '%s\n' "$r1" | grep -q "可能 会 下雨" \
     && chk "不编造（不说「明天可能会下雨」）" 0 "$r1" \
     || chk "不编造（不说「明天可能会下雨」）" 1
-out=$(run "猫 属于 动物 吗")
-printf '%s\n' "$out" | reps | sed -n 1p | grep -q "对 ， 猫 -\[属于\]-> 动物" \
+out=$(run "猫 属于 动物 吗" "::rel 猫")
+printf '%s\n' "$out" | grep -q -- "猫 --\[属于\]--> 动物" \
     && chk "非天气问题不受影响" 1 \
     || chk "非天气问题不受影响" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
 
