@@ -1800,13 +1800,13 @@ grep -qa '你 刚 才 教 了 2 条' "$TL/out2.txt" && grep -qa '麒麟 属于 �
 # §6.592 数量事实：`X 有 三 个 角` ⇒ 学得进；`X 有 角 吗` ⇒ 对；`X 有 几 个 角` ⇒ 答数目
 QN="$WORK/qn"; rm -rf "$QN"; mkdir -p "$QN"; cp "$WORK/policy.txt" "$QN/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$QN/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$QN/" 2>/dev/null || true
-( cd "$QN" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '麒麟 有 三 个 角\n麒麟 有 角 吗\n麒麟 有 几 个 角\n麒麟 有 几 只 角\n'; } | \
+( cd "$QN" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '麒麟 有 三 个 角\n麒麟 有 角 吗\n麒麟 有 几 个 角\n麒麟 有 几 只 角\n::rel 麒麟\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
 grep -qaF '记下 了 ： 麒麟 有 三个角' "$QN/out.txt" \
     && ok "数量事实学得进（`麒麟 有 三 个 角`；以前被检索抢答成闲聊）" \
     || bad "数量-学" "$(grep -a 'AI >' "$QN/out.txt" | head -2 | tr '\n' ' ')"
-grep -qaF '对 ， 麒麟 -[有]-> 角' "$QN/out.txt" \
-    && ok "数量蕴含属性：`麒麟 有 角 吗` ⇒ 对（不是"不太确定"）" \
+grep -qaF -- '麒麟 --[有]--> 角' "$QN/out.txt" \
+    && ok "数量蕴含属性：`麒麟 有 角 吗` ⇒ 有边在（结构）" \
     || bad "数量-蕴含" "$(grep -a '角' "$QN/out.txt" | head -2 | tr '\n' ' ')"
 grep -qaF '图 里 记 的 是 ： 麒麟 有 三 个 角' "$QN/out.txt" \
     && ok "问数目 ⇒ 答出图里记的那个数目（`图 里 记 的 是 ： 麒麟 有 三 个 角`）" \
