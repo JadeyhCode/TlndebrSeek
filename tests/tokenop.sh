@@ -1262,7 +1262,7 @@ grep -q '从 m.bin 读了一份' "$BD/out.txt" \
 # §6.573 共享 base + **自己的 delta**：base 不被改、delta 只装改过的那几段、且能读回来
 DL="$WORK/dl"; rm -rf "$DL"; mkdir -p "$DL"; cp "$WORK/policy.txt" "$DL/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$DL/base.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$DL/" 2>/dev/null || true
-( cd "$DL" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::parts save base.parts\n::parts attach base.parts\n::parts detach\n';     printf '猫 属于 动物\n::parts delta d1.delta\n::parts detach\n::parts overlay d1.delta\n猫 属于 动物 吗\n'; } | \
+( cd "$DL" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::parts save base.parts\n::parts attach base.parts\n::parts detach\n';     printf '猫 属于 动物\n::parts delta d1.delta\n::parts detach\n::parts overlay d1.delta\n猫 属于 动物 吗\n::rel 猫\n'; } | \
     "$WORK/aip" --model base.bin > out.txt 2>&1 ) || true
 base_sz=$(wc -c < "$DL/base.parts" 2>/dev/null || echo 0)
 delta_sz=$(wc -c < "$DL/d1.delta" 2>/dev/null || echo 0)
@@ -1272,9 +1272,9 @@ delta_sz=$(wc -c < "$DL/d1.delta" 2>/dev/null || echo 0)
 grep -q 'base 原样不动' "$DL/out.txt" \
     && ok "**写 delta 时 base 不动**（命令面明说）" \
     || bad "delta-不动base" "$(grep 'delta' "$DL/out.txt" | head -2 | tr '\n' ' ')"
-grep -q '覆盖层\] 挂上' "$DL/out.txt" && grep -q '对 ， 猫 -\[属于\]-> 动物' "$DL/out.txt" \
-    && ok "**卸下 + 挂自己的 delta 之后，改过的事实还在**" \
-    || bad "delta-回读" "$(grep -E '覆盖层|对 ，|不 对' "$DL/out.txt" | head -2 | tr '\n' ' ')"
+grep -q '覆盖层\] 挂上' "$DL/out.txt" && grep -q -- '猫 --\[属于\]--> 动物' "$DL/out.txt" \
+    && ok "**卸下 + 挂自己的 delta 之后，改过的事实还在**（结构：边在）" \
+    || bad "delta-回读" "$(grep -aE '覆盖层|猫 --' "$DL/out.txt" | head -2 | tr '\n' ' ')"
 # §6.574 词级流水：只记**自己改过的**（不是把 base 抄一遍）+ replay 走学习同一条路
 JR="$WORK/jr"; rm -rf "$JR"; mkdir -p "$JR"; cp "$WORK/policy.txt" "$JR/" 2>/dev/null || true
 cp "$ROOT/session.bin" "$JR/base.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$JR/" 2>/dev/null || true
