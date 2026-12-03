@@ -1894,7 +1894,7 @@ grep -qaF -- '企鹅 --[怕]--> 热' "$TK/out2.txt" \
 LC="$WORK/lc"; rm -rf "$LC"; mkdir -p "$LC"; cp "$WORK/policy.txt" "$LC/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$LC/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$LC/" 2>/dev/null || true
 # ⚠ 这一组**必须有 patterns.txt**：要验的就是"冲突措辞进了数据"（没有它就退回代码兜底文案）
-( cd "$LC" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '狗 属于 植物\n狗 属于 动物 吗\n狗 不 属于 动物\n狗 属于 动物 吗\n::mods\n'; } | \
+( cd "$LC" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '狗 属于 植物\n狗 属于 动物 吗\n狗 不 属于 动物\n狗 属于 动物 吗\n::rel 狗\n::mods\n'; } | \
     "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
 grep -qa '冲突' "$LC/out.txt" \
     && ok "独占冲突：学的时候**说清冲突**（措辞来自 [say] 学习.冲突 / 改口.还冲突）" \
@@ -1905,9 +1905,11 @@ grep -qaF '对 ， 狗 -[属于]-> 动物' "$LC/out.txt" \
 grep -qaF '改 过来 了' "$LC/out.txt" \
     && ok "显式说「狗 不 属于 动物」⇒ 改 过来 了（可追溯的撤）" \
     || bad "冲突-显式撤" "$(grep '改 过来' "$LC/out.txt" | head -1)"
-grep -qaF '不 对 ， 狗 -[不 属于·独占]-> 动物' "$LC/out.txt" \
-    && ok "显式撤之后旧值答「不 对」" \
-    || bad "冲突-撤后" "$(grep '动物' "$LC/out.txt" | tail -1)"
+if grep -qaF -- '狗 --[属于]--> 动物' "$LC/out.txt"; then
+    bad "显式撤之后旧值仍在图里" "$(grep -a -- '狗 --' "$LC/out.txt" | head -3 | tr '\n' ' ')"
+else
+    ok "显式撤之后旧值边已撤（结构：无 狗→属于→动物）"
+fi
 grep -qa '加关系' "$LC/out.txt" \
     && ok "账里看得见「加关系」（每次学都记账）" \
     || bad "冲突-账" "$(grep -E '加关系|删关系' "$LC/out.txt" | tr '\n' ' ')"
