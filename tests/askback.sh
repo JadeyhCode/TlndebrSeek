@@ -209,10 +209,10 @@ printf '%s\n' "$rel" | grep -q -- "狗 --\[不 会\]--> 唱歌" \
     || chk "追问回话学到的（结构）存盘后还在" 0 "$(printf '%s\n' "$rel" | grep -a -- "唱" | head -3 | tr '\n' ' ')"
 
 echo "⑱ ::askback clear 能手动丢掉挂着的追问"
-out=$(run 1 "狗 会 唱 歌 吗" "::askback clear" "不 对" "狗 会 唱 歌 吗")
-printf '%s\n' "$out" | reps | grep -q "记下 了" \
-    && chk "丢掉之后那句「不 对」不再被当成回话" 0 "$(printf '%s\n' "$out" | reps | grep "记下 了")" \
-    || chk "丢掉之后那句「不 对」不再被当成回话" 1
+out=$(run 1 "狗 会 唱 歌 吗" "::askback clear" "不 对" "狗 会 唱 歌 吗" "::rel 狗")
+printf '%s\n' "$out" | grep -q -- "狗 --\[不 会\]--> 唱歌" \
+    && chk "丢掉之后那句「不 对」不再被当成回话（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- "唱" | head -3 | tr '\n' ' ')" \
+    || chk "丢掉之后那句「不 对」不再被当成回话（结构）" 1
 printf '%s\n' "$out" | grep -q "丢掉了挂着的追问" \
     && chk "clear 回显状态" 1 \
     || chk "clear 回显状态" 0
