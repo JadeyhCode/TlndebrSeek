@@ -16,7 +16,9 @@ static inline int as_word_line(const char*line){
     if(!q) return 0;
     char quote=q[-1];const char*e=strchr(q,quote);if(!e) return 0;
     char lit[256];size_t n=(size_t)(e-q);if(n>=sizeof lit)n=sizeof lit-1;memcpy(lit,q,n);lit[n]=0;
-    return strstr(lit,"对")||strstr(lit,"真值")||strstr(lit,"假");
+    if(strncmp(lit,"对",3)==0&&(lit[3]==0||lit[3]==' '||strncmp(lit,"对 ，",7)==0))return 1;
+    if(strstr(lit,"不 对")||strstr(lit,"真值")||strstr(lit,"假"))return 1;
+    return 0;
 }
 static inline void assertaudit_list(const char*dir){
     if(!assertaudit_enabled()){printf("[断言] 关（AIP_NOASSERTAUDIT=1）\n");return;}
