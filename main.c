@@ -602,6 +602,7 @@ typedef enum {
     CMD_EPISODE,
     CMD_RELEASECHECK,
     CMD_OLDMODEL,
+    CMD_CHARP95,
     CMD_EFFECT,
     CMD_ROLECHECK,
     CMD_SISPLIT,
@@ -876,6 +877,8 @@ static const CmdDef CMDS[] = {
       "发布自检（v0.09i §14.1）：::releasecheck 报 AIP_VERSION/MODEL_VERSION/IR_FRONT；只读、不等同发布验收；AIP_NORELEASECHECK=1 消融", CMD_RELEASECHECK },
     { "oldmodel", "<path>", 1, "基本",
       "旧模型探针（v0.09i §14.2）：::oldmodel foo.bin 只读 magic/version 头，报 v1..v18 可读；不装载；AIP_NOOLDMODEL=1 消融", CMD_OLDMODEL },
+    { "charp95", "", 1, "基本",
+      "字符级 p95（v0.09i §14.4）：::charp95 固定 100 次 form_ensure 采样，报 p50/p95 微秒；只读探针；AIP_NOCHARP95=1 消融", CMD_CHARP95 },
     { "plan", "[run] <问句>", 1, "基本",
       "流程策略（§7.048）：按任务类型选步骤顺序（gap/local/paper/ask/sym/refuse…），::plan run 只执行安全的本地一步并记账 _t/plans.tsv", CMD_PLAN },
     { "gap", "<问句>", 1, "基本",
@@ -6868,6 +6871,7 @@ int main(int argc, char **argv) {
                 continue;
             }
             case CMD_RELEASECHECK: { releasecheck_cmd(); continue; }
+            case CMD_CHARP95: { form_p95_cmd(a->brain->pool); continue; }
             case CMD_OLDMODEL: {
                 const char *arg=strchr(cmd,' '); if(arg)while(*arg==' ')arg++;
                 oldmodel_cmd(arg?arg:""); continue;

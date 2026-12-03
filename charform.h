@@ -9,6 +9,7 @@
 #define CHARFORM_H
 
 #include "lexeme.h"
+#include <time.h>
 
 typedef struct {
     Token   *tok;
@@ -102,6 +103,29 @@ static inline void form_fold_show(TokenPool *p, Token *t) {
         i++; any = 1;
     }
     printf("\n");
+}
+
+static int form_u64_cmp(const void *a, const void *b) {
+    uint64_t x = *(const uint64_t *)a, y = *(const uint64_t *)b;
+    return x < y ? -1 : (x > y ? 1 : 0);
+}
+/* §14.4 字符级 p95 基准入口：固定 100 次 form_ensure 采样，只读。 */
+static inline void form_p95_cmd(TokenPool *p) {
+    const char *off = getenv("AIP_NOCHARP95");
+    if (off && off[0]) { printf("[字符基准] 关（AIP_NOCHARP95=1）\n"); return; }
+    if (!p || p->count == 0) { printf("[字符基准] 空池\n"); return; }
+    uint64_t s[100];
+    for (int i = 0; i < 100; ++i) {
+        Token *t = p->tokens[(size_t)i % p->count];
+        struct timespec a, b;
+        clock_gettime(CLOCK_MONOTONIC, &a);
+        form_ensure(t);
+        clock_gettime(CLOCK_MONOTONIC, &b);
+        s[i] = (uint64_t)(b.tv_sec - a.tv_sec) * 1000000000ull + (uint64_t)(b.tv_nsec - a.tv_nsec);
+    }
+    qsort(s, 100, sizeof s[0], form_u64_cmp);
+    printf("[字符基准] sample=100 p50=%lluus p95=%lluus（只读探针）\n",
+           (unsigned long long)(s[50] / 1000), (unsigned long long)(s[95] / 1000));
 }
 
 static inline void form_cmd(TokenPool *p, const char *arg) {
