@@ -39940,3 +39940,10 @@ g 线收尾后进入 h：`[集:<id>]` 普通标记 + `[集项:<词>]` 普通边�
 - 新增 `blindcalib.h`：`::blindcalib [dir]` 统计目录内 `*_blind.py` 数量与名字；
 - 只读清单、不执行盲测；缺目录明确失败；`AIP_NOBLINDCALIB=1` 消融；语义答案不变；
 - 新盲测 `blindcalib` 7/7。
+
+## §14.7 v0.09i 第七刀：发布收尾清单（2026-11-27）
+
+- `::releasecheck full` 在版本快照外补报四项只读入口：
+  `oldmodel,charp95,suiteaudit,blindcalib`；
+- 非 `full` 不输出探针行；只读、标注 snapshot；`AIP_NORELEASECHECK=1` 消融；
+- 语义答案不变；新盲测 `releasefinal` 7/7。

@@ -6876,7 +6876,7 @@ int main(int argc, char **argv) {
                 relbeh_show(a->brain, arg ? arg : "");
                 continue;
             }
-            case CMD_RELEASECHECK: { releasecheck_cmd(); continue; }
+            case CMD_RELEASECHECK: { releasecheck_cmd(strstr(cmd,"full") != NULL); continue; }
             case CMD_CHARP95: { form_p95_cmd(a->brain->pool); continue; }
             case CMD_BLINDCALIB: {
                 const char *arg=strchr(cmd,' '); if(arg)while(*arg==' ')arg++;
