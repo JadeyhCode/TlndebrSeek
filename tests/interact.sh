@@ -345,17 +345,17 @@ printf '%s\n' "$_line1" | grep -q "记下 了 ： 猫 属于 动物" \
     || chk "混句：记下了什么 + 问句的答案" 0 "$_line1"
 
 echo "㉕ §6.243 复句里的省略/指代（「狗 也 是」）"
-out=$(run "猫 属于 动物，狗 也 是" "狗 属于 动物 吗")
+out=$(run "猫 属于 动物，狗 也 是" "狗 属于 动物 吗" "::rel 狗")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "狗 属于 动物" \
     && chk "省略句用上一句补全（并说明「接着上一句」）" 1 \
     || chk "省略句补全" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "对 ， 狗 -\[属于\]-> 动物" \
-    && chk "补全的那条真的学进去了" 1 \
-    || chk "补全的那条真学进" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-out=$(run "鸟 会 飞，鱼 也 会" "鱼 会 飞 吗")
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "对 ， 鱼 -\[会\]-> 飞" \
-    && chk "谓语省略（鱼 也 会）也能补" 1 \
-    || chk "谓语省略" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
+printf '%s\n' "$out" | grep -q -- "狗 --\[属于\]--> 动物" \
+    && chk "补全的那条真的学进去了（结构：属于边）" 1 \
+    || chk "补全的那条真学进（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '狗 --' | head -2 | tr '\n' ' ')"
+out=$(run "鸟 会 飞，鱼 也 会" "鱼 会 飞 吗" "::rel 鱼")
+printf '%s\n' "$out" | grep -q -- "鱼 --\[会\]--> 飞" \
+    && chk "谓语省略（鱼 也 会）也能补（结构：会边）" 1 \
+    || chk "谓语省略（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '鱼 --' | head -2 | tr '\n' ' ')"
 out=$(run "猫 属于 动物，狗 也 会")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "记下 了 ： 狗" \
     && chk "谓语对不上就不补（狗 也 会 ≠ 属于）" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)" \
