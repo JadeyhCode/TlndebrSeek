@@ -20,7 +20,9 @@ printf '%s' "$o" | grep -qa '属于·传递' \
 
 echo "== ② 继承：鲸鱼 属于 哺乳动物 ⇒ 有 肺 =="
 o=$(run '鲸鱼 有 肺 吗')
-printf '%s' "$o" | grep -qa '有' && ok "属性继承答对" || bad "继承没走" "$(printf '%s' "$o" | grep -a 'AI >' | tail -1)"
+printf '%s' "$o" | grep -qa '属于·继承' \
+    && ok "属性继承答对（结构：关系标记 属于·继承）" \
+    || bad "继承没走" "$(printf '%s' "$o" | grep -a '鲸鱼' | head -2 | tr '\n' ' ')"
 
 echo "== ③ 处所：中国 在 亚洲 =="
 o=$(run '中国 在 亚洲 吗\n::rel 中国')
