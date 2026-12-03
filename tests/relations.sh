@@ -392,7 +392,7 @@ has "$(printf '%s\n' "$out" | reps | sed -n 1p)" "不 会 算" \
 
 # §6.377 模态词（可能/也许/大概）：不删、不学，如实说"不会算概率"
 echo "⑰ §6.377 模态词：不删词、不当事实学、如实说不会算概率"
-out=$(run "猫 可能 会 飞 吗" "猫 可能 会 飞" "猫 会 飞 吗" "明天 可能 下雨 吗" "猫 一定 会 飞 吗" "猫 应该 属于 动物 吧")
+out=$(run "猫 可能 会 飞 吗" "猫 可能 会 飞" "猫 会 飞 吗" "明天 可能 下雨 吗" "猫 一定 会 飞 吗" "猫 应该 属于 动物 吧" "::rel 猫")
 has "$(printf '%s\n' "$out" | reps | sed -n 1p)" "不 会 算" \
     && chk "「猫可能会飞吗」⇒ 不会算概率（不是「不对」，也不是兜底）" 1 \
     || chk "模态问句" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
@@ -402,9 +402,11 @@ has "$(printf '%s\n' "$out" | reps | sed -n 1p)" "不 对" \
 has "$(printf '%s\n' "$out" | reps | sed -n 2p)" "记 不 了" \
     && chk "「猫可能会飞」（陈述）⇒ 明说记不了（不再造「猫可能」这种词）" 1 \
     || chk "模态陈述" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-printf '%s\n' "$out" | reps | sed -n 3p | grep -q "不 对.*不 会" \
-    && chk "紧接着问「猫会飞吗」仍不对 ⇒ 模态陈述没污染知识" 1 \
-    || chk "知识被污染" 0 "$(printf '%s\n' "$out" | reps | sed -n 3p)"
+if printf '%s\n' "$out" | grep -q -- "猫 --\[会\]--> 飞"; then
+    chk "模态陈述没污染知识（结构：无肯定边）" 0 "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
+else
+    chk "模态陈述没污染知识（结构：无肯定边）" 1
+fi
 has "$(printf '%s\n' "$out" | reps | sed -n 4p)" "天气" \
     && chk "「明天可能下雨吗」仍走天气边界（模态行没抢走它）" 1 \
     || chk "天气被抢" 0 "$(printf '%s\n' "$out" | reps | sed -n 4p)"
