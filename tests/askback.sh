@@ -226,10 +226,10 @@ a=$(printf '%s\n' "$out" | reps | sed -n 3p)
 printf '%s\n' "$a" | grep -q "对 ， 恐龙 -\[会\]-> 飞" \
     && chk "再问 ⇒ 对" 1 \
     || chk "再问 ⇒ 对" 0 "$a"
-out=$(run 1 "恐龙 会 飞 吗" "不 会" "恐龙 会 飞 吗")
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "记下 了 ： 恐龙 不 会 飞" \
-    && chk "回「不 会」⇒ 记成否定" 1 \
-    || chk "回「不 会」⇒ 记成否定" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
+out=$(run 1 "恐龙 会 飞 吗" "不 会" "恐龙 会 飞 吗" "::rel 恐龙")
+printf '%s\n' "$out" | grep -q -- "恐龙 --\[不 会\]--> 飞" \
+    && chk "回「不 会」⇒ 否定边（结构）" 1 \
+    || chk "回「不 会」⇒ 否定边（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- "恐龙" | head -3 | tr '\n' ' ')"
 out=$(run 0 "恐龙 会 飞 吗" "会" "恐龙 会 飞 吗")
 printf '%s\n' "$out" | reps | grep -q "记下 了" \
     && chk "关着时不造词不学" 0 "$(printf '%s\n' "$out" | reps | grep "记下 了")" \
