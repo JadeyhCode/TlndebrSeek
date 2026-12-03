@@ -170,10 +170,11 @@ printf '%s\n' "$out" | reps | sed -n 2p | grep -q "改 过来 了 ： 猫 不 �
     && chk "「你 说 的 不 对」⇒ 改口" 1 \
     || chk "「你 说 的 不 对」⇒ 改口" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
 out=$(run 1 "猫 属于 动物 吗" "我 说 的 不 对" "猫 属于 动物 吗")
-a=$(printf '%s\n' "$out" | reps | sed -n 3p)
-printf '%s\n' "$a" | grep -q "^对 ，" \
-    && chk "「我 说 的 不 对」不改我的图" 1 \
-    || chk "「我 说 的 不 对」不改我的图" 0 "$a"
+rel=$(run 1 "猫 属于 动物 吗" "我 说 的 不 对" "猫 属于 动物 吗" "::rel 猫")
+ok=0
+printf '%s\n' "$rel" | grep -q -- "猫 --\[属于\]--> 动物" && \
+    ! printf '%s\n' "$rel" | grep -q -- "猫 --\[不 属于\]--> 动物" && ok=1
+chk "「我 说 的 不 对」不改我的图（结构）" "$ok" "$(printf '%s\n' "$rel" | grep -a -- "动物" | head -3 | tr '\n' ' ')"
 
 echo "⑮ §6.172d：改口留「修正标记」节点（当场落地，关着没有）"
 out=$(run 1 "猫 属于 动物 吗" "不 对" "::edges [修正:猫_不_属于_动物]")
