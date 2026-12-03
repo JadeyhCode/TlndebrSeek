@@ -129,10 +129,11 @@ out=$(run 1 "猫 属于 动物 吗" "对" "猫 属于 动物 吗")
 printf '%s\n' "$out" | reps | sed -n 2p | grep -q "那 我 就 这 么 记 着" \
     && chk "回「对」⇒ 只确认" 1 \
     || chk "回「对」⇒ 只确认" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
-a=$(printf '%s\n' "$out" | reps | sed -n 3p)
-printf '%s\n' "$a" | grep -q "^对 ，" \
-    && chk "确认之后答案没被改" 1 \
-    || chk "确认之后答案没被改" 0 "$a"
+rel=$(run 1 "猫 属于 动物 吗" "对" "猫 属于 动物 吗" "::rel 猫")
+ok=0
+printf '%s\n' "$rel" | grep -q -- "猫 --\[属于\]--> 动物" && \
+    ! printf '%s\n' "$rel" | grep -q -- "猫 --\[不 属于\]--> 动物" && ok=1
+chk "确认之后答案没被改（结构：肯定边在）" "$ok" "$(printf '%s\n' "$rel" | grep -a -- "动物" | head -4 | tr '\n' ' ')"
 
 echo "⑪ 开：中间插一句别的话 ⇒ 纠正作废（只等一轮）"
 out=$(run 1 "猫 属于 动物 吗" "今天 天气 很 好" "不 对" "猫 属于 动物 吗")
