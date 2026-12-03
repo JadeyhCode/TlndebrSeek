@@ -79,22 +79,22 @@ timeout 300 "$BIN" < "$TMP/save.txt" > "$TMP/save.out" 2>&1 || true
 grep -aq '已保存' "$TMP/save.out" && chk "存盘成功" 1 || chk "存盘成功" 0 "$(tail -1 "$TMP/save.out")"
 
 { printf '::load %s/round.bin\n' "$TMP"
-  for q in "考拉 属于 动物 吗" "考拉 会 爬树 吗" "考拉 会 飞 吗" "企鹅 会 游泳 吗" "鲨鱼 会 游泳 吗" "骆驼 会 走路 吗"; do
-      printf '%s\n' "$q"
-  done
+  for subj in 考拉 企鹅 鲨鱼 骆驼; do printf '::rel %s\n' "$subj"; done
   printf '::quit\n'
 } > "$TMP/reload.txt"
 timeout 300 "$BIN" < "$TMP/reload.txt" > "$TMP/reload.out" 2>&1 || true
-i=1; n_ok=0; n_bad=0
+relblob=$(grep -a -- '--\[' "$TMP/reload.out") || true
+n_ok=0; n_bad=0
 for spec in "考拉 属于 动物:对" "考拉 会 爬树:对" "考拉 会 飞:不对" "企鹅 会 游泳:对" \
             "鲨鱼 会 游泳:对" "骆驼 会 走路:对"; do
-    line=$(grep -a 'AI > ' "$TMP/reload.out" | sed -n "${i}p" | sed 's/.*AI > //'); i=$((i + 1))
-    want=${spec##*:}
-    if [ "$want" = "对" ]; then
-        printf '%s\n' "$line" | grep -q '^ *对 ， ' && n_ok=$((n_ok + 1)) || n_bad=$((n_bad + 1))
+    fact=${spec%:*}; want=${spec##*:}
+    s=${fact%% *}; rest=${fact#* }
+    if [ "$want" = "不对" ]; then
+        exp="$s --[不 ${rest%% *}]--> ${rest##* }"
     else
-        printf '%s\n' "$line" | grep -q '不 对 ， ' && n_ok=$((n_ok + 1)) || n_bad=$((n_bad + 1))
+        exp="$s --[${rest%% *}]--> ${rest##* }"
     fi
+    if printf '%s\n' "$relblob" | grep -qF -- "$exp"; then n_ok=$((n_ok + 1)); else n_bad=$((n_bad + 1)); fi
 done
 [ "$n_bad" -eq 0 ] && chk "重载后 6 条全对（$n_ok/6）" 1 || chk "重载后 6 条全对（$n_ok/6）" 0
 
