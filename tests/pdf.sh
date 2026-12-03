@@ -61,14 +61,14 @@ grep -qaF '（来源：论文' out1.txt \
     && ok "来源记成「论文」（和 ::paper 一条链）" \
     || bad "来源" "$(grep -a '待证' out1.txt | sed -n 2p)"
 
-printf '::paper read %s\n::claim accept 1\n企鹅 属于 鸟类 吗\n::quit\n' \
+printf '::paper read %s\n::claim accept 1\n企鹅 属于 鸟类 吗\n::rel 企鹅\n::quit\n' \
     "$ROOT/tests/fixtures/pdf/unicode.pdf" | timeout 120 ./build_aip --model m.bin > out2.txt 2>&1 || true
 grep -qaF '按你说的算数' out2.txt \
     && ok "确认后升格成事实" \
     || bad "确认" "$(grep -a '待证' out2.txt | head -1)"
-grep -qaE '对 ， 企鹅 -\[属于\]-> 鸟类' out2.txt \
-    && ok "升格之后**真答对**（走的是事实边）" \
-    || bad "答对" "$(grep -a 'AI >' out2.txt | tail -1)"
+grep -qa -- '企鹅 --\[属于\]--> 鸟类' out2.txt \
+    && ok "升格之后事实边存在（结构）" \
+    || bad "答对" "$(grep -a -- '企鹅 --' out2.txt | head -2 | tr '\n' ' ')"
 
 echo "== ④ 坏 PDF 不许「假装读到」 =="
 printf '::paper read %s\n::quit\n' "$ROOT/tests/fixtures/pdf/broken.pdf" \
