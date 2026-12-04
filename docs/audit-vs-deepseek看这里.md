@@ -40858,3 +40858,10 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
 - `::gcont add|query|history|rollback|stats`；回滚撤回最近版并恢复上一版；
 - 修复两处缺陷：① 新版本没有把旧版标 inactive；② rollback 后未恢复上一版 active；
 - `AIP_NOCONT=1` 消融；新盲测 `ircontinual` **8/8**；套件 **350**。
+
+## §17.4 v0.10e 第一刀：跨模态 Form/证据 xmodal（2026-11-27）
+
+- 新增 `xmodal.h`：Form=(modality,surface) → Concept；多模态证据计数、冲突检测、删适配器；
+- `::gxmodal add|verify|list|stats|del`；核只认表，不写模态分支；
+- 修缺陷：verify 先看“模态数≥2”会把冲突误判为通过 → 先查冲突；
+- `AIP_NOXMODAL=1` 消融；新盲测 `irxmodal` **8/8**；套件 **351**。
