@@ -40801,3 +40801,12 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
 - `::gproof make <目标> = <步;步> | refute <目标> = <理由> | unknown <理由>`；
 - `AIP_NOPROOF=1` 消融；只读、不接旧推理器；
 - 新盲测 `proof_blind` **8/8**；套件 **344**。
+
+## §16.5 v0.10a 第五刀：有界重写搜索 search（2026-11-27）
+
+- 新增 `search.h`：用户给规则，BFS 找 `start => goal` 最短路径；深度/节点预算；
+- `::gsearch run <start> => <goal> | <lhs> => <rhs> ; ... [depth=N] [budget=N]`；
+- `AIP_NOSEARCH=1` 消融；只读；
+- 修两个缺陷：① 节点预算/无路径原因混用（`reason_budget=0` 被当成 budget）；
+  ② 深度到顶时未标 `depth`；
+- 新盲测 `search_blind` **8/8**；套件 **345**。
