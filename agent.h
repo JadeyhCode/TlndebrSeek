@@ -28,6 +28,7 @@
 #include "proof.h"      /* v0.10a：证明/反驳/unknown */
 #include "search.h"     /* v0.10a：有界重写搜索 */
 #include "gadapt.h"     /* v0.10a：统一适配器接口（文本先行） */
+#include "compose.h"    /* v0.10b：行为组合/宏/选择压力 */
 #include "release.h"    /* §14.1 v0.09i 发布自检 */
 #include "oldmodel.h"   /* §14.2 v0.09i 旧模型探针 */
 #include "suiteaudit.h" /* §14.5 v0.09i 套件清单审计 */

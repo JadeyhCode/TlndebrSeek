@@ -40836,3 +40836,11 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
 - 七刀机制闭环：gcore→pat→rw→proof→search→gadapt→irmodal，每刀盲测 8/8；
 - v0.10a **不公开发布**；0.10b 才谈对外发布；
 - 已知保留：`irmodal` 只是玩具领域，不是真实语料泛化；`gadapt` 只有 text/chars 两适配器。
+
+## §17.1 v0.10b 第一刀：行为组合/宏/选择压力 compose（2026-11-27）
+
+- 新增 `compose.h`：六类行为边（composes/enables/inverts/generalizes/conflicts/co-occurs）、
+  宏（步骤/压缩收益/复用/反例/失效）、impasse 缺口；
+- `::gcompose add|list|macro|use|counter|score|impasse|gaps`；内存内、只读图；
+- 选择分 `score = compress_gain + uses - counterexamples`；反例使宏 `alive=0` 并拒绝复用；
+- `AIP_NOCOMPOSE=1` 消融；新盲测 `iremerge` **9/9**；套件 **348**。
