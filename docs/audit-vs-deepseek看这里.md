@@ -40851,3 +40851,10 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
 - `::galg eval|eq|roots`；求根 `a=0` 或判别式<0 返回 `unknown(原因)`，不硬套公式；
 - `AIP_NOALG=1` 消融；只读、不接旧推理；
 - 新盲测 `ireqalg` **8/8**；套件 **349**。
+
+## §17.3 v0.10d 第一刀：版本化事实 continual（2026-11-27）
+
+- 新增 `continual.h`：每个 `s r` 保留版本链（值/来源/tick/active），新事实不覆盖旧记录；
+- `::gcont add|query|history|rollback|stats`；回滚撤回最近版并恢复上一版；
+- 修复两处缺陷：① 新版本没有把旧版标 inactive；② rollback 后未恢复上一版 active；
+- `AIP_NOCONT=1` 消融；新盲测 `ircontinual` **8/8**；套件 **350**。

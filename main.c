@@ -608,6 +608,7 @@ typedef enum {
     CMD_GADAPT,
     CMD_GCOMPOSE,
     CMD_GALG,
+    CMD_GCONT,
     CMD_RELEASECHECK,
     CMD_OLDMODEL,
     CMD_CHARP95,
@@ -885,6 +886,8 @@ static const CmdDef CMDS[] = {
       "语义/生成表示审计（v0.09g §12.8）：::semaudit 检查量词/否定/维度/模板/线性/话语/评分标记结构；只读；AIP_NOSEMANTICAUDIT=1 消融", CMD_SEMAUDIT },
     { "episode", "set <id> <项...>|show <id>|stats", 1, "基本",
       "episode（v0.09h §13.1）：::episode set e1 猫 鱼；[集:..]/[集项:..] 普通标记；show/stats；只读记录、不压缩；AIP_NOEPISODE=1 消融", CMD_EPISODE },
+    { "gcont", "add|query|history|rollback|stats", 1, "基本",
+      "持续学习事实（v0.10d）：版本/来源/回滚，不覆盖旧值；内存内；AIP_NOCONT=1 消融", CMD_GCONT },
     { "galg", "eval|eq|roots", 1, "基本",
       "代数片段（v0.10c）：eval <expr> x=N；eq <lhs> = <rhs> 抽样判等；roots a b c（a=0/D<0 => unknown）；AIP_NOALG=1 消融", CMD_GALG },
     { "gcompose", "add|list|macro|use|counter|score|impasse|gaps", 1, "基本",
@@ -6904,6 +6907,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 relbeh_show(a->brain, arg ? arg : "");
+                continue;
+            }
+            case CMD_GCONT: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                ct_cmd(arg ? arg : "");
                 continue;
             }
             case CMD_GALG: {
