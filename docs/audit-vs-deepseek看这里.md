@@ -40829,3 +40829,10 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
   - 深度预算 `status=unknown reason=depth`；
   - 新头文件静态检查无领域词；消融；语义不变；
 - 套件 **347**；v0.10a 七刀机制全部落地（仍不公开发布）。
+
+## §16.8 v0.10a 阶段收口：347 套全绿（2026-11-27）
+
+- 冻结 worktree 全量门禁（`7180762`）：hidden **328/328**、capbench **PASS**、**347 套全绿**，`EXIT=0`；
+- 七刀机制闭环：gcore→pat→rw→proof→search→gadapt→irmodal，每刀盲测 8/8；
+- v0.10a **不公开发布**；0.10b 才谈对外发布；
+- 已知保留：`irmodal` 只是玩具领域，不是真实语料泛化；`gadapt` 只有 text/chars 两适配器。
