@@ -40844,3 +40844,10 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
 - `::gcompose add|list|macro|use|counter|score|impasse|gaps`；内存内、只读图；
 - 选择分 `score = compress_gain + uses - counterexamples`；反例使宏 `alive=0` 并拒绝复用；
 - `AIP_NOCOMPOSE=1` 消融；新盲测 `iremerge` **9/9**；套件 **348**。
+
+## §17.2 v0.10c 第一刀：代数表达式/等式/求根 alg（2026-11-27）
+
+- 新增 `alg.h`：数字/x/`+ - * / ^`/括号的递归下降求值；等式用 7 点抽样判等（样本判定，非完备证明）；
+- `::galg eval|eq|roots`；求根 `a=0` 或判别式<0 返回 `unknown(原因)`，不硬套公式；
+- `AIP_NOALG=1` 消融；只读、不接旧推理；
+- 新盲测 `ireqalg` **8/8**；套件 **349**。

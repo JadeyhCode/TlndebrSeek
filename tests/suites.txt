@@ -503,3 +503,4 @@ gsearch|python3 tools/search_blind.py
 gadapt|python3 tools/gadapt_blind.py
 irmodal|python3 tools/irmodal_blind.py
 iremerge|python3 tools/iremerge_blind.py
+ireqalg|python3 tools/ireqalg_blind.py
