@@ -40865,3 +40865,10 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
 - `::gxmodal add|verify|list|stats|del`；核只认表，不写模态分支；
 - 修缺陷：verify 先看“模态数≥2”会把冲突误判为通过 → 先查冲突；
 - `AIP_NOXMODAL=1` 消融；新盲测 `irxmodal` **8/8**；套件 **351**。
+
+## §17.5 v0.10f 第一刀：索引/分片 scale（2026-11-27）
+
+- 新增 `scale.h`：按 bucket 倒排、hot 常驻标记、只查本桶候选；
+- `::gscale add|lookup|stats`；`AIP_NOSCALE=1` 消融；
+- 只做内存索引抽象，不伪装 2.5B 实压；真实规模/ p95 仍按计划留待后续；
+- 新盲测 `irscale2` **8/8**；套件 **352**。
