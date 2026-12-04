@@ -40886,3 +40886,13 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
 - `::ggeneral axes|report|mark|release`；报告**不合并总分**（`total_score=forbidden`）；
 - `release` 只打印 `release=NO user_confirm_required=1`：v0.10 对外发布留用户确认；
 - `AIP_NOGENERAL=1` 消融；新盲测 `irgeneral` **8/8**；套件 **354**。
+
+## §17.10 v0.10b 验收补刀：真实宏块化 + 深度下降 75%（2026-11-27）
+
+- `gcompose learn <name> <start> => <goal> [gain=N]`：把成功搜索路径块化成可执行规则；
+- `gsearch ... macro=<name>`：找到路径后自动块化，输出 `blocked=... rule=... depth=...`；
+- 验收盲测 `iremerge_accept` **8/8**：
+  - 基线 `a→b→c→d→e` 深度 4；
+  - 宏 `a => e` 复用后深度 1，**下降 75% ≥ 30%**；
+  - 宏选择分、反例回滚后拒绝复用、语义不变；
+- 套件 **355**。

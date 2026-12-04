@@ -44,6 +44,7 @@ typedef struct {
     char name[GCP_NAME];
     int  nsteps;
     char steps[GCP_STEPS][GCP_NAME];
+    char lhs[GCP_NAME], rhs[GCP_NAME];   /* 块化后的可执行规则 */
     int  compress_gain, uses, counterexamples;
     int  alive;
 } GcpMacro;
@@ -101,6 +102,25 @@ static inline int gcp_add_macro(const char *name, const char *steps, int gain) {
     return m->nsteps > 0;
 }
 
+/* 把一次成功路径块化成可执行宏：lhs => rhs，gain=原搜索深度。 */
+static inline int gcp_learn_macro(const char *name, const char *lhs, const char *rhs, int gain) {
+    GcpMacro *m = gcp_macro(name);
+    if (!m) {
+        if (g_gcp.nmacros >= GCP_MAX) return 0;
+        m = &g_gcp.macros[g_gcp.nmacros++];
+        memset(m, 0, sizeof *m);
+    }
+    snprintf(m->name, GCP_NAME, "%s", name);
+    snprintf(m->lhs, GCP_NAME, "%s", lhs);
+    snprintf(m->rhs, GCP_NAME, "%s", rhs);
+    m->nsteps = 2;
+    snprintf(m->steps[0], GCP_NAME, "%s", lhs);
+    snprintf(m->steps[1], GCP_NAME, "%s", rhs);
+    m->compress_gain = gain;
+    m->uses = 0; m->counterexamples = 0; m->alive = 1;
+    return 1;
+}
+
 static inline int gcp_score(const GcpMacro *m) {
     return m ? m->compress_gain + m->uses - m->counterexamples : 0;
 }
@@ -153,11 +173,28 @@ static inline void gcp_cmd(const char *arg) {
         m->counterexamples++; m->alive = 0;
         printf("[gcompose] %s counterexamples=%d alive=0（回滚）\n", m->name, m->counterexamples); return;
     }
+    if (strncmp(arg, "learn ", 6) == 0) {
+        char name[GCP_NAME], lhs[GCP_NAME], rhs[GCP_NAME], tail[GCP_NAME] = "";
+        char left[256], right[256];
+        const char *p = arg + 6; const char *ar = strstr(p, "=>");
+        if (!ar) { printf("[gcompose] 缺 `=>`\n"); return; }
+        size_t ln = (size_t)(ar - p); if (ln >= sizeof left) ln = sizeof left - 1;
+        memcpy(left, p, ln); left[ln] = 0;
+        snprintf(right, sizeof right, "%s", ar + 2);
+        if (sscanf(left, "%63s %63s", name, lhs) != 2) { printf("[gcompose] 用法：learn <name> <start> => <goal> [gain=N]\n"); return; }
+        int got = sscanf(right, "%63s %63s", rhs, tail);
+        if (got < 1) { printf("[gcompose] 缺 goal\n"); return; }
+        int gain = 1;
+        if (got >= 2 && strncmp(tail, "gain=", 5) == 0) gain = atoi(tail + 5);
+        if (!gcp_learn_macro(name, lhs, rhs, gain)) { printf("[gcompose] 拒绝\n"); return; }
+        printf("[gcompose] learned=%s rule=%s => %s gain=%d\n", name, lhs, rhs, gain);
+        return;
+    }
     if (strncmp(arg, "score ", 6) == 0) {
         GcpMacro *m = gcp_macro(arg + 6);
         if (!m) { printf("[gcompose] 没有这个宏\n"); return; }
-        printf("[gcompose] %s score=%d gain=%d uses=%d counter=%d alive=%d\n",
-               m->name, gcp_score(m), m->compress_gain, m->uses, m->counterexamples, m->alive); return;
+        printf("[gcompose] %s score=%d gain=%d uses=%d counter=%d alive=%d rule=%s => %s\n",
+               m->name, gcp_score(m), m->compress_gain, m->uses, m->counterexamples, m->alive, m->lhs, m->rhs); return;
     }
     if (strncmp(arg, "impasse ", 8) == 0) {
         if (g_gcp.ngaps >= GCP_MAX) { printf("[gcompose] gaps 已满\n"); return; }

@@ -12,6 +12,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "rw.h"
+#include "compose.h"
 
 #define GS_MAX_RULES 8
 #define GS_MAX_NODES 256
@@ -97,6 +98,14 @@ static inline void search_cmd(const char *arg) {
         return;
     }
     char work[2048]; snprintf(work, sizeof work, "%s", arg + 4);
+    char macro[GCP_NAME] = "";
+    char *mp = strstr(work, " macro=");
+    if (mp) {
+        char *sp = mp + 7; int k = 0;
+        while (sp[k] && sp[k] != ' ' && k < GCP_NAME - 1) { macro[k] = sp[k]; k++; }
+        macro[k] = 0;
+        memmove(mp, sp + k, strlen(sp + k) + 1);
+    }
     int maxdepth = 4, budget = GS_MAX_NODES;
     char *dp = strstr(work, " depth=");
     if (dp) { *dp = 0; maxdepth = atoi(dp + 7); }
@@ -137,6 +146,8 @@ static inline void search_cmd(const char *arg) {
         printf("[gsearch] found=1 depth=%d nodes=%d path=", r.depth, r.nodes);
         for (int i = 0; i <= r.depth; ++i) { if (i) printf(" -> "); printf("%s", r.path[i]); }
         printf("\n");
+        if (macro[0] && gcp_learn_macro(macro, start, goal, r.depth))
+            printf("[gsearch] blocked=%s rule=%s => %s depth=%d\n", macro, start, goal, r.depth);
     } else {
         const char *why = (r.reason_budget == 1 || r.reason_budget == 2) ? "budget" :
                           r.reason_budget == 3 ? "depth" : "no_path";
