@@ -40794,3 +40794,10 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
 - 首跑发现并修复缺陷：用 `strrchr('=')` 切分会把 `cost=N` 的 `=` 当成句子分隔符；
   改为先摘 `cost=` 再按 `" = "` 切分；
 - 新盲测 `rw_blind` **8/8**；套件 **343**；只读、不改旧行为。
+
+## §16.4 v0.10a 第四刀：证明对象 proof（2026-11-27）
+
+- 新增 `proof.h`：`proved/refuted/unknown` 三态、目标/步/理由、确定性 FNV 哈希；
+- `::gproof make <目标> = <步;步> | refute <目标> = <理由> | unknown <理由>`；
+- `AIP_NOPROOF=1` 消融；只读、不接旧推理器；
+- 新盲测 `proof_blind` **8/8**；套件 **344**。

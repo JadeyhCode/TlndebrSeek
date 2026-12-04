@@ -498,3 +498,4 @@ codeshape|sh tests/codeshape.sh > cotest.log 2>&1; rc=$?; [ "$rc" -eq 0 ] || cat
 gcore|python3 tools/gcore_blind.py
 gpat|python3 tools/pat_blind.py
 grw|python3 tools/rw_blind.py
+gproof|python3 tools/proof_blind.py
