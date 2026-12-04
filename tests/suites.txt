@@ -507,3 +507,4 @@ ireqalg|python3 tools/ireqalg_blind.py
 ircontinual|python3 tools/ircontinual_blind.py
 irxmodal|python3 tools/irxmodal_blind.py
 irscale2|python3 tools/irscale2_blind.py
+irmeta|python3 tools/irmeta_blind.py

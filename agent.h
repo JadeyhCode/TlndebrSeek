@@ -33,6 +33,7 @@
 #include "continual.h"  /* v0.10d：版本化事实/回滚 */
 #include "xmodal.h"     /* v0.10e：跨模态 Form/证据 */
 #include "scale.h"      /* v0.10f：索引/分片 */
+#include "meta.h"       /* v0.10g：元控制 */
 #include "release.h"    /* §14.1 v0.09i 发布自检 */
 #include "oldmodel.h"   /* §14.2 v0.09i 旧模型探针 */
 #include "suiteaudit.h" /* §14.5 v0.09i 套件清单审计 */

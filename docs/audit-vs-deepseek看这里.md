@@ -40872,3 +40872,10 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
 - `::gscale add|lookup|stats`；`AIP_NOSCALE=1` 消融；
 - 只做内存索引抽象，不伪装 2.5B 实压；真实规模/ p95 仍按计划留待后续；
 - 新盲测 `irscale2` **8/8**；套件 **352**。
+
+## §17.6 v0.10g 第一刀：元控制 meta（2026-11-27）
+
+- 新增 `meta.h`：choose(difficulty,confidence) → strategy+budget；
+  低难/高置信 BFS 小预算，高难 DFS 大预算，低置信 ask，极低 giveup；
+- `::gmeta choose|selftest|gap|gaps|stats`；无随机、同入同出；
+- `AIP_NOMETA=1` 消融；新盲测 `irmeta` **8/8**；套件 **353**。
