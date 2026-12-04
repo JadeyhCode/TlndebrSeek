@@ -500,3 +500,4 @@ gpat|python3 tools/pat_blind.py
 grw|python3 tools/rw_blind.py
 gproof|python3 tools/proof_blind.py
 gsearch|python3 tools/search_blind.py
+gadapt|python3 tools/gadapt_blind.py

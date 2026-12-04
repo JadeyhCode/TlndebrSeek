@@ -40810,3 +40810,11 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
 - 修两个缺陷：① 节点预算/无路径原因混用（`reason_budget=0` 被当成 budget）；
   ② 深度到顶时未标 `depth`；
 - 新盲测 `search_blind` **8/8**；套件 **345**。
+
+## §16.6 v0.10a 第六刀：统一适配器 gadapt（2026-11-27）
+
+- 新增 `gadapt.h`：`encode(raw) -> 词序列 + 置信度`、`decode(tokens) -> surface`；
+  文本适配器只做空格切分/拼回，核不引入语言规则；
+- 计划里的 `adapter.h` 已被旧语言适配层占用，改用 `gadapt.h`，避免与 §7.113 冲突；
+- `::gadapt encode|decode`；`AIP_NOGADAPT=1` 消融；超长/空输入拒绝；
+- 新盲测 `gadapt_blind` **8/8**；套件 **346**。

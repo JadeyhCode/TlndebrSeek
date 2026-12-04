@@ -605,6 +605,7 @@ typedef enum {
     CMD_GRW,
     CMD_GPROOF,
     CMD_GSEARCH,
+    CMD_GADAPT,
     CMD_RELEASECHECK,
     CMD_OLDMODEL,
     CMD_CHARP95,
@@ -882,6 +883,8 @@ static const CmdDef CMDS[] = {
       "语义/生成表示审计（v0.09g §12.8）：::semaudit 检查量词/否定/维度/模板/线性/话语/评分标记结构；只读；AIP_NOSEMANTICAUDIT=1 消融", CMD_SEMAUDIT },
     { "episode", "set <id> <项...>|show <id>|stats", 1, "基本",
       "episode（v0.09h §13.1）：::episode set e1 猫 鱼；[集:..]/[集项:..] 普通标记；show/stats；只读记录、不压缩；AIP_NOEPISODE=1 消融", CMD_EPISODE },
+    { "gadapt", "encode|decode", 1, "基本",
+      "统一适配器（v0.10a）：::gadapt encode <文本> | decode <词...>；文本先行、只读；AIP_NOGADAPT=1 消融", CMD_GADAPT },
     { "gsearch", "run", 1, "基本",
       "有界重写搜索（v0.10a）：::gsearch run <start> => <goal> | <lhs>=> <rhs> ; ... [depth=N] [budget=N]；AIP_NOSEARCH=1 消融", CMD_GSEARCH },
     { "gproof", "make|refute|unknown", 1, "基本",
@@ -6895,6 +6898,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 relbeh_show(a->brain, arg ? arg : "");
+                continue;
+            }
+            case CMD_GADAPT: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                gadapt_cmd(arg ? arg : "");
                 continue;
             }
             case CMD_GSEARCH: {

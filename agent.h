@@ -27,6 +27,7 @@
 #include "rw.h"         /* v0.10a：线性行为重写 */
 #include "proof.h"      /* v0.10a：证明/反驳/unknown */
 #include "search.h"     /* v0.10a：有界重写搜索 */
+#include "gadapt.h"     /* v0.10a：统一适配器接口（文本先行） */
 #include "release.h"    /* §14.1 v0.09i 发布自检 */
 #include "oldmodel.h"   /* §14.2 v0.09i 旧模型探针 */
 #include "suiteaudit.h" /* §14.5 v0.09i 套件清单审计 */
