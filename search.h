@@ -140,7 +140,7 @@ static inline void search_cmd(const char *arg) {
     } else {
         const char *why = (r.reason_budget == 1 || r.reason_budget == 2) ? "budget" :
                           r.reason_budget == 3 ? "depth" : "no_path";
-        printf("[gsearch] found=0 reason=%s nodes=%d\n", why, r.nodes);
+        printf("[gsearch] found=0 status=unknown reason=%s nodes=%d\n", why, r.nodes);
     }
 }
 

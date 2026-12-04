@@ -3,8 +3,8 @@
  * Behavior = lhs → rhs + cost：
  *   lhs 可含 `?x` 变量与 `_` 通配；
  *   rhs 只允许字面词与 lhs 已绑定的 `?x`（未绑定/通配 => 失败）。
- * 例：`?x 喜欢 ?y => ?y 被 ?x 喜欢`
- *     `猫 喜欢 鱼 => 鱼 被 猫 喜欢`
+ * 例：`?x r ?y => ?y s ?x`
+ *     `a r c => c s a`
  *
  * 只做单句重写；可逆/条件/代价预算留给 proof/search 刀。
  * `AIP_NORW=1` 消融。

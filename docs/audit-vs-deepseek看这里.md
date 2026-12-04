@@ -40818,3 +40818,14 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
 - 计划里的 `adapter.h` 已被旧语言适配层占用，改用 `gadapt.h`，避免与 §7.113 冲突；
 - `::gadapt encode|decode`；`AIP_NOGADAPT=1` 消融；超长/空输入拒绝；
 - 新盲测 `gadapt_blind` **8/8**；套件 **346**。
+
+## §16.7 v0.10a 第七刀：玩具领域 irmodal + 两适配器同哈希（2026-11-27）
+
+- `gadapt.h` 增加 `chars` 适配器（按 UTF-8 码点切/拼，decode 用空格连接）；
+- 新增 `tools/irmodal_blind.py` **8/8**：
+  - text/chars 两种适配器 decode 出同一 surface；
+  - 同一 surface 走 `::gproof` 得到**同一哈希**；
+  - 玩具规则链 `甲→乙→丙→丁` 搜索 `found=1 depth=3`；
+  - 深度预算 `status=unknown reason=depth`；
+  - 新头文件静态检查无领域词；消融；语义不变；
+- 套件 **347**；v0.10a 七刀机制全部落地（仍不公开发布）。
