@@ -40879,3 +40879,10 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
   低难/高置信 BFS 小预算，高难 DFS 大预算，低置信 ask，极低 giveup；
 - `::gmeta choose|selftest|gap|gaps|stats`；无随机、同入同出；
 - `AIP_NOMETA=1` 消融；新盲测 `irmeta` **8/8**；套件 **353**。
+
+## §17.7 v0.10h 第一刀：通用性分轴报告 general（2026-11-27）
+
+- 新增 `general.h`：七轴 representation/completeness/learning/transfer/continual/auditable/scale；
+- `::ggeneral axes|report|mark|release`；报告**不合并总分**（`total_score=forbidden`）；
+- `release` 只打印 `release=NO user_confirm_required=1`：v0.10 对外发布留用户确认；
+- `AIP_NOGENERAL=1` 消融；新盲测 `irgeneral` **8/8**；套件 **354**。
