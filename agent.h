@@ -24,6 +24,7 @@
 #include "episode.h"    /* §13.1 v0.09h episode 记录 */
 #include "gcore.h"      /* v0.10a 通用骨架：统一类型层 */
 #include "pat.h"        /* v0.10a：线性子图模式 */
+#include "rw.h"         /* v0.10a：线性行为重写 */
 #include "release.h"    /* §14.1 v0.09i 发布自检 */
 #include "oldmodel.h"   /* §14.2 v0.09i 旧模型探针 */
 #include "suiteaudit.h" /* §14.5 v0.09i 套件清单审计 */
