@@ -601,6 +601,7 @@ typedef enum {
     CMD_SEMAUDIT,
     CMD_EPISODE,
     CMD_GCORE,
+    CMD_GPAT,
     CMD_RELEASECHECK,
     CMD_OLDMODEL,
     CMD_CHARP95,
@@ -878,6 +879,8 @@ static const CmdDef CMDS[] = {
       "语义/生成表示审计（v0.09g §12.8）：::semaudit 检查量词/否定/维度/模板/线性/话语/评分标记结构；只读；AIP_NOSEMANTICAUDIT=1 消融", CMD_SEMAUDIT },
     { "episode", "set <id> <项...>|show <id>|stats", 1, "基本",
       "episode（v0.09h §13.1）：::episode set e1 猫 鱼；[集:..]/[集项:..] 普通标记；show/stats；只读记录、不压缩；AIP_NOEPISODE=1 消融", CMD_EPISODE },
+    { "gpat", "parse|match", 1, "基本",
+      "通用子图模式（v0.10a）：::gpat parse <模式>；::gpat match <模式> = <句子>；AIP_NOPAT=1 消融", CMD_GPAT },
     { "gcore", "[stats|kinds|ref <kind> <id>]", 1, "基本",
       "通用骨架类型层（v0.10a）：::gcore stats 只读计数；kinds 列 8 类；ref 校验引用；AIP_NOGCORE=1 消融", CMD_GCORE },
     { "releasecheck", "", 1, "基本",
@@ -6883,6 +6886,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 relbeh_show(a->brain, arg ? arg : "");
+                continue;
+            }
+            case CMD_GPAT: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                pat_cmd(arg ? arg : "");
                 continue;
             }
             case CMD_GCORE: {

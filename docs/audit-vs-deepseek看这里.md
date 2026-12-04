@@ -40780,3 +40780,9 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
 - 计数当前映射：concept=概念行、relation=schema 行、term=Token 数、pattern=构式标记数；
   behavior/context/evidence/proof 尚无统一存储，**如实报 0**；
 - 新盲测 `tools/gcore_blind.py` **8/8**；`tests/suites.txt` 加入 `gcore`（341 套）。
+
+## §16.2 v0.10a 第二刀：线性子图模式 pat（2026-11-27）
+
+- 新增 `pat.h`：`?x` 变量、`_` 通配、字面词；线性匹配，同名变量必须同值；
+- `::gpat parse <模式>` / `::gpat match <模式> = <句子>`；`AIP_NOPAT=1` 消融；
+- 只读匹配，不改旧行为；新盲测 `pat_blind` **8/8**；套件 **342**。
