@@ -40770,3 +40770,13 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
   20–30 轮，验收为“两适配器同一证明哈希 / 预算耗尽 unknown / 核内无领域名”；
 - 计划文档未写未实现命令的 `::` 前缀，避免 selfcheck 把“计划”误判为“已发布命令”；
 - 先修一处：计划里的 `gcore` 等命令引用会让 selfcheck 红（已改成无前缀名称）。
+
+## §16.1 v0.10a 第一刀：gcore 统一类型层（2026-11-27）
+
+- 新增 `gcore.h`：8 类统一标签（concept/relation/term/pattern/behavior/context/evidence/proof）、
+  `GcoreRef`（kind+id）与只读计数 `gcore_scan`；
+- `::gcore stats|kinds|ref <kind> <id>`：只读派生，不迁移旧结构、不写存档；
+- `AIP_NOGCORE=1` 消融时只报“关”，不扫描；
+- 计数当前映射：concept=概念行、relation=schema 行、term=Token 数、pattern=构式标记数；
+  behavior/context/evidence/proof 尚无统一存储，**如实报 0**；
+- 新盲测 `tools/gcore_blind.py` **8/8**；`tests/suites.txt` 加入 `gcore`（341 套）。
