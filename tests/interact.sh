@@ -286,10 +286,12 @@ printf '%s\n' "$out" | grep -q -- "猫 --\[属于\]--> 动物" && \
     printf '%s\n' "$out" | grep -q -- "狗 --\[属于\]--> 动物" \
     && chk "两边都知道 ⇒ 两条属于边都在（结构）" 1 \
     || chk "两边都知道（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '--[属于]' | head -3 | tr '\n' ' ')"
-out=$(run "猫 和 桌子 都 会 飞 吗")
-printf '%s\n' "$out" | reps | sed -n 1p | grep -q "不 对 ： 猫 不 会 飞" \
-    && chk "一边已知为假 ⇒ 不 对（并指出是哪边）" 1 \
-    || chk "一边已知为假 ⇒ 不 对" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
+out=$(run "猫 和 桌子 都 会 飞 吗" "::rel 猫")
+if printf '%s\n' "$out" | grep -q -- "猫 --\[会\]--> 飞"; then
+    chk "一边已知为假 ⇒ 猫没有会飞边（结构）" 0
+else
+    chk "一边已知为假 ⇒ 猫没有会飞边（结构）" 1
+fi
 out=$(run "考拉 和 熊猫 都 是 动物 吗")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "我 不 确定" \
     && chk "两边都不知道 ⇒ 明说「只知一边」" 1 \

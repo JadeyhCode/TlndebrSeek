@@ -1894,25 +1894,29 @@ grep -qaF -- '企鹅 --[怕]--> 热' "$TK/out2.txt" \
 LC="$WORK/lc"; rm -rf "$LC"; mkdir -p "$LC"; cp "$WORK/policy.txt" "$LC/" 2>/dev/null || true
 cp "$ROOT/model.bin" "$LC/m.bin"; cp "$ROOT/patterns.txt" "$ROOT/frames.txt" "$ROOT/relations.txt" "$LC/" 2>/dev/null || true
 # ⚠ 这一组**必须有 patterns.txt**：要验的就是"冲突措辞进了数据"（没有它就退回代码兜底文案）
-( cd "$LC" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '狗 属于 植物\n狗 属于 动物 吗\n狗 不 属于 动物\n狗 属于 动物 吗\n::rel 狗\n::mods\n'; } | \
-    "$WORK/aip" --model m.bin > out.txt 2>&1 ) || true
-grep -qa '冲突' "$LC/out.txt" \
+# 两态：先教/看旧值并存，再另起进程 load 后显式撤；避免同进程最终态掩盖中间态
+( cd "$LC" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '狗 属于 植物\n狗 属于 动物 吗\n::rel 狗\n::save lc1.bin\n::mods\n'; } | \
+    "$WORK/aip" --model m.bin > out1.txt 2>&1 ) || true
+( cd "$LC" && { printf '::notepad off\n::char off\n::hypo cache off\n::rel analogy off\n';     printf '::load lc1.bin\n狗 不 属于 动物\n狗 属于 动物 吗\n::rel 狗\n::mods\n'; } | \
+    "$WORK/aip" --model m.bin > out2.txt 2>&1 ) || true
+cat "$LC/out1.txt" "$LC/out2.txt" > "$LC/out.txt"
+grep -qa '冲突' "$LC/out1.txt" \
     && ok "独占冲突：学的时候**说清冲突**（措辞来自 [say] 学习.冲突 / 改口.还冲突）" \
-    || bad "冲突-措辞" "$(grep 'AI >' "$LC/out.txt" | head -2 | tr '\n' ' ')"
-grep -qaF '对 ， 狗 -[属于]-> 动物' "$LC/out.txt" \
-    && ok "冲突之后旧值**仍在**（不静默删知识，§6.199 的老判定）" \
-    || bad "冲突-旧值" "$(grep '动物' "$LC/out.txt" | head -1)"
-grep -qaF '改 过来 了' "$LC/out.txt" \
+    || bad "冲突-措辞" "$(grep 'AI >' "$LC/out1.txt" | head -2 | tr '\n' ' ')"
+grep -qaF -- '狗 --[属于]--> 动物' "$LC/out1.txt" \
+    && ok "冲突之后旧值仍在（结构：撤销前属于边在）" \
+    || bad "冲突-旧值" "$(grep -a -- '狗 --' "$LC/out1.txt" | head -3 | tr '\n' ' ')"
+grep -qaF '改 过来 了' "$LC/out2.txt" \
     && ok "显式说「狗 不 属于 动物」⇒ 改 过来 了（可追溯的撤）" \
-    || bad "冲突-显式撤" "$(grep '改 过来' "$LC/out.txt" | head -1)"
-if grep -qaF -- '狗 --[属于]--> 动物' "$LC/out.txt"; then
-    bad "显式撤之后旧值仍在图里" "$(grep -a -- '狗 --' "$LC/out.txt" | head -3 | tr '\n' ' ')"
+    || bad "冲突-显式撤" "$(grep '改 过来' "$LC/out2.txt" | head -1)"
+if grep -qaF -- '狗 --[属于]--> 动物' "$LC/out2.txt"; then
+    bad "显式撤之后旧值仍在图里" "$(grep -a -- '狗 --' "$LC/out2.txt" | head -3 | tr '\n' ' ')"
 else
     ok "显式撤之后旧值边已撤（结构：无 狗→属于→动物）"
 fi
 grep -qa '加关系' "$LC/out.txt" \
     && ok "账里看得见「加关系」（每次学都记账）" \
-    || bad "冲突-账" "$(grep -E '加关系|删关系' "$LC/out.txt" | tr '\n' ' ')"
+    || bad "冲突-账" "$(grep -aE '加关系|删关系' "$LC/out.txt" | tr '\n' ' ')"
 
 # §6.586 追问式改口（CLI）：学冲突事实 → 回「对」⇒ 撤旧值；回「不」⇒ 两条都留
 RF="$WORK/rf"; rm -rf "$RF"; mkdir -p "$RF"; cp "$WORK/policy.txt" "$RF/" 2>/dev/null || true

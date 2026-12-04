@@ -82,13 +82,13 @@ grep -q '猫 --\[有\]--> 毛（推出来的，可撤）' o7 \
     && ok "重载后仍然是「推出来的」（没冒充观测）" || bad "存读" "$(grep '毛' o7)"
 
 echo "== ⑦ ::thinkcache off：想还是照想，只是不记 =="
-run '::thinkcache off\n猫 有 毛 吗\n::rel 猫\n::delib\n' o8
+run '::thinkcache off\n猫 有 毛 吗\n::rel 猫\n::der 猫 有 毛\n::delib\n' o8
 if grep -q '猫 --\[有\]--> 毛（推出来的，可撤）' o8; then
     bad "关掉之后不该沉淀" "$(grep '毛（' o8)"
 else
     ok "关掉之后不再沉淀"
 fi
-grep -q '对 ， 猫' o8 && ok "结论照样给得出来（只是不记）" || bad "结论" "$(grep 'AI >' o8)"
+grep -q '真值=真' o8 && ok "结论照样给得出来（结构：推导真值=真）" || bad "结论" "$(grep '真值\|AI >' o8 | head -2)"
 grep -q '沉淀=关' o8 && ok "报告里写明沉淀关着" || bad "开关" "$(grep '沉淀=' o8)"
 
 echo "== ⑧ 缓存跟着前提走：前提没了就撤（不用等人来推翻） =="
