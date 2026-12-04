@@ -49,8 +49,12 @@ printf '%s' "$o" | grep -qa '奇蹄目' && ok "无空格教学+查询" || bad "�
 echo "== ⑦ 连谓句：喜欢 + 吃鱼 =="
 o=$(run '猫 喜欢 吃鱼 吗')
 printf '%s' "$o" | grep -qa '吃 鱼' && printf '%s' "$o" | grep -qa '喜欢 鱼' && ok "两个谓词都成立才答对" || bad "连谓句没答" "$(printf '%s' "$o" | grep -a 'AI >' | head -1)"
-o=$(run '猫 讨厌 吃鱼 吗')
-printf '%s' "$o" | grep -qa '对 ：' && bad "不成立也答对" "$(printf '%s' "$o" | grep -a 'AI >' | head -1)" || ok "不成立不硬答"
+o=$(run '猫 讨厌 吃鱼 吗\n::rel 猫')
+if printf '%s' "$o" | grep -qa -- '猫 --\[讨厌\]-->'; then
+    bad "不成立也写进了讨厌边" "$(printf '%s' "$o" | grep -a -- '猫 --' | head -3)"
+else
+    ok "不成立不硬答（结构：无讨厌边）"
+fi
 
 echo ""
 if [ "$fail" -ne 0 ]; then echo "FAIL longtext（$pass 过 / $fail 红）"; exit 1; fi

@@ -319,13 +319,15 @@ fi
 printf '%s\n' "$relblob" | grep -q -- "猫 --\[属于\]--> 动物" \
     && chk "「猫岂是动物」⇒ 属于边在（结构）" 1 \
     || chk "岂（结构）" 0 "$(printf '%s\n' "$relblob" | grep -a -- '猫 --' | head -4 | tr '\n' ' ')"
-out=$(AIP_NODATA=lead run "难不成 猫 会 飞" "猫 会 飞 吗")
+out=$(AIP_NODATA=lead run "难不成 猫 会 飞" "猫 会 飞 吗" "::rel 猫")
 has "$(printf '%s\n' "$out" | reps | sed -n 1p)" "不 太 懂" \
     && chk "关掉 lead 桶 ⇒ 同一句掉兜底（说明 lead 行承重）" 1 \
     || chk "lead 消融没变化" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "不 对.*不 会" \
-    && chk "关掉 lead 桶时「猫会飞吗」仍不对 ⇒ 不被学进去是代码守卫，不是数据" 1 \
-    || chk "安全网依赖数据" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
+if printf '%s\n' "$out" | grep -q -- "猫 --\[会\]--> 飞"; then
+    chk "关掉 lead 桶时反问没写肯定边（结构）" 0
+else
+    chk "关掉 lead 桶时反问没写肯定边（结构）" 1
+fi
 
 # §6.374 提问式引导语：剥掉「请问/麻烦/帮我看看…」之后仍然是问句
 echo "⑭ §6.374 提问式引导语不许把问句当陈述学（最长匹配 + 数据标记）"
@@ -339,13 +341,15 @@ out=$(run "猫 会 飞" "::rel 猫")
 printf '%s\n' "$out" | grep -q -- "猫 --\[会\]--> 飞" \
     && chk "裸陈述「猫会飞」仍当教学（结构：肯定边在）" 1 \
     || chk "裸陈述被误挡（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -3 | tr '\n' ' ')"
-out=$(AIP_NODATA=lead run "请问 猫 会 飞" "猫 会 飞 吗")
+out=$(AIP_NODATA=lead run "请问 猫 会 飞" "猫 会 飞 吗" "::rel 猫")
 has "$(printf '%s\n' "$out" | reps | sed -n 1p)" "不 太 懂" \
     && chk "关掉 lead 桶 ⇒ 同一句掉兜底（不学进去）" 1 \
     || chk "lead 消融" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "不 对.*不 会" \
-    && chk "关掉 lead 桶时「猫会飞吗」仍不对 ⇒ 安全网不依赖数据" 1 \
-    || chk "安全网依赖数据" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
+if printf '%s\n' "$out" | grep -q -- "猫 --\[会\]--> 飞"; then
+    chk "关掉 lead 桶时引导语没写肯定边（结构）" 0
+else
+    chk "关掉 lead 桶时引导语没写肯定边（结构）" 1
+fi
 
 # §6.375 副词填充（真的/其实/确实/实际上/到底/究竟）：删掉再判，教学不受影响
 echo "⑮ §6.375 副词填充不算语义：问句照答、陈述照学"

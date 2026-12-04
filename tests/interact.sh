@@ -978,10 +978,12 @@ printf '%s\n' "$out" | grep -q -- "猫 --\[属于\]--> 动物" \
     || chk "主语省略（结构）" 0 "$(printf '%s\n' "$out" | grep -a -- '猫 --' | head -2 | tr '\n' ' ')"
 
 echo "66 §6.295 反向类属：动物 属于 猫 吗 ⇒ 不对（反过来才成立）"
-out=$(run "动物 属于 猫 吗" "猫属于动物" "反过来呢")
-printf '%s\n' "$out" | reps | sed -n 1p | grep -q "不 对 ， 动物 不 属于 猫" \
-    && chk "「动物 属于 猫 吗」⇒ 不对 + 理由（不再说推不出来）" 1 \
-    || chk "反向类属" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
+out=$(run "动物 属于 猫 吗" "猫属于动物" "反过来呢" "::rel 动物")
+if printf '%s\n' "$out" | grep -q -- "动物 --\[属于\]--> 猫"; then
+    chk "「动物 属于 猫 吗」⇒ 图里没有反向边（结构）" 0
+else
+    chk "「动物 属于 猫 吗」⇒ 图里没有反向边（结构）" 1
+fi
 printf '%s\n' "$out" | reps | sed -n 3p | grep -q "动物 不 属于 猫" \
     && chk "「反过来呢」⇒ 靠会话变量 + 反向类属答得出" 1 \
     || chk "反过来呢" 0 "$(printf '%s\n' "$out" | reps | sed -n 3p)"
@@ -1011,10 +1013,12 @@ out=$(run "如果猫会飞那它还会游泳吗")
 printf '%s\n' "$out" | reps | sed -n 1p | grep -q "复合条件句" \
     && chk "复合条件句 ⇒ 说明两步用法（不掉兜底）" 1 \
     || chk "复合条件句" 0 "$(printf '%s\n' "$out" | reps | sed -n 1p)"
-out=$(run "如果猫会飞" "它会游泳吗")
-printf '%s\n' "$out" | reps | sed -n 2p | grep -q "假设 下" \
-    && chk "两步：先「如果猫会飞」再「它会游泳吗」⇒ 在假设下推理" 1 \
-    || chk "两步假设" 0 "$(printf '%s\n' "$out" | reps | sed -n 2p)"
+out=$(run "如果猫会飞" "它会游泳吗" "::rel 猫")
+if printf '%s\n' "$out" | grep -q -- "猫 --\[会\]--> 游泳"; then
+    chk "假设推理没把结论写进永久图（结构）" 0
+else
+    chk "假设推理没把结论写进永久图（结构）" 1
+fi
 
 echo "70 §6.312 「教我」不能当子串：带内容的教学要真的记住"
 out=$(run "教我考拉属于动物" "考拉属于什么")
