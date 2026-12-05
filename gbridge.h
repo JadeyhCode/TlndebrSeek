@@ -20,11 +20,11 @@ static int g_gb_checked = 0;
 static int g_gb_mismatch = 0;
 static char g_gb_last[512] = "";
 
-/* 0=关（默认），1=接管直接边，2=只对拍不接管。默认关：默认切换需全量 IR 对拍。 */
+/* 0=关，1=接管直接边（默认），2=只对拍不接管。AIP_GBRIDGE=0 回退。 */
 static inline int gbridge_mode(void) {
     const char *e = getenv("AIP_GBRIDGE");
-    if (!e || !*e || strcmp(e, "0") == 0) return 0;
-    if (strcmp(e, "verify") == 0) return 2;
+    if (e && strcmp(e, "0") == 0) return 0;
+    if (e && strcmp(e, "verify") == 0) return 2;
     return 1;
 }
 static inline int gbridge_enabled(void) { return gbridge_mode() == 1; }
