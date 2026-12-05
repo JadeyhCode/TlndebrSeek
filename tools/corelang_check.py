@@ -26,6 +26,13 @@ def main():
         bad.append(("ir.h", "直接调用 ai_tokenize，应走 adapter_tokenize"))
     if re.search(r"(?<![A-Za-z0-9_])adapter_parse_relation\(", ir):
         bad.append(("ir.h", "直接调用 adapter_parse_relation，应走 gadapt_parse_relation"))
+    mc = open(os.path.join(ROOT, "main.c"), encoding="utf-8", errors="replace").read()
+    rows = [(m.group(1), m.group(2)) for m in re.finditer(
+        r'\{ "([a-z0-9_]+)", "([^"]*)", [0-9]+', mc)]
+    names = {n for n, _ in rows}
+    for n, alias in rows:
+        if alias and alias in names and alias != n:
+            bad.append(("main.c", "命令 %s 的 alias=%s 与命令名冲突，会抢同名的旧命令" % (n, alias)))
     if bad:
         for h, why in bad[:20]: print("  [FAIL] %s %s" % (h, why))
         print("=> corelang：%d 处违规" % len(bad))
