@@ -40964,3 +40964,10 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
   实现暂借旧分词器，下一步搬实现；
 - `corelang` 增加“IR 禁止裸 ai_tokenize”断言；
 - 默认路径不变；套件仍 366。
+
+## §17.23 修门禁红：并行沙箱漏拷 relations.schema（2026-11-27）
+
+- `tests/all.sh` 每个 worker 只拷 `frames/relations/...`，漏了新增的 `relations.schema`；
+  `relsc` 在沙箱里加载 0 行，5/8；
+- 修法：把 `relations.schema` 加入沙箱只读副本；`SUITES=relsc sh tests/all.sh` 通过；
+- 这是套件夹具缺陷，不是数据表实现缺陷。
