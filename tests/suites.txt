@@ -517,3 +517,5 @@ irscale3|python3 tools/irscale2_accept.py
 irmeta2|python3 tools/irmeta_accept.py
 irhutm|python3 tools/irhutm_blind.py
 irscalebench|python3 tools/irscale_bench.py
+gbridge|python3 tools/gbridge_blind.py
+gmigrate|python3 tools/gmigrate_blind.py

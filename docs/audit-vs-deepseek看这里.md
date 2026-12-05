@@ -40915,3 +40915,14 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
   **25M：p95=1.467us、512MB、命中 1000/1000**（2.5B 如实未测）；
   `irscalebench` **8/8**（1M 套件档）；
 - 套件 **362**；v0.10 仍不发布。
+
+## §17.15 v0.10 迁移第一刀：生产问答并行图路径 + 旧图盘点（2026-11-27）
+
+- `gbridge.h`：`AIP_GBRIDGE=1` 时，直接关系边问句走“统一图查边 + GProof 证明步”，
+  复杂/传递问题返回 NULL 交回旧推理；默认关，旧行为逐字不变；
+  `gbridge` 对拍 **8/8**（4 条直接边、传递回退、否定一致、默认关）；
+- `gmigrate.h`：只读盘点旧 Token/AssocEntry 图：
+  `nodes=1274 edges=41198 knowledge=238 dyn=2 unmapped=0 bad_target=0 verify=1`；
+  `gmigrate` **8/8**；
+- 局限：`rel_parse` 仍是语言入口；关系名表 `AI_RELS` 仍在核内；
+- 套件 **364**。

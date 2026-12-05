@@ -36,6 +36,8 @@
 #include "meta.h"       /* v0.10g：元控制 */
 #include "general.h"    /* v0.10h：通用性分轴 */
 #include "utm.h"        /* v0.10h：小型 UTM 解释器 */
+#include "gbridge.h"    /* v0.10 迁移：生产问答的并行统一图路径 */
+#include "gmigrate.h"   /* v0.10 迁移：旧图盘点/校验 */
 #include "release.h"    /* §14.1 v0.09i 发布自检 */
 #include "oldmodel.h"   /* §14.2 v0.09i 旧模型探针 */
 #include "suiteaudit.h" /* §14.5 v0.09i 套件清单审计 */
@@ -6742,6 +6744,9 @@ static inline char *agent_answer_relation_inner(AI *ai, char *const *words, size
     Token *B = pool_find(ai->pool, bw);
     if (!A || !B) return NULL;
     int want = is_neg ? 1 : 0;
+    /* v0.10：直接边走统一图并行路径；复杂/传递问题仍交回旧推理。 */
+    char *gbrip = gbridge_answer(ai, words, n, out_conf);
+    if (gbrip) return gbrip;
 
     Derivation *d = &ai->last_der;
     char resp0[400], line[400];
