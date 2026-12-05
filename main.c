@@ -4573,6 +4573,7 @@ int main(int argc, char **argv) {
     }
 
     adapter_load_rel_schema("relations.schema");   /* v0.10：关系名先于建模加载 */
+    adapter_install_gadapt();                      /* v0.10：gadapt 成为核的语言入口 */
     Agent *a = agent_new(stdin_perceive, stdout_act, NULL);
     if (!a) { fprintf(stderr, "agent_new 失败\n"); return 1; }
     ir_set_bridge(gbridge_ir_answer);   /* v0.10：IR 边界的统一图并行路径 */

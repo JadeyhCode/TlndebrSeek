@@ -57,7 +57,7 @@ static inline int ir_from_text(AI *ai, const char *text, IrAtom *out) {
         return 1;
     }
     AdapterRelParse pr;
-    if (!adapter_parse_relation(ai, p, &pr)) {
+    if (!gadapt_parse_relation(ai, p, &pr)) {
         out->kind = IR_UNKNOWN;
         snprintf(out->note, sizeof out->note, "关系解析没接住（可降到语言适配器）");
         return 0;

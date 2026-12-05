@@ -264,4 +264,13 @@ static inline int adapter_parse_relation(AI *ai, const char *text, AdapterRelPar
     return 1;
 }
 
+
+/* v0.10：把 adapter 的关系解析实现注册给 gadapt（核的唯一下游接口）。 */
+static inline int adapter_parse_relation_gadapt(void *ai, const char *text, void *out) {
+    return adapter_parse_relation((AI *)ai, text, (AdapterRelParse *)out);
+}
+static inline void adapter_install_gadapt(void) {
+    gadapt_set_rel_parser(adapter_parse_relation_gadapt);
+}
+
 #endif /* ADAPTER_H */

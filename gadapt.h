@@ -124,6 +124,15 @@ static inline int gadapt_decode_chars(const GAdaptPatch *p, char *out, size_t ca
     return p->n;
 }
 
+/* v0.10：语言适配器的解析入口（由 adapter.h 注册；核只调这里）。
+ * out 实际指向 AdapterRelParse，gadapt 不解释其内容。 */
+typedef int (*GAdaptRelParseFn)(void *ai, const char *text, void *out);
+static GAdaptRelParseFn g_ga_rel_parse = NULL;
+static inline void gadapt_set_rel_parser(GAdaptRelParseFn f) { g_ga_rel_parse = f; }
+static inline int gadapt_parse_relation(void *ai, const char *text, void *out) {
+    return g_ga_rel_parse ? g_ga_rel_parse(ai, text, out) : 0;
+}
+
 static inline const GAdapt *gadapt_by_name(const char *name) {
     static const GAdapt text = { "text", gadapt_encode_text, gadapt_decode_text };
     static const GAdapt chars = { "chars", gadapt_encode_chars, gadapt_decode_chars };

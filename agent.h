@@ -5,6 +5,7 @@
 #define AGENT_H
 
 #include "ai.h"
+#include "gadapt.h"    /* v0.10：通用适配器接口（adapter 注册语言解析） */
 #include "adapter.h"   /* §7.113 语言适配器：[syn]/[affix] 表与替换 */
 #include "concept.h"   /* §8.1 v0.09c 概念层脚手架（只读，语义路径不读） */
 #include "lexeme.h"    /* §9.1 v0.09d 词形/形式显式记录（只读派生） */
@@ -27,7 +28,6 @@
 #include "rw.h"         /* v0.10a：线性行为重写 */
 #include "proof.h"      /* v0.10a：证明/反驳/unknown */
 #include "search.h"     /* v0.10a：有界重写搜索 */
-#include "gadapt.h"     /* v0.10a：统一适配器接口（文本先行） */
 #include "compose.h"    /* v0.10b：行为组合/宏/选择压力 */
 #include "alg.h"        /* v0.10c：代数表达式/等式/求根 */
 #include "continual.h"  /* v0.10d：版本化事实/回滚 */

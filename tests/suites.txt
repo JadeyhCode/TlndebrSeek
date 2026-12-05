@@ -521,3 +521,4 @@ gbridge|python3 tools/gbridge_blind.py
 gmigrate|python3 tools/gmigrate_blind.py
 corelang|python3 tools/corelang_check.py
 relsc|python3 tools/relsc_blind.py
+gadaptentry|python3 tools/gadapt_entry.py
