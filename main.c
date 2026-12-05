@@ -615,6 +615,10 @@ typedef enum {
     CMD_GGENERAL,
     CMD_GUTM,
     CMD_GMIGRATE,
+    CMD_MIND,
+    CMD_DID,
+    CMD_TRACE,
+    CMD_INTROSPECT,
     CMD_GBRIDGE,
     CMD_RELEASECHECK,
     CMD_OLDMODEL,
@@ -893,6 +897,14 @@ static const CmdDef CMDS[] = {
       "语义/生成表示审计（v0.09g §12.8）：::semaudit 检查量词/否定/维度/模板/线性/话语/评分标记结构；只读；AIP_NOSEMANTICAUDIT=1 消融", CMD_SEMAUDIT },
     { "episode", "set <id> <项...>|show <id>|stats", 1, "基本",
       "episode（v0.09h §13.1）：::episode set e1 猫 鱼；[集:..]/[集项:..] 普通标记；show/stats；只读记录、不压缩；AIP_NOEPISODE=1 消融", CMD_EPISODE },
+    { "introspect", "mind|did|trace|reset|note", 1, "基本",
+      "v0.11pre 自省控制：reset 清轨迹 / note <文本> 记一条思考", CMD_INTROSPECT },
+    { "mind", NULL, 1, "基本",
+      "v0.11pre 自省：当前目标/上一条答复；没记录返回 unknown(未记录)", CMD_MIND },
+    { "did", NULL, 1, "基本",
+      "v0.11pre 自省：这一轮做了什么/说了什么；没记录返回 unknown", CMD_DID },
+    { "trace", NULL, 1, "基本",
+      "v0.11pre 自省：完整轨迹（想过/做过/说了）", CMD_TRACE },
     { "gbridge", "stats|reset", 1, "基本",
       "生产问答并行图路径（v0.10）：AIP_GBRIDGE=1 接管直接边，verify 只对拍；stats 看分歧", CMD_GBRIDGE },
     { "gmigrate", "scan|verify|stats", 1, "基本",
@@ -4675,7 +4687,10 @@ int main(int argc, char **argv) {
         if (want_quit) break;
         const char *input = stdin_perceive(NULL);
         if (!input) break;
-        if (input[0] && input[0] != ':') utter_record(a->brain, 0, input);
+        if (input[0] && input[0] != ':') {
+            utter_record(a->brain, 0, input);
+            introspect_record(IN_THOUGHT, input, "处理输入", "main");
+        }
 
         /* §7.100 IR 前置（默认关）：能解析的句子先回写成规范文本，再走原管线。
          * UNKNOWN/命令/中文以外的算式原样透传；`ir_front=0` 时完全不变。 */
@@ -4704,6 +4719,7 @@ int main(int argc, char **argv) {
                 }
             }
             printf("AI > %s\n", irfront_buf);
+            introspect_record(IN_SAY, input, irfront_buf, "ir");
             utter_record(a->brain, 1, irfront_buf);
             if (getenv("AIP_SRC_ECHO")) fprintf(stderr, "[src] %s\n", ai_src_name(g_last_src));
             /* 与文本出口同：记住上一句问题/答复（“再说一遍”“刚才说了什么”“那狗呢”要用） */
@@ -6940,6 +6956,22 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 relbeh_show(a->brain, arg ? arg : "");
+                continue;
+            }
+            case CMD_INTROSPECT: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                introspect_cmd(arg ? arg : "");
+                continue;
+            }
+            case CMD_MIND:
+            case CMD_DID:
+            case CMD_TRACE: {
+                const char *nm = cmd;
+                while (*nm == ':') nm++;
+                if (strncmp(nm, "mind", 4) == 0) introspect_cmd("mind");
+                else if (strncmp(nm, "did", 3) == 0) introspect_cmd("did");
+                else introspect_cmd("trace");
                 continue;
             }
             case CMD_GBRIDGE: {
@@ -11770,6 +11802,7 @@ int main(int argc, char **argv) {
              !percent_answer(input, out, sizeof out) &&
              !calc_answer(input, out, sizeof out))))
             agent_step(a, input, out, sizeof out);
+        if (input[0] != ':' && out[0]) introspect_record(IN_SAY, input, out, "agent");
         /* §6.421 `AIP_SRC_ECHO=1`：把这一轮答复的**来源标签**打到 stderr，
          * 供 shell 断言检查（答案本身照常走 stdout）。*/
         /* ① **教学入口接上规则引擎**：从**这一轮的确认行**里取刚学会的三元组
