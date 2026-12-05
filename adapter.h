@@ -190,4 +190,15 @@ static inline int adapter_answer_en_math(AI *ai, const char *q, char *out, size_
     return g_adapter_wordmath(ai, q, out, cap);
 }
 
+
+/* v0.10 迁移：语言→关系的唯一入口（实现暂借 rel.h，下一步搬实现）。
+ * 核只应调用这个包装，不直接碰 rel_parse。 */
+static inline int adapter_rel_parse(AI *ai, char *const *words, size_t n,
+                                    char *jbuf, size_t jcap,
+                                    const char **aw, RelId *rid, int *neg,
+                                    const char **bw, int *is_q,
+                                    const char **rw, int allow_new) {
+    return rel_parse(ai, words, n, jbuf, jcap, aw, rid, neg, bw, is_q, rw, allow_new);
+}
+
 #endif /* ADAPTER_H */

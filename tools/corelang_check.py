@@ -19,11 +19,14 @@ def main():
         for m in WORDS.finditer(s):
             line = s.count("\n", 0, m.start()) + 1
             bad.append((h, "line %d: %s" % (line, m.group(0))))
+    ir = open(os.path.join(ROOT, "ir.h"), encoding="utf-8", errors="replace").read()
+    if re.search(r"(?<![A-Za-z0-9_])rel_parse\(", ir):
+        bad.append(("ir.h", "直接调用 rel_parse，应走 adapter_rel_parse"))
     if bad:
         for h, why in bad[:20]: print("  [FAIL] %s %s" % (h, why))
-        print("=> corelang：%d 处领域词" % len(bad))
+        print("=> corelang：%d 处违规" % len(bad))
         return 1
-    print("=> corelang：%d 个核头文件无领域词 PASS" % len(HEADERS))
+    print("=> corelang：%d 个核头文件无领域词；IR 走 adapter 入口 PASS" % len(HEADERS))
     return 0
 
 

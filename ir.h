@@ -68,7 +68,7 @@ static inline int ir_from_text(AI *ai, const char *text, IrAtom *out) {
     const char *aw = NULL, *bw = NULL, *rw = NULL;
     RelId rid = 0;
     int neg = 0, isq = 0;
-    int ok = rel_parse(ai, words, n, jbuf, sizeof jbuf, &aw, &rid, &neg, &bw, &isq, &rw, 0);
+    int ok = adapter_rel_parse(ai, words, n, jbuf, sizeof jbuf, &aw, &rid, &neg, &bw, &isq, &rw, 0);
     if (ok && aw && bw && rid) {
         out->kind = isq ? IR_QUERY : IR_REL;
         snprintf(out->a, sizeof out->a, "%s", aw);

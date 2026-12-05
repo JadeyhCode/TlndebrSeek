@@ -40935,3 +40935,10 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
   对拍 `gbridge` **8/8**：直接边 verdict 一致且带 `--[` 证明步、传递回退、否定一致、默认关闭；
 - `tools/corelang_check.py`：14 个核头文件无领域词，套件 **365**；
 - 局限：IR 解析器 `rel_parse` 仍在核内；下一步把它移到 `adapter.h`。
+
+## §17.18 v0.10 迁移第三刀：解析入口收口到 adapter（2026-11-27）
+
+- `adapter.h` 新增 `adapter_rel_parse()`：IR 解析关系句只走这个入口；
+  `ir.h` 不再直接调用 `rel_parse`（实现暂借 rel.h，下一步搬实现）；
+- `corelang` 增加“IR 禁止裸 rel_parse”断言，14 个核头文件无领域词 PASS；
+- 套件 **365**；默认路径不变，`AIP_GBRIDGE=1` 仍控制统一图接管。
