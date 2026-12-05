@@ -39,6 +39,7 @@
 #include "introspect.h"  /* v0.11pre：自省轨迹 */
 #include "need.h"         /* v0.11pre：缺口/子目标/引理缓存 */
 #include "term.h"         /* v0.11a：函数符号/嵌套项/合一 */
+#include "selfdesc.h"     /* v0.11a：行为库自描述 */
 #include "irhook.h"     /* v0.10：IR 桥接钩子 */
 #include "gbridge.h"    /* v0.10 迁移：生产问答的并行统一图路径 */
 #include "gmigrate.h"   /* v0.10 迁移：旧图盘点/校验 */

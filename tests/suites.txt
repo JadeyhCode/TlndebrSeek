@@ -525,3 +525,4 @@ gadaptentry|python3 tools/gadapt_entry.py
 irintrospect|python3 tools/irintrospect_blind.py
 irneed|python3 tools/irneed_blind.py
 irurep|python3 tools/irurep_blind.py
+irselfdesc|python3 tools/irselfdesc_blind.py

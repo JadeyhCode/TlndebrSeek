@@ -621,6 +621,7 @@ typedef enum {
     CMD_INTROSPECT,
     CMD_GNEED,
     CMD_GTERM,
+    CMD_GSELF,
     CMD_GBRIDGE,
     CMD_RELEASECHECK,
     CMD_OLDMODEL,
@@ -899,6 +900,8 @@ static const CmdDef CMDS[] = {
       "语义/生成表示审计（v0.09g §12.8）：::semaudit 检查量词/否定/维度/模板/线性/话语/评分标记结构；只读；AIP_NOSEMANTICAUDIT=1 消融", CMD_SEMAUDIT },
     { "episode", "set <id> <项...>|show <id>|stats", 1, "基本",
       "episode（v0.09h §13.1）：::episode set e1 猫 鱼；[集:..]/[集项:..] 普通标记；show/stats；只读记录、不压缩；AIP_NOEPISODE=1 消融", CMD_EPISODE },
+    { "gself", "behaviors|query|stats", 1, "基本",
+      "v0.11a 行为库自描述：把宏读成 behavior(...) 项；AIP_NOSELF=1 消融", CMD_GSELF },
     { "gterm", "parse|unify", 1, "基本",
       "v0.11a 函数符号/嵌套项：parse <term>；unify <a> = <b>（occurs check）；AIP_NOTERM=1 消融", CMD_GTERM },
     { "gneed", "quadratic|reset|stats", 1, "基本",
@@ -6962,6 +6965,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 relbeh_show(a->brain, arg ? arg : "");
+                continue;
+            }
+            case CMD_GSELF: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                selfdesc_cmd(arg ? arg : "");
                 continue;
             }
             case CMD_GTERM: {
