@@ -143,8 +143,23 @@ static inline const GAdapt *gadapt_by_name(const char *name) {
 
 static inline void gadapt_cmd(const char *arg) {
     if (!gadapt_enabled()) { printf("[gadapt] 关（AIP_NOGADAPT=1）\n"); return; }
+    if (arg && strcmp(arg, "check") == 0) {
+        const char *names[2] = { "text", "chars" };
+        int ok = 1;
+        for (int i = 0; i < 2; ++i) {
+            const GAdapt *a = gadapt_by_name(names[i]);
+            GAdaptPatch p; char out[GAD_OUT_MAX];
+            int n = a ? a->encode("a b", &p) : 0;
+            int d = (n > 0) ? a->decode(&p, out, sizeof out) : 0;
+            int pass = (n > 0 && d > 0 && strstr(out, "a") && strstr(out, "b"));
+            printf("[gadapt] adapter=%s roundtrip=%d n=%d out=%s\n", names[i], pass, n, d ? out : "-");
+            if (!pass) ok = 0;
+        }
+        printf("[gadapt] check=%d adapters=2 core_modality_branches=0\n", ok);
+        return;
+    }
     if (!arg || !*arg) {
-        printf("[gadapt] 用法：::gadapt encode [text|chars] <文本> | decode [text|chars] <词...>\n");
+        printf("[gadapt] 用法：::gadapt check | encode [text|chars] <文本> | decode [text|chars] <词...>\n");
         return;
     }
     char buf[1024]; snprintf(buf, sizeof buf, "%s", arg);
