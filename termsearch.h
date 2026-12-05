@@ -65,10 +65,13 @@ static inline TsResult ts_run(const char *start, const char *goal,
 
 static inline void tsearch_cmd(const char *arg) {
     if (!tsearch_enabled()) { printf("[gtsearch] 关（AIP_NOTSEARCH=1）\n"); return; }
-    if (!arg || strncmp(arg, "run ", 4) != 0) {
-        printf("[gtsearch] 用法：run <start> => <goal> | <lhs> => <rhs> ; ... [depth=N] [budget=N]\n"); return;
+    int prove = 0;
+    if (arg && strncmp(arg, "run ", 4) == 0) prove = 0;
+    else if (arg && strncmp(arg, "prove ", 6) == 0) prove = 1;
+    else {
+        printf("[gtsearch] 用法：run|prove <start> => <goal> | <lhs> => <rhs> ; ... [depth=N] [budget=N]\n"); return;
     }
-    char buf[2048]; snprintf(buf, sizeof buf, "%s", arg + 4);
+    char buf[2048]; snprintf(buf, sizeof buf, "%s", arg + (prove ? 6 : 4));
     char *bar = strchr(buf, '|'); if (!bar) { printf("[gtsearch] 缺 |\n"); return; }
     *bar = 0;
     char *goalp = strstr(buf, "=>"); if (!goalp) { printf("[gtsearch] 缺 start=>goal\n"); return; }
@@ -109,7 +112,22 @@ static inline void tsearch_cmd(const char *arg) {
         printf("[gtsearch] found=1 depth=%d nodes=%d path=", r.depth, r.nodes);
         for (int i = 0; i <= r.depth && i < 16; ++i) { if (i) printf(" -> "); printf("%s", r.path[i]); }
         printf("\n");
-    } else printf("[gtsearch] found=0 reason=%s nodes=%d\n", r.reason, r.nodes);
+        if (prove) {
+            GProof p; memset(&p, 0, sizeof p);
+            snprintf(p.goal, sizeof p.goal, "%s => %s", start, goal);
+            for (int i = 0; i < r.depth; ++i) {
+                char step[PROOF_TEXT_MAX];
+                snprintf(step, sizeof step, "%s -> %s", r.path[i], r.path[i+1]);
+                proof_add_step(&p, step);
+            }
+            p.status = GPROOF_PROVED;
+            printf("[gtproof] status=proved steps=%d hash=%016llx\n", p.nsteps,
+                   (unsigned long long)proof_hash(&p));
+        }
+    } else {
+        printf("[gtsearch] found=0 reason=%s nodes=%d\n", r.reason, r.nodes);
+        if (prove) printf("[gtproof] status=unknown reason=%s\n", r.reason);
+    }
 }
 
 #endif
