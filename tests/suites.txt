@@ -523,3 +523,4 @@ corelang|python3 tools/corelang_check.py
 relsc|python3 tools/relsc_blind.py
 gadaptentry|python3 tools/gadapt_entry.py
 irintrospect|python3 tools/irintrospect_blind.py
+irneed|python3 tools/irneed_blind.py
