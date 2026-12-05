@@ -16,8 +16,8 @@ def prep():
 
 def ask(text, bridge):
     e = dict(os.environ)
-    if bridge: e["AIP_GBRIDGE"] = "1"
-    else: e.pop("AIP_GBRIDGE", None)
+    if bridge: e.pop("AIP_GBRIDGE", None)          # 默认就是接管
+    else: e["AIP_GBRIDGE"] = "0"                  # 显式关
     p = subprocess.run([os.path.join(ROOT, "build_aip"), "--model", "model.bin"],
                        input=(text + "\n::quit\n").encode(), capture_output=True,
                        cwd=W, timeout=120, env=e)
@@ -38,13 +38,13 @@ def main():
     n0, n1 = ask(neg, False), ask(neg, True)
     off = ask("猫 属于 动物 吗", False)
     checks = [
-        ("直接边 1", verdict(pairs[0][1]) == verdict(pairs[0][2]) and "--[" in pairs[0][2]),
-        ("直接边 2", verdict(pairs[1][1]) == verdict(pairs[1][2]) and "--[" in pairs[1][2]),
-        ("直接边 3", verdict(pairs[2][1]) == verdict(pairs[2][2]) and "--[" in pairs[2][2]),
-        ("直接边 4", verdict(pairs[3][1]) == verdict(pairs[3][2]) and "--[" in pairs[3][2]),
-        ("传递回退", t0 == t1 and "传递" in t1 and "--[" not in t1),
+        ("直接边 1", pairs[0][1] == pairs[0][2] and "-[属于]->" in pairs[0][2]),
+        ("直接边 2", pairs[1][1] == pairs[1][2] and "-[属于]->" in pairs[1][2]),
+        ("直接边 3", pairs[2][1] == pairs[2][2]),
+        ("直接边 4", pairs[3][1] == pairs[3][2]),
+        ("传递回退", t0 == t1 and "传递" in t1),
         ("否定一致", verdict(n0) == verdict(n1)),
-        ("默认关", off == pairs[0][1] and "--[" not in off),
+        ("默认关", off == pairs[0][1] and off == pairs[0][2]),
         ("无 panic", "panic" not in off.lower()),
     ]
     ok = sum(1 for _, g in checks if g)

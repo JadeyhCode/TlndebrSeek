@@ -20,11 +20,11 @@ static int g_gb_checked = 0;
 static int g_gb_mismatch = 0;
 static char g_gb_last[512] = "";
 
-/* 0=关，1=接管直接边，2=只对拍不接管。 */
+/* 0=关，1=接管直接边（默认），2=只对拍不接管。AIP_GBRIDGE=0 回退。 */
 static inline int gbridge_mode(void) {
     const char *e = getenv("AIP_GBRIDGE");
-    if (!e || !*e || strcmp(e, "0") == 0) return 0;
-    if (strcmp(e, "verify") == 0) return 2;
+    if (e && strcmp(e, "0") == 0) return 0;
+    if (e && strcmp(e, "verify") == 0) return 2;
     return 1;
 }
 static inline int gbridge_enabled(void) { return gbridge_mode() == 1; }
@@ -93,18 +93,33 @@ static inline char *gbridge_ir_answer(struct AI *ai, const char *a, unsigned rid
     Token *A = pool_find(ai->pool, a);
     Token *B = pool_find(ai->pool, b);
     if (!A || !B) return NULL;
-    int eneg = 0;
-    if (!gbridge_direct(ai, A, rid, B, &eneg)) return NULL;
-    GProof p; memset(&p, 0, sizeof p);
-    snprintf(p.goal, sizeof p.goal, "%s %s %s", a, rel_name_of(ai, rid), b);
+    int dpos = 0, dneg = 0;
+    int pos = rel_direct_as(A, rid, B, &dpos);
+    int negedge = rel_direct_neg_as(A, rid, B, &dneg);
+    if (pos && negedge) return NULL;   /* 正反都在：交回旧推理报矛盾 */
+    if (!pos && !negedge) return NULL;
+    int fact_neg = 0, derived = 0;
+    if (neg) {
+        if (negedge) { fact_neg = 1; derived = dneg; }
+        else { fact_neg = 0; derived = dpos; }   /* 问否定、但肯定边在 => 不对 */
+    } else {
+        if (pos) { fact_neg = 0; derived = dpos; }
+        else { fact_neg = 1; derived = dneg; }   /* 问肯定、但否定边在 => 不对 */
+    }
+    const char *mark = derived == 1 ? "·记" : derived == 2 ? "·猜" : "";
+    const char *rel = rel_name_of(ai, rid);
+    if (!rel) rel = "?";
+    char label[96];
+    snprintf(label, sizeof label, "%s%s%s", fact_neg ? "不 " : "", rel, mark);
     char step[PROOF_TEXT_MAX];
-    snprintf(step, sizeof step, "%s --[%s%s]--> %s", a,
-             eneg ? "不 " : "", rel_name_of(ai, rid), b);
+    snprintf(step, sizeof step, "%s -[%s]-> %s", a, label, b);
+    GProof p; memset(&p, 0, sizeof p);
+    snprintf(p.goal, sizeof p.goal, "%s %s %s", a, rel, b);
     proof_add_step(&p, step);
     p.status = GPROOF_PROVED;
-    int agree = (eneg == (neg ? 1 : 0));
+    int agree = (fact_neg == (neg ? 1 : 0));
     const char *ans = agree ? "对" : "不 对";
-    size_t cap = strlen(ans) + 128;
+    size_t cap = strlen(ans) + strlen(step) + 8;
     char *out = (char *)malloc(cap);
     if (!out) return NULL;
     snprintf(out, cap, "%s ， %s", ans, step);
