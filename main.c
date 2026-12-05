@@ -4572,6 +4572,7 @@ int main(int argc, char **argv) {
         if (!corpus) corpus = argv[i];
     }
 
+    adapter_load_rel_schema("relations.schema");   /* v0.10：关系名先于建模加载 */
     Agent *a = agent_new(stdin_perceive, stdout_act, NULL);
     if (!a) { fprintf(stderr, "agent_new 失败\n"); return 1; }
     ir_set_bridge(gbridge_ir_answer);   /* v0.10：IR 边界的统一图并行路径 */
@@ -7658,6 +7659,13 @@ int main(int argc, char **argv) {
             }
             case CMD_REL: {
                 const char *arg = (cmd[3] == ' ') ? cmd + 4 : NULL;
+                if (arg && strncmp(arg, "schema", 6) == 0) {
+                    printf("[rel] schema=%zu（relations.schema；旧 AI_RELS 为 fallback）\n", g_rel_schema_n);
+                    for (size_t si = 0; si < g_rel_schema_n; ++si)
+                        printf("[rel] %s -> %u neg=%s\n", g_rel_schema[si].name,
+                               (unsigned)g_rel_schema[si].d.id, g_rel_schema[si].neg);
+                    continue;
+                }
                 if (arg && strncmp(arg, "first", 5) == 0) {
                     /* §6.124 **先链后联想**：确定性推理答不出时才轮到「大概」 */
                     const char *v = arg + 5;

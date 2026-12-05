@@ -40948,3 +40948,12 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
 - 冻结门禁 `6023c17` 报 `conc_tsan` 数据竞争：`agent_step` 每轮写全局 `g_ir_bridge`；
 - 修法：删除 `agent_step` 内的安装，只在 `main` 启动时安装一次（线程启动前）；
 - `sh tests/conc_tsan.sh` 重跑 **RC=0**（0 处竞争）；套件仍 365。
+
+## §17.21 v0.10 迁移第四刀：关系名/否定形式下沉 relations.schema（2026-11-27）
+
+- 新增 `relations.schema`：`name|neg|id|trans|inherit|sym|inv|excl|prereq` 16 行；
+- `rel.h` 增加运行时 schema 表，`rel_by_name`/`rel_by_id`/`rel_names_intern` 优先查表，
+  旧 `AI_RELS` 降为 fallback；
+- `adapter_load_rel_schema()` 在建模前加载；`AIP_NORELSCHEMA=1` 消融；
+- 新词 `含` 仅靠 data 映射到「有」，可答 `猫 含 毛 吗`；关表则如实说听不懂关系词；
+- `relsc` **8/8**；套件 **366**。

@@ -201,4 +201,27 @@ static inline int adapter_rel_parse(AI *ai, char *const *words, size_t n,
     return rel_parse(ai, words, n, jbuf, jcap, aw, rid, neg, bw, is_q, rw, allow_new);
 }
 
+
+/* v0.10 迁移：从 relations.schema 加载关系名/否定形式/边规则。
+ * 旧 AI_RELS 保留为 fallback；本函数只写 rel.h 的运行时表。 */
+static inline int adapter_load_rel_schema(const char *path) {
+    const char *off = getenv("AIP_NORELSCHEMA");
+    if (off && *off) return 0;
+    FILE *f = fopen(path ? path : "relations.schema", "r");
+    if (!f) return 0;
+    char line[512]; int n = 0;
+    while (fgets(line, sizeof line, f)) {
+        char *p = line; while (*p == ' ' || *p == '\t') p++;
+        if (!*p || *p == '#' || *p == '\n') continue;
+        char name[32], neg[32]; unsigned id, trans, inherit, sym, inv, excl, prereq;
+        int got = sscanf(p, "%31[^|]|%31[^|]|%u|%u|%u|%u|%u|%u|%u",
+                         name, neg, &id, &trans, &inherit, &sym, &inv, &excl, &prereq);
+        if (got < 9) continue;
+        if (rel_schema_add(name, neg, (RelId)id, (int)trans, (int)inherit,
+                           (int)sym, (RelId)inv, (int)excl, (int)prereq)) n++;
+    }
+    fclose(f);
+    return n;
+}
+
 #endif /* ADAPTER_H */

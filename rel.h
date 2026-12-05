@@ -109,13 +109,43 @@ static inline const char *rel_name_norm(AI *ai, const char *w, char *buf, size_t
     return g_rel_name_norm(ai, w, buf, cap) ? buf : w;
 }
 
+
+/* v0.10 迁移：关系名/否定形式可来自 `relations.schema`（适配器加载）。
+ * 旧 AI_RELS 保留为 fallback；schema 命中优先。 */
+#define REL_DATA_MAX 64
+typedef struct { RelDef d; char name[32], neg[32]; } RelSchemaSlot;
+static RelSchemaSlot g_rel_schema[REL_DATA_MAX];
+static size_t g_rel_schema_n = 0;
+
+static inline int rel_schema_add(const char *name, const char *neg, RelId id,
+                                 int trans, int inherit, int sym, RelId inv,
+                                 int excl, int prereq) {
+    if (!name || !*name || !id || g_rel_schema_n >= REL_DATA_MAX) return 0;
+    RelSchemaSlot *s = &g_rel_schema[g_rel_schema_n++];
+    snprintf(s->name, sizeof s->name, "%s", name);
+    snprintf(s->neg, sizeof s->neg, "%s", neg ? neg : "");
+    s->d.name = s->name; s->d.neg = s->neg; s->d.id = id;
+    s->d.trans = (uint8_t)trans; s->d.inherit = (uint8_t)inherit;
+    s->d.sym = (uint8_t)sym; s->d.inv = inv;
+    s->d.excl = (uint8_t)excl; s->d.prereq = (uint8_t)prereq;
+    return 1;
+}
+static inline const RelDef *rel_schema_find_name(const char *w) {
+    for (size_t i = 0; i < g_rel_schema_n; ++i)
+        if (strcmp(g_rel_schema[i].name, w) == 0) return &g_rel_schema[i].d;
+    return NULL;
+}
+
 static inline const RelDef *rel_by_name(const char *w) {
     if (!w) return NULL;
+    { const RelDef *sd = rel_schema_find_name(w); if (sd) return sd; }
     for (size_t i = 0; AI_RELS[i].name; ++i)
         if (strcmp(AI_RELS[i].name, w) == 0) return &AI_RELS[i];
     return NULL;
 }
 static inline const RelDef *rel_by_id(RelId id) {
+    for (size_t i = 0; i < g_rel_schema_n; ++i)
+        if (g_rel_schema[i].d.id == id) return &g_rel_schema[i].d;
     for (size_t i = 0; AI_RELS[i].name; ++i)
         if (AI_RELS[i].id == id) return &AI_RELS[i];
     return NULL;
@@ -655,6 +685,8 @@ static inline void rel_names_intern(AI *ai) {
     if (!ai || !ai->pool) return;
     for (size_t i = 0; AI_RELS[i].name; ++i)
         pool_token_intern(ai->pool, AI_RELS[i].name);
+    for (size_t i = 0; i < g_rel_schema_n; ++i)
+        pool_token_intern(ai->pool, g_rel_schema[i].name);
 }
 
 /* ---------------------------------------------------------------- 静态知识 */
