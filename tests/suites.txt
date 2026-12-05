@@ -532,3 +532,4 @@ irtermproof|python3 tools/irtermproof_blind.py
 irufol|python3 tools/irufol_blind.py
 irufol1|python3 tools/irufol1_blind.py
 irhornneg|python3 tools/irhornneg_blind.py
+irlearn|python3 tools/irlearn_blind.py
