@@ -124,52 +124,68 @@ static inline int il_parse(const char *text, IlData *d) {
     return d->np > 0;
 }
 
+static inline int il_rule_ok(const IlData *d, const IlEx *e, const int fi[2], const int sg[2], int nl) {
+    for (int l = 0; l < nl; ++l)
+        if (!il_covers(e, d->feat[fi[l]], sg[l])) return 0;
+    return 1;
+}
+
 static inline void learn_cmd(const char *arg) {
     if (!learn_enabled()) { printf("[glearn] 关（AIP_NOLEARN=1）\n"); return; }
-    int curve = 0;
-    if (arg && strncmp(arg, "induce ", 7) == 0) curve = 0;
-    else if (arg && strncmp(arg, "curve ", 6) == 0) curve = 1;
-    else { printf("[glearn] 用法：induce|curve <谓词> | + f1,f2 ; - f1\n"); return; }
-    const char *q = arg + (curve ? 6 : 7);
+    int mode = 0;   /* 0 induce, 1 curve, 2 revise */
+    if (arg && strncmp(arg, "induce ", 7) == 0) mode = 0;
+    else if (arg && strncmp(arg, "curve ", 6) == 0) mode = 1;
+    else if (arg && strncmp(arg, "revise ", 7) == 0) mode = 2;
+    else { printf("[glearn] 用法：induce|curve|revise <谓词> | + f1,f2 ; - f1 [|| + hold ; - hold]\n"); return; }
+    const char *q = arg + (mode == 1 ? 6 : 7);
     char buf[1024]; snprintf(buf, sizeof buf, "%s", q);
     char *bar = strchr(buf, '|'); if (!bar) { printf("[glearn] 缺 |\n"); return; }
     *bar = 0;
     char pred[IL_LEN]; snprintf(pred, sizeof pred, "%.23s", buf); il_trim(pred);
+    char *sep = strstr(bar + 1, "||");
+    IlData hold; memset(&hold, 0, sizeof hold);
+    if (sep) { *sep = 0; il_parse(sep + 2, &hold); }
     IlData d;
     if (!il_parse(bar + 1, &d)) { printf("[glearn] 没有正例\n"); return; }
 
-    if (!curve) {
-        char rule[128];
-        if (!il_find(&d, rule, sizeof rule, NULL, NULL, NULL)) {
-            printf("[glearn] status=unknown reason=no_consistent_hypothesis pos=%d neg=%d\n", d.np, d.nn);
-            return;
-        }
+    char rule[128]; int fi[2] = {0,0}, sg[2] = {1,1}, nl = 0;
+    int have = il_find(&d, rule, sizeof rule, fi, sg, &nl);
+    if (mode == 0) {
+        if (!have) { printf("[glearn] status=unknown reason=no_consistent_hypothesis pos=%d neg=%d\n", d.np, d.nn); return; }
         printf("[glearn] status=induced pred=%s rule=%s(x) :- %s\n", pred, pred, rule);
         printf("[glearn] pos=%d neg=%d\n", d.np, d.nn);
         return;
     }
-
-    /* 学习曲线：只给前 k 个正例，看规则/训练准确率怎么收敛 */
-    for (int k = 1; k <= d.np; ++k) {
-        IlData sub = d; sub.np = k;
-        char rule[128]; int fi[2] = {0,0}, si[2] = {1,1}, nl = 0;
-        int have = il_find(&sub, rule, sizeof rule, fi, si, &nl);
-        int correct = 0, total = d.np + d.nn;
-        if (have) {
-            for (int i = 0; i < d.np; ++i) {
-                int ok = 1;
-                for (int l = 0; l < nl; ++l) if (!il_covers(&d.pos[i], d.feat[fi[l]], si[l])) ok = 0;
-                if (ok) correct++;
+    if (mode == 1) {
+        for (int k = 1; k <= d.np; ++k) {
+            IlData sub = d; sub.np = k;
+            char r[128]; int f2[2] = {0,0}, s2[2] = {1,1}, n2 = 0;
+            int h = il_find(&sub, r, sizeof r, f2, s2, &n2);
+            int correct = 0, total = d.np + d.nn;
+            if (h) {
+                for (int i = 0; i < d.np; ++i) if (il_rule_ok(&d, &d.pos[i], f2, s2, n2)) correct++;
+                for (int i = 0; i < d.nn; ++i) if (!il_rule_ok(&d, &d.neg[i], f2, s2, n2)) correct++;
             }
-            for (int i = 0; i < d.nn; ++i) {
-                int all = 1;
-                for (int l = 0; l < nl; ++l) if (!il_covers(&d.neg[i], d.feat[fi[l]], si[l])) all = 0;
-                if (!all) correct++;
-            }
+            printf("[glearn] curve k=%d rule=%s acc=%.2f\n", k, h ? r : "none",
+                   total ? (double)correct / total : 0.0);
         }
-        printf("[glearn] curve k=%d rule=%s acc=%.2f\n", k, have ? rule : "none",
-               total ? (double)correct / total : 0.0);
+        return;
     }
+
+    /* revise：先用训练集归纳，再用留出集否决；否决后把留出例并入重学 */
+    if (!hold.np && !hold.nn) { printf("[glearn] revise 需要 || 后的留出例\n"); return; }
+    if (!have) { printf("[glearn] status=unknown reason=no_consistent_hypothesis pos=%d neg=%d\n", d.np, d.nn); return; }
+    int bad = 0;
+    for (int i = 0; i < hold.np; ++i) if (!il_rule_ok(&d, &hold.pos[i], fi, sg, nl)) bad = 1;
+    for (int i = 0; i < hold.nn; ++i) if (il_rule_ok(&d, &hold.neg[i], fi, sg, nl)) bad = 1;
+    if (!bad) { printf("[glearn] status=accepted rule=%s(x) :- %s holdout=%d\n", pred, rule, hold.np + hold.nn); return; }
+    printf("[glearn] status=rejected rule=%s(x) :- %s holdout=%d\n", pred, rule, hold.np + hold.nn);
+    for (int i = 0; i < hold.np && d.np < IL_MAX_EX; ++i) d.pos[d.np++] = hold.pos[i];
+    for (int i = 0; i < hold.nn && d.nn < IL_MAX_EX; ++i) d.neg[d.nn++] = hold.neg[i];
+    if (!il_find(&d, rule, sizeof rule, fi, sg, &nl)) {
+        printf("[glearn] status=revised rule=none reason=no_consistent_hypothesis\n"); return;
+    }
+    printf("[glearn] status=revised rule=%s(x) :- %s pos=%d neg=%d\n", pred, rule, d.np, d.nn);
 }
 
 #endif
