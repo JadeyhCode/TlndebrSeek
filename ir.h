@@ -56,33 +56,19 @@ static inline int ir_from_text(AI *ai, const char *text, IrAtom *out) {
         snprintf(out->cmd, sizeof out->cmd, "%s", p);
         return 1;
     }
-    size_t n = 0;
-    char **words = adapter_tokenize(ai, p, &n);
-    if (!words || n < 3) {
-        if (words) ai_free_words(words, n);
-        out->kind = IR_UNKNOWN;
-        snprintf(out->note, sizeof out->note, "分词不足 3 个词，适配器不接");
-        return 0;
-    }
-    char jbuf[512];
-    const char *aw = NULL, *bw = NULL, *rw = NULL;
-    RelId rid = 0;
-    int neg = 0, isq = 0;
-    int ok = adapter_rel_parse(ai, words, n, jbuf, sizeof jbuf, &aw, &rid, &neg, &bw, &isq, &rw, 0);
-    if (ok && aw && bw && rid) {
-        out->kind = isq ? IR_QUERY : IR_REL;
-        snprintf(out->a, sizeof out->a, "%s", aw);
-        snprintf(out->b, sizeof out->b, "%s", bw);
-        const char *rn = rel_name_of(ai, rid);
-        snprintf(out->rel, sizeof out->rel, "%s", rn ? rn : "?");
-        out->neg = neg;
-        out->q = isq;
-        out->rid = rid;
-    } else {
+    AdapterRelParse pr;
+    if (!adapter_parse_relation(ai, p, &pr)) {
         out->kind = IR_UNKNOWN;
         snprintf(out->note, sizeof out->note, "关系解析没接住（可降到语言适配器）");
+        return 0;
     }
-    ai_free_words(words, n);
+    out->kind = pr.is_q ? IR_QUERY : IR_REL;
+    snprintf(out->a, sizeof out->a, "%s", pr.a);
+    snprintf(out->b, sizeof out->b, "%s", pr.b);
+    snprintf(out->rel, sizeof out->rel, "%s", pr.rel);
+    out->neg = pr.neg;
+    out->q = pr.is_q;
+    out->rid = (RelId)pr.rid;
     return out->kind != IR_UNKNOWN;
 }
 

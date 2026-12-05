@@ -230,4 +230,38 @@ static inline char **adapter_tokenize(AI *ai, const char *text, size_t *n) {
     return ai_tokenize(ai, text, n);
 }
 
+
+/* v0.10：语言解析的完整实现（分词 + 关系解析）在适配器侧；
+ * 核只收 AdapterRelParse 字段。 */
+typedef struct {
+    char a[64], rel[40], b[64];
+    unsigned rid;
+    int neg, is_q;
+} AdapterRelParse;
+
+static inline int adapter_parse_relation(AI *ai, const char *text, AdapterRelParse *out) {
+    if (!ai || !text || !out) return 0;
+    memset(out, 0, sizeof *out);
+    size_t n = 0;
+    char **words = adapter_tokenize(ai, text, &n);
+    if (!words || n < 3) { if (words) ai_free_words(words, n); return 0; }
+    char jbuf[512];
+    const char *aw = NULL, *bw = NULL, *rw = NULL;
+    RelId rid = 0;
+    int neg = 0, isq = 0;
+    int ok = adapter_rel_parse(ai, words, n, jbuf, sizeof jbuf,
+                               &aw, &rid, &neg, &bw, &isq, &rw, 0);
+    if (ok && aw && bw && rid) {
+        snprintf(out->a, sizeof out->a, "%s", aw);
+        snprintf(out->b, sizeof out->b, "%s", bw);
+    }
+    ai_free_words(words, n);
+    if (!ok || !aw || !bw || !rid) return 0;
+    const char *rn = rel_name_of(ai, rid);
+    snprintf(out->rel, sizeof out->rel, "%s", rn ? rn : "?");
+    out->rid = (unsigned)rid;
+    out->neg = neg; out->is_q = isq;
+    return 1;
+}
+
 #endif /* ADAPTER_H */
