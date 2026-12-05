@@ -96,6 +96,105 @@ static inline int alg_eq_samples(const char *lhs, const char *rhs, int *nsame) {
     return same == 7;
 }
 
+
+/* ---- 多项式规范化（用于 prove；只支持 + - * ^ 与整数系数） ---- */
+#define ALGP_MAXD 15
+typedef struct { int c[ALGP_MAXD + 1]; int deg; } AlgPoly;
+
+static inline void algp_zero(AlgPoly *p) { memset(p, 0, sizeof *p); p->deg = 0; }
+static inline void algp_norm(AlgPoly *p) { p->deg = ALGP_MAXD; while (p->deg > 0 && p->c[p->deg] == 0) p->deg--; }
+static inline void algp_add(AlgPoly *r, const AlgPoly *a, const AlgPoly *b) {
+    algp_zero(r); r->deg = a->deg > b->deg ? a->deg : b->deg;
+    for (int i = 0; i <= r->deg; ++i) r->c[i] = a->c[i] + b->c[i];
+    algp_norm(r);
+}
+static inline void algp_sub(AlgPoly *r, const AlgPoly *a, const AlgPoly *b) {
+    algp_zero(r); r->deg = a->deg > b->deg ? a->deg : b->deg;
+    for (int i = 0; i <= r->deg; ++i) r->c[i] = a->c[i] - b->c[i];
+    algp_norm(r);
+}
+static inline int algp_mul(AlgPoly *r, const AlgPoly *a, const AlgPoly *b) {
+    AlgPoly t; algp_zero(&t);
+    if (a->deg + b->deg > ALGP_MAXD) return 0;
+    for (int i = 0; i <= a->deg; ++i) for (int j = 0; j <= b->deg; ++j)
+        t.c[i+j] += a->c[i] * b->c[j];
+    t.deg = a->deg + b->deg; algp_norm(&t); *r = t; return 1;
+}
+static inline int algp_pow(AlgPoly *r, const AlgPoly *a, int e) {
+    AlgPoly base = *a, acc; algp_zero(&acc); acc.c[0] = 1;
+    while (e > 0) {
+        if (e & 1) { if (!algp_mul(&acc, &acc, &base)) return 0; }
+        e >>= 1;
+        if (e) { if (!algp_mul(&base, &base, &base)) return 0; }
+    }
+    *r = acc; return 1;
+}
+
+typedef struct { const char *s; int ok; } AlgPP;
+static inline void algp_ws(AlgPP *p) { while (*p->s == ' ' || *p->s == '\t') p->s++; }
+static inline int algp_expr(AlgPP *p, AlgPoly *out);
+static inline int algp_atom(AlgPP *p, AlgPoly *out) {
+    algp_ws(p);
+    if (*p->s == '(') { p->s++; if (!algp_expr(p, out)) return 0; algp_ws(p); if (*p->s != ')') return 0; p->s++; return 1; }
+    if (*p->s == '-') { p->s++; if (!algp_atom(p, out)) return 0; for (int i = 0; i <= out->deg; ++i) out->c[i] = -out->c[i]; return 1; }
+    if (*p->s == '+') { p->s++; return algp_atom(p, out); }
+    if (*p->s == 'x' || *p->s == 'X') { p->s++; algp_zero(out); out->c[1] = 1; out->deg = 1; return 1; }
+    char *end = NULL;
+    long v = strtol(p->s, &end, 10);
+    if (end == p->s) return 0;
+    p->s = end; algp_zero(out); out->c[0] = (int)v; out->deg = 0; return 1;
+}
+static inline int algp_power(AlgPP *p, AlgPoly *out) {
+    if (!algp_atom(p, out)) return 0;
+    algp_ws(p);
+    if (*p->s == '^') {
+        p->s++; algp_ws(p);
+        char *end = NULL; long e = strtol(p->s, &end, 10);
+        if (end == p->s || e < 0 || e > ALGP_MAXD) return 0;
+        p->s = end;
+        AlgPoly t; if (!algp_pow(&t, out, (int)e)) return 0; *out = t;
+    }
+    return 1;
+}
+static inline int algp_term(AlgPP *p, AlgPoly *out) {
+    if (!algp_power(p, out)) return 0;
+    for (;;) {
+        algp_ws(p);
+        if (*p->s == '*') { p->s++; AlgPoly b, t; if (!algp_power(p, &b)) return 0; if (!algp_mul(&t, out, &b)) return 0; *out = t; }
+        else if (*p->s == '/') return 0;   /* 本刀不做有理式 */
+        else break;
+    }
+    return 1;
+}
+static inline int algp_expr(AlgPP *p, AlgPoly *out) {
+    if (!algp_term(p, out)) return 0;
+    for (;;) {
+        algp_ws(p);
+        if (*p->s == '+') { p->s++; AlgPoly b, t; if (!algp_term(p, &b)) return 0; algp_add(&t, out, &b); *out = t; }
+        else if (*p->s == '-') { p->s++; AlgPoly b, t; if (!algp_term(p, &b)) return 0; algp_sub(&t, out, &b); *out = t; }
+        else break;
+    }
+    return 1;
+}
+static inline int alg_poly(const char *s, AlgPoly *out) {
+    AlgPP p = { s, 1 };
+    if (!algp_expr(&p, out)) return 0;
+    algp_ws(&p);
+    return p.ok && *p.s == 0;
+}
+static inline void algp_print(const AlgPoly *p) {
+    int first = 1;
+    for (int i = p->deg; i >= 0; --i) {
+        if (!p->c[i]) continue;
+        if (!first) printf(" %c ", p->c[i] < 0 ? '-' : '+');
+        int a = p->c[i] < 0 ? -p->c[i] : p->c[i];
+        if (i == 0) printf("%d", a);
+        else if (i == 1) printf("%dx", a);
+        else printf("%dx^%d", a, i);
+        first = 0;
+    }
+    if (first) printf("0");
+}
 static inline void alg_cmd(const char *arg) {
     const char *e = getenv("AIP_NOALG");
     if (e && *e && strcmp(e, "0") != 0) { printf("[galg] 关（AIP_NOALG=1）\n"); return; }
@@ -109,6 +208,26 @@ static inline void alg_cmd(const char *arg) {
         double x = atof(xp + 3), v;
         if (!alg_eval(expr, x, &v)) { printf("[galg] eval=0 reason=parse\n"); return; }
         printf("[galg] eval=1 value=%.12g\n", v); return;
+    }
+    if (strncmp(arg, "prove ", 6) == 0) {
+        const char *eq = strchr(arg + 6, '=');
+        if (!eq) { printf("[galg] 缺 `=`\n"); return; }
+        char lhs[256], rhs[256];
+        size_t n = (size_t)(eq - (arg + 6));
+        if (n >= sizeof lhs) n = sizeof lhs - 1;
+        memcpy(lhs, arg + 6, n); lhs[n] = 0;
+        snprintf(rhs, sizeof rhs, "%s", eq + 1);
+        AlgPoly a, b;
+        if (!alg_poly(lhs, &a) || !alg_poly(rhs, &b)) {
+            printf("[galg] prove=unknown reason=unsupported（只做多项式 + - * ^）\n"); return;
+        }
+        int same = (a.deg == b.deg);
+        if (same) for (int i = 0; i <= a.deg; ++i) if (a.c[i] != b.c[i]) { same = 0; break; }
+        printf("[galg] prove=%d\n", same);
+        printf("[galg] step normalize lhs = "); algp_print(&a); printf("\n");
+        printf("[galg] step normalize rhs = "); algp_print(&b); printf("\n");
+        printf("[galg] step compare coefficients = %s\n", same ? "equal" : "differ");
+        return;
     }
     if (strncmp(arg, "eq ", 3) == 0) {
         const char *eq = strchr(arg + 3, '=');

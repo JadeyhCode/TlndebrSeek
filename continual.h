@@ -33,6 +33,8 @@ typedef struct {
     CtFact facts[CT_MAX_FACTS];
     int nfacts;
     uint64_t tick;
+    int calib_n;
+    double calib_err;
 } CtStore;
 
 static CtStore g_ct;
@@ -132,6 +134,22 @@ static inline void ct_cmd(const char *arg) {
         const CtVersion *v = ct_current(s, r);
         printf("[gcont] rollback=1 current=%s v=%d\n", v ? v->val : "(none)",
                ct_fact(s, r)->nvers);
+        return;
+    }
+    if (strncmp(arg, "calib ", 6) == 0) {
+        int conf = 0, correct = 0;
+        if (sscanf(arg + 6, "%d %d", &conf, &correct) != 2 || conf < 0 || conf > 100 || (correct != 0 && correct != 1)) {
+            printf("[gcont] 用法：calib <0-100> <0|1>\n"); return;
+        }
+        double e = (conf / 100.0) - (double)correct;
+        if (e < 0) e = -e;
+        g_ct.calib_n++; g_ct.calib_err += e;
+        printf("[gcont] calib n=%d ece=%.4f\n", g_ct.calib_n, g_ct.calib_err / g_ct.calib_n);
+        return;
+    }
+    if (strcmp(arg, "metrics") == 0) {
+        printf("[gcont] facts=%d calib_n=%d ece=%.4f\n", g_ct.nfacts, g_ct.calib_n,
+               g_ct.calib_n ? g_ct.calib_err / g_ct.calib_n : 0.0);
         return;
     }
     if (strcmp(arg, "stats") == 0) {

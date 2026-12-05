@@ -510,3 +510,8 @@ irscale2|python3 tools/irscale2_blind.py
 irmeta|python3 tools/irmeta_blind.py
 irgeneral|python3 tools/irgeneral_blind.py
 iremerge2|python3 tools/iremerge_accept.py
+ireqalg2|python3 tools/ireqalg_accept.py
+ircontinual2|python3 tools/ircontinual_accept.py
+irxmodal2|python3 tools/irxmodal_accept.py
+irscale3|python3 tools/irscale2_accept.py
+irmeta2|python3 tools/irmeta_accept.py
