@@ -529,3 +529,4 @@ irselfdesc|python3 tools/irselfdesc_blind.py
 irmach|python3 tools/irmach_blind.py
 irtermsearch|python3 tools/irtermsearch_blind.py
 irtermproof|python3 tools/irtermproof_blind.py
+irufol|python3 tools/irufol_blind.py
