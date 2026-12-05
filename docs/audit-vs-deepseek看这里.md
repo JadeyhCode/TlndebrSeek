@@ -40957,3 +40957,10 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
 - `adapter_load_rel_schema()` 在建模前加载；`AIP_NORELSCHEMA=1` 消融；
 - 新词 `含` 仅靠 data 映射到「有」，可答 `猫 含 毛 吗`；关表则如实说听不懂关系词；
 - `relsc` **8/8**；套件 **366**。
+
+## §17.22 v0.10 迁移第五刀：分词入口收口 adapter（2026-11-27）
+
+- `adapter.h` 新增 `adapter_tokenize()`：`ir.h` 不再直接调用 `ai_tokenize`；
+  实现暂借旧分词器，下一步搬实现；
+- `corelang` 增加“IR 禁止裸 ai_tokenize”断言；
+- 默认路径不变；套件仍 366。

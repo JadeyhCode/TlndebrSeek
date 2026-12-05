@@ -57,7 +57,7 @@ static inline int ir_from_text(AI *ai, const char *text, IrAtom *out) {
         return 1;
     }
     size_t n = 0;
-    char **words = ai_tokenize(ai, p, &n);
+    char **words = adapter_tokenize(ai, p, &n);
     if (!words || n < 3) {
         if (words) ai_free_words(words, n);
         out->kind = IR_UNKNOWN;
@@ -143,7 +143,7 @@ static inline void ir_attention_touch(AI *ai, const IrAtom *at) {
 static inline void ir_last_output_from_answer(AI *ai, const char *answer) {
     if (!ai || !answer || !answer[0]) return;
     size_t n = 0;
-    char **ws = ai_tokenize(ai, answer, &n);
+    char **ws = adapter_tokenize(ai, answer, &n);
     if (!ws) return;
     Token *toks[64];
     size_t m = 0;

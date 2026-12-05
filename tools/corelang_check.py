@@ -22,6 +22,8 @@ def main():
     ir = open(os.path.join(ROOT, "ir.h"), encoding="utf-8", errors="replace").read()
     if re.search(r"(?<![A-Za-z0-9_])rel_parse\(", ir):
         bad.append(("ir.h", "直接调用 rel_parse，应走 adapter_rel_parse"))
+    if re.search(r"(?<![A-Za-z0-9_])ai_tokenize\(", ir):
+        bad.append(("ir.h", "直接调用 ai_tokenize，应走 adapter_tokenize"))
     if bad:
         for h, why in bad[:20]: print("  [FAIL] %s %s" % (h, why))
         print("=> corelang：%d 处违规" % len(bad))

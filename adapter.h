@@ -224,4 +224,10 @@ static inline int adapter_load_rel_schema(const char *path) {
     return n;
 }
 
+
+/* v0.10 迁移：分词也收口到适配器（实现暂借 ai_tokenize，下一步搬实现）。 */
+static inline char **adapter_tokenize(AI *ai, const char *text, size_t *n) {
+    return ai_tokenize(ai, text, n);
+}
+
 #endif /* ADAPTER_H */
