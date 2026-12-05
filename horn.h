@@ -20,14 +20,14 @@
 #define HN_BIND 16
 #define HN_STEPS 32
 
-typedef struct { char pred[HN_LEN]; int nargs; char arg[HN_ARGS][HN_LEN]; } HnAtom;
+typedef struct { char pred[HN_LEN]; int nargs; int neg; char arg[HN_ARGS][HN_LEN]; } HnAtom;
 typedef struct { HnAtom head; HnAtom body[HN_ARGS]; int nb; } HnRule;
 typedef struct { char var[HN_BIND][HN_LEN], val[HN_BIND][HN_LEN]; int n; } HnEnv;
 typedef struct {
     HnAtom facts[HN_MAX]; int nf;
     HnRule rules[32]; int nr;
     char step[HN_STEPS][160]; int nsteps;
-    int proved, budget;
+    int proved, budget, bad_strat;
 } HnStore;
 
 static HnStore g_hn;
@@ -45,6 +45,8 @@ static inline void hn_trim(char *s) {
 static inline int hn_atom(const char *text, HnAtom *a) {
     memset(a, 0, sizeof *a);
     char buf[256]; snprintf(buf, sizeof buf, "%s", text); hn_trim(buf);
+    if (strncmp(buf, "not ", 4) == 0) { a->neg = 1; memmove(buf, buf + 4, strlen(buf + 4) + 1); hn_trim(buf); }
+    else if (buf[0] == '~') { a->neg = 1; memmove(buf, buf + 1, strlen(buf + 1) + 1); hn_trim(buf); }
     char *lp = strchr(buf, '(');
     if (!lp) { snprintf(a->pred, HN_LEN, "%s", buf); return a->pred[0] != 0; }
     *lp = 0; snprintf(a->pred, HN_LEN, "%s", buf); hn_trim(a->pred);
@@ -119,6 +121,7 @@ static inline void hn_run(void) {
             HnEnv envs[64]; int ne = 1;
             memset(&envs[0], 0, sizeof envs[0]);
             for (int b = 0; b < rule->nb && ne > 0; ++b) {
+                if (rule->body[b].neg) continue;
                 HnEnv next[64]; int nn = 0;
                 for (int ei = 0; ei < ne; ++ei)
                     for (int f = 0; f < g_hn.nf; ++f) {
@@ -128,6 +131,21 @@ static inline void hn_run(void) {
                     }
                 memcpy(envs, next, sizeof next); ne = nn;
             }
+            /* 负前提（Naf）：环境实例化后必须**没有**匹配事实 */
+            for (int ei = 0; ei < ne; ++ei) {
+                int keep = 1;
+                for (int b = 0; b < rule->nb && keep; ++b) {
+                    if (!rule->body[b].neg) continue;
+                    HnAtom inst; hn_inst(&rule->body[b], &envs[ei], &inst);
+                    for (int k = 0; k < inst.nargs; ++k)
+                        if (inst.arg[k][0] == '?') { keep = 0; break; }
+                    if (!keep) break;
+                    for (int f = 0; f < g_hn.nf; ++f)
+                        if (hn_same(&g_hn.facts[f], &inst)) { keep = 0; break; }
+                }
+                if (!keep) envs[ei].n = -1;
+            }
+            { int nn = 0; for (int ei = 0; ei < ne; ++ei) if (envs[ei].n >= 0) envs[nn++] = envs[ei]; ne = nn; }
             for (int ei = 0; ei < ne; ++ei) {
                 HnAtom h; hn_inst(&rule->head, &envs[ei], &h);
                 if (hn_add_fact(&h)) {
@@ -189,9 +207,19 @@ static inline void hn_cmd(const char *arg) {
         if (!semi) break;
         s = semi + 1;
     }
-    hn_run();
+    /* 非分层否定：head 直接/间接依赖自己的负前提（首版查直接自环） */
+    for (int r = 0; r < g_hn.nr; ++r)
+        for (int b = 0; b < g_hn.rules[r].nb; ++b)
+            if (g_hn.rules[r].body[b].neg &&
+                strcmp(g_hn.rules[r].head.pred, g_hn.rules[r].body[b].pred) == 0)
+                g_hn.bad_strat = 1;
+    if (!g_hn.bad_strat) hn_run();
     int hit = 0;
     for (int i = 0; i < g_hn.nf; ++i) if (hn_same(&g_hn.facts[i], &goal)) { hit = 1; break; }
+    if (g_hn.bad_strat) {
+        printf("[ghorn] status=unknown facts=%d steps=0 reason=non_stratified\n", g_hn.nf);
+        return;
+    }
     printf("[ghorn] status=%s facts=%d steps=%d%s\n", hit ? "proved" : "unknown",
            g_hn.nf, g_hn.nsteps, hit ? "" : (g_hn.budget ? " reason=budget" : " reason=no_derivation"));
     for (int i = 0; i < g_hn.nsteps && i < 8; ++i) printf("[ghorn] step %d: %s\n", i + 1, g_hn.step[i]);
