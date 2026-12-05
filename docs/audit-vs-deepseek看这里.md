@@ -40926,3 +40926,12 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
   `gmigrate` **8/8**；
 - 局限：`rel_parse` 仍是语言入口；关系名表 `AI_RELS` 仍在核内；
 - 套件 **364**。
+
+## §17.17 v0.10 迁移第二刀：IR 边界接统一图 + 核内静态检查（2026-11-27）
+
+- `irhook.h` + `IrAtom` 边界：`ir_front_observe` 在 `IR_QUERY` 直接边处调用
+  `gbridge_ir_answer(a, rid, neg, b)`，核只拿原子字段；未命中回退旧直答；
+- `AIP_GBRIDGE=1` 真正接管**生产 IR 路径**（之前只接在 `agent_answer_relation`，未命中主路径）；
+  对拍 `gbridge` **8/8**：直接边 verdict 一致且带 `--[` 证明步、传递回退、否定一致、默认关闭；
+- `tools/corelang_check.py`：14 个核头文件无领域词，套件 **365**；
+- 局限：IR 解析器 `rel_parse` 仍在核内；下一步把它移到 `adapter.h`。

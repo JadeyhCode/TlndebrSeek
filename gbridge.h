@@ -16,9 +16,26 @@
 #include "rel.h"
 #include "proof.h"
 
-static inline int gbridge_enabled(void) {
+static int g_gb_checked = 0;
+static int g_gb_mismatch = 0;
+static char g_gb_last[512] = "";
+
+/* 0=关，1=接管直接边，2=只对拍不接管。 */
+static inline int gbridge_mode(void) {
     const char *e = getenv("AIP_GBRIDGE");
-    return e && *e && strcmp(e, "0") != 0;
+    if (!e || !*e || strcmp(e, "0") == 0) return 0;
+    if (strcmp(e, "verify") == 0) return 2;
+    return 1;
+}
+static inline int gbridge_enabled(void) { return gbridge_mode() == 1; }
+
+static inline void gbridge_record(const char *bridge, const char *legacy) {
+    g_gb_checked++;
+    if (!bridge || !legacy || strcmp(bridge, legacy) != 0) {
+        g_gb_mismatch++;
+        snprintf(g_gb_last, sizeof g_gb_last, "bridge=%s | legacy=%s",
+                 bridge ? bridge : "(null)", legacy ? legacy : "(null)");
+    }
 }
 
 /* 直接边：A --[rid]--> B；返回 1 命中，*neg 为边极性。 */
@@ -34,18 +51,22 @@ static inline int gbridge_direct(AI *ai, Token *A, RelId rid, Token *B, int *neg
 }
 
 /* 只处理 S R O 问句；命中直接边才返回，否则 NULL（旧路径继续）。 */
-static inline char *gbridge_answer(AI *ai, char *const *words, size_t n, float *out_conf) {
-    if (!gbridge_enabled() || !ai || !words || n < 4 || n > 7) return NULL;
+static inline char *gbridge_probe(AI *ai, char *const *words, size_t n, float *out_conf) {
+    if (!ai || !words || n < 4 || n > 7) return NULL;
     const char *aw = NULL, *bw = NULL, *rw = NULL;
     RelId rid = 0; int is_q = 0, is_neg = 0; char jbuf[64];
-    if (!rel_parse(ai, words, n, jbuf, sizeof jbuf, &aw, &rid, &is_neg, &bw, &is_q, &rw, 0))
-        return NULL;
+    int okp = rel_parse(ai, words, n, jbuf, sizeof jbuf, &aw, &rid, &is_neg, &bw, &is_q, &rw, 0);
+    if (getenv("GBDEBUG")) fprintf(stderr, "[gbdbg] parse=%d is_q=%d aw=%s bw=%s rid=%u n=%zu\n", okp, is_q, aw?aw:"-", bw?bw:"-", (unsigned)rid, n);
+    if (!okp) return NULL;
     if (!is_q || !aw || !bw || !rid) return NULL;
     Token *A = pool_find(ai->pool, aw);
     Token *B = pool_find(ai->pool, bw);
+    if (getenv("GBDEBUG")) fprintf(stderr, "[gbdbg] A=%p B=%p\n", (void*)A, (void*)B);
     if (!A || !B) return NULL;
     int eneg = 0;
-    if (!gbridge_direct(ai, A, rid, B, &eneg)) return NULL;
+    int hit = gbridge_direct(ai, A, rid, B, &eneg);
+    if (getenv("GBDEBUG")) fprintf(stderr, "[gbdbg] hit=%d eneg=%d\n", hit, eneg);
+    if (!hit) return NULL;
 
     GProof p; memset(&p, 0, sizeof p);
     snprintf(p.goal, sizeof p.goal, "%s %s %s", aw, rel_name_of(ai, rid), bw);
@@ -63,6 +84,49 @@ static inline char *gbridge_answer(AI *ai, char *const *words, size_t n, float *
     snprintf(out, cap, "%s ， %s", ans, step);
     if (out_conf) *out_conf = 0.90f;
     return out;
+}
+
+/* IR 原子版：语言解析已在 ir 边界完成；这里只做图查边 + 证明步。 */
+static inline char *gbridge_ir_answer(struct AI *ai, const char *a, unsigned rid_u, int neg, const char *b) {
+    RelId rid = (RelId)rid_u;
+    if (gbridge_mode() != 1 || !ai || !a || !b || !rid) return NULL;
+    Token *A = pool_find(ai->pool, a);
+    Token *B = pool_find(ai->pool, b);
+    if (!A || !B) return NULL;
+    int eneg = 0;
+    if (!gbridge_direct(ai, A, rid, B, &eneg)) return NULL;
+    GProof p; memset(&p, 0, sizeof p);
+    snprintf(p.goal, sizeof p.goal, "%s %s %s", a, rel_name_of(ai, rid), b);
+    char step[PROOF_TEXT_MAX];
+    snprintf(step, sizeof step, "%s --[%s%s]--> %s", a,
+             eneg ? "不 " : "", rel_name_of(ai, rid), b);
+    proof_add_step(&p, step);
+    p.status = GPROOF_PROVED;
+    int agree = (eneg == (neg ? 1 : 0));
+    const char *ans = agree ? "对" : "不 对";
+    size_t cap = strlen(ans) + 128;
+    char *out = (char *)malloc(cap);
+    if (!out) return NULL;
+    snprintf(out, cap, "%s ， %s", ans, step);
+    return out;
+}
+
+static inline char *gbridge_answer(AI *ai, char *const *words, size_t n, float *out_conf) {
+    if (gbridge_mode() != 1) return NULL;
+    return gbridge_probe(ai, words, n, out_conf);
+}
+
+static inline void gbridge_cmd(const char *arg) {
+    if (!arg || strcmp(arg, "stats") == 0) {
+        printf("[gbridge] mode=%d checked=%d mismatch=%d\n", gbridge_mode(), g_gb_checked, g_gb_mismatch);
+        if (g_gb_last[0]) printf("[gbridge] last=%s\n", g_gb_last);
+        return;
+    }
+    if (strcmp(arg, "reset") == 0) {
+        g_gb_checked = g_gb_mismatch = 0; g_gb_last[0] = 0;
+        printf("[gbridge] reset\n"); return;
+    }
+    printf("[gbridge] 用法：stats|reset（AIP_GBRIDGE=1 接管 / verify 只对拍）\n");
 }
 
 #endif

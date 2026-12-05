@@ -36,6 +36,7 @@
 #include "meta.h"       /* v0.10g：元控制 */
 #include "general.h"    /* v0.10h：通用性分轴 */
 #include "utm.h"        /* v0.10h：小型 UTM 解释器 */
+#include "irhook.h"     /* v0.10：IR 桥接钩子 */
 #include "gbridge.h"    /* v0.10 迁移：生产问答的并行统一图路径 */
 #include "gmigrate.h"   /* v0.10 迁移：旧图盘点/校验 */
 #include "release.h"    /* §14.1 v0.09i 发布自检 */
@@ -6729,6 +6730,7 @@ static inline void agent_askback_arm(AI *ai, const Token *A, RelId rid,
 
 static inline char *agent_answer_relation_inner(AI *ai, char *const *words, size_t n,
                                                float *out_conf, int as_other) {
+    if (getenv("GBDEBUG")) fprintf(stderr, "[gbdbg] inner n=%zu\n", n);
     if (!ai || ai->rel_off || !words || n < 4 || n > 7) return NULL;
     const char *aw = NULL, *bw = NULL, *rw = NULL;
     RelId rid = 0;
@@ -8608,6 +8610,7 @@ static inline int agent_unknown_relation_note(AI *ai, char *const *words, size_t
 
 static inline char *agent_answer_relation(AI *ai, char *const *words, size_t n,
                                           float *out_conf) {
+    if (getenv("GBDEBUG")) fprintf(stderr, "[gbdbg] agent_answer_relation n=%zu\n", n);
     if (!ai || ai->rel_off || !words) return NULL;
     size_t save = ai->hypo.depth;
     if (ai->view_who) {
@@ -8621,6 +8624,13 @@ static inline char *agent_answer_relation(AI *ai, char *const *words, size_t n,
     }
     char *r = agent_answer_relation_inner(ai, words, n, out_conf,
                                           ai->view_who ? 1 : 0);
+    /* AIP_GBRIDGE=verify：两条路径都跑，只记分歧，答案仍取旧路径。 */
+    if (gbridge_mode() == 2) {
+        float bc = 0.0f;
+        char *b = gbridge_probe(ai, words, n, &bc);
+        gbridge_record(b, r);
+        free(b);
+    }
     if (r) g_last_src = AI_SRC_RELATION;   /* §6.420 */
     while (ai->hypo.depth > save) hypo_pop(&ai->hypo);
 
@@ -10252,6 +10262,7 @@ static inline void agent_attention_update(AI *ai) {
 }
 
 static inline size_t agent_step(Agent *a, const char *input, char *out, size_t out_cap) {
+    if (!g_ir_bridge) ir_set_bridge(gbridge_ir_answer);   /* 测试/嵌入调用也装上 */
     if (!a || !input || !out || out_cap == 0) return 0;
     out[0] = 0;
 

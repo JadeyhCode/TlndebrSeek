@@ -33,6 +33,8 @@ typedef struct {
 } IrAtom;
 static inline int ir_solve(AI *ai, const IrAtom *at, int *truth, int *ev);
 
+#include "irhook.h"   /* v0.10 迁移钩子：IR 已把语言解析成原子 */
+
 static inline const char *ir_kind_name(IrKind k) {
     switch (k) {
         case IR_REL:   return "REL";
@@ -307,6 +309,24 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
     if (mode == 3 && at.kind == IR_QUERY && at.rid && at.rid < REL_DYN_BASE) {
         Token *A = pool_find(ai->pool, at.a), *B = pool_find(ai->pool, at.b);
         if (A && B) {
+            /* v0.10：统一图并行路径接管直接边；未命中继续旧直答。 */
+            if (g_ir_bridge) {
+                char *br = g_ir_bridge(ai, at.a, (unsigned)at.rid, at.neg, at.b);
+                if (br) {
+                    snprintf(out, cap, "%s", br);
+                    free(br);
+                    if (!ai->last_subject[0]) aip_note_fact(ai, at.a, at.rel, at.b);
+                    ai->last_q_rid = at.rid;
+                    ai->last_q_neg = at.neg ? 1 : 0;
+                    { size_t qbl = strlen(at.b); if (qbl >= sizeof ai->last_q_b) qbl = sizeof ai->last_q_b - 1;
+                      memcpy(ai->last_q_b, at.b, qbl); ai->last_q_b[qbl] = 0; }
+                    g_last_src = AI_SRC_RELATION;
+                    ir_attention_touch(ai, &at);
+                    g_irf.direct++;
+                    g_irf.rewrites++;
+                    return 2;
+                }
+            }
             int dpos = 0, dneg = 0;
             int pos = rel_direct_as(A, at.rid, B, &dpos);
             int neg = rel_direct_neg_as(A, at.rid, B, &dneg);
