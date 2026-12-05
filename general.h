@@ -18,13 +18,13 @@
 typedef struct { const char *name; char status[16]; char evidence[128]; } GgAxis;
 
 static GgAxis g_gg[GG_AXES] = {
-    { "representation", "partial", "text/chars encode; 算术表达式；列表/语法未做" },
+    { "representation", "partial", "text/chars、算术多项式、UTM 解释器；列表/语法未做" },
     { "completeness",   "partial", "判定片段给答案；不可判定给 unknown；证明可复述" },
     { "learning",       "partial", "版本化事实/反例回滚；隐藏规则收敛曲线未做" },
     { "transfer",       "partial", "文本/视觉/动作/代码 Form 登记；互教互验只做玩具" },
     { "continual",      "partial", "前向/后向迁移未量；回滚/来源已有" },
     { "auditable",      "partial", "证明步/来源/版本可追；错误回滚已有" },
-    { "scale",          "partial", "桶索引/剪枝抽象；2.5B 实压未做" },
+    { "scale",          "partial", "25M 哈希 p95=1.47us/512MB；2.5B 未测" },
 };
 
 static inline int general_enabled(void) {

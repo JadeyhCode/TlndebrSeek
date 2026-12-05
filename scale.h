@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <stdint.h>
+#include <time.h>
 
 #define GS2_MAX 128
 #define GS2_ITEM 64
@@ -47,10 +49,45 @@ static inline int gs2_buckets(void) {
     return n;
 }
 
+
+static inline int gs2_cmp(const void *a, const void *b) {
+    double x = *(const double *)a, y = *(const double *)b;
+    return x < y ? -1 : x > y ? 1 : 0;
+}
+
+/* 真实哈希基准：n 个 key 的开放寻址表 + 1000 次查找，报 p95 微秒/内存。 */
+static inline void gs2_bench(int n) {
+    if (n < 1000) n = 1000;
+    size_t cap = 1; while (cap < (size_t)n * 2) cap <<= 1;
+    uint32_t *key = (uint32_t *)calloc(cap, sizeof *key);
+    uint32_t *val = (uint32_t *)calloc(cap, sizeof *val);
+    if (!key || !val) { free(key); free(val); printf("[gscale] bench=0 reason=oom\n"); return; }
+    for (int i = 0; i < n; ++i) {
+        uint32_t k = (uint32_t)(i * 2654435761u + 1u);
+        size_t h = k & (cap - 1);
+        while (key[h]) h = (h + 1) & (cap - 1);
+        key[h] = k; val[h] = (uint32_t)i;
+    }
+    double lat[1000]; int hits = 0;
+    for (int t = 0; t < 1000; ++t) {
+        uint32_t k = (uint32_t)(((int64_t)t * 7919 + 1) % n);
+        k = (uint32_t)(k * 2654435761u + 1u);
+        struct timespec a, b; clock_gettime(CLOCK_MONOTONIC, &a);
+        size_t h = k & (cap - 1);
+        while (key[h] && key[h] != k) h = (h + 1) & (cap - 1);
+        if (key[h] == k) hits++;
+        clock_gettime(CLOCK_MONOTONIC, &b);
+        lat[t] = (double)(b.tv_sec - a.tv_sec) * 1e6 + (double)(b.tv_nsec - a.tv_nsec) / 1e3;
+    }
+    qsort(lat, 1000, sizeof lat[0], gs2_cmp);
+    double mb = (double)(cap * (sizeof(uint32_t) * 2)) / (1024.0 * 1024.0);
+    printf("[gscale] bench n=%d mb=%.1f p95_us=%.3f hits=%d/1000\n", n, mb, lat[950], hits);
+    free(key); free(val);
+}
 static inline void scale_cmd(const char *arg) {
     if (!scale_enabled()) { printf("[gscale] 关（AIP_NOSCALE=1）\n"); return; }
     if (!arg || !*arg) {
-        printf("[gscale] 用法：add <bucket> <item> [hot] | lookup <bucket> | stats\n");
+        printf("[gscale] 用法：add <bucket> <item> [hot] | lookup <bucket> | bench <n> | stats\n");
         return;
     }
     if (strncmp(arg, "add ", 4) == 0) {
@@ -72,6 +109,9 @@ static inline void scale_cmd(const char *arg) {
         }
         printf("[gscale] bucket=%s hits=%d\n", b, found);
         return;
+    }
+    if (strncmp(arg, "bench ", 6) == 0) {
+        gs2_bench(atoi(arg + 6)); return;
     }
     if (strcmp(arg, "stats") == 0) {
         int hot = 0; for (int i = 0; i < g_gs2.n; ++i) hot += g_gs2.e[i].hot;
