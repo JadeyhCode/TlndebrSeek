@@ -16,8 +16,8 @@ def prep():
 
 def ask(text, bridge):
     e = dict(os.environ)
-    if bridge: e.pop("AIP_GBRIDGE", None)          # 默认就是接管
-    else: e["AIP_GBRIDGE"] = "0"                  # 显式关
+    if bridge: e["AIP_GBRIDGE"] = "1"
+    else: e.pop("AIP_GBRIDGE", None)
     p = subprocess.run([os.path.join(ROOT, "build_aip"), "--model", "model.bin"],
                        input=(text + "\n::quit\n").encode(), capture_output=True,
                        cwd=W, timeout=120, env=e)
@@ -44,7 +44,7 @@ def main():
         ("直接边 4", pairs[3][1] == pairs[3][2]),
         ("传递回退", t0 == t1 and "传递" in t1),
         ("否定一致", verdict(n0) == verdict(n1)),
-        ("默认关", off == pairs[0][1] and off == pairs[0][2]),
+        ("默认关", off == pairs[0][1] and "对" in off),
         ("无 panic", "panic" not in off.lower()),
     ]
     ok = sum(1 for _, g in checks if g)
