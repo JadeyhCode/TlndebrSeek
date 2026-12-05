@@ -315,7 +315,9 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
                 if (br) {
                     snprintf(out, cap, "%s", br);
                     free(br);
+                    int fact_neg_bridge = (strstr(out, "不 ") == out) ? 1 : 0;
                     if (!ai->last_subject[0]) aip_note_fact(ai, at.a, at.rel, at.b);
+                    agent_askback_arm(ai, A, at.rid, at.neg ? 1 : 0, B, 0, 2, fact_neg_bridge);
                     ai->last_q_rid = at.rid;
                     ai->last_q_neg = at.neg ? 1 : 0;
                     { size_t qbl = strlen(at.b); if (qbl >= sizeof ai->last_q_b) qbl = sizeof ai->last_q_b - 1;

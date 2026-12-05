@@ -107,10 +107,21 @@ static inline char *gbridge_ir_answer(struct AI *ai, const char *a, unsigned rid
         else { fact_neg = 1; derived = dneg; }   /* 问肯定、但否定边在 => 不对 */
     }
     const char *mark = derived == 1 ? "·记" : derived == 2 ? "·猜" : "";
+    /* 与旧直答对齐：问肯定、只有否定边时，独占关系补 `·独占`。 */
+    const char *excl = "";
+    if (!neg && fact_neg && rel_is_excl(ai, rid)) {
+        uint16_t bit = (uint16_t)(1u << (rid - 1));
+        int other = 0;
+        for (size_t ei = 0; ei < A->count; ++ei) {
+            const AssocEntry *e = &token_assocs_ro(A)[ei];
+            if (e->main && e->main != B && !e->nrel && (e->rel & bit)) { other = 1; break; }
+        }
+        if (other) excl = "·独占";
+    }
     const char *rel = rel_name_of(ai, rid);
     if (!rel) rel = "?";
     char label[96];
-    snprintf(label, sizeof label, "%s%s%s", fact_neg ? "不 " : "", rel, mark);
+    snprintf(label, sizeof label, "%s%s%s%s", fact_neg ? "不 " : "", rel, mark, excl);
     char step[PROOF_TEXT_MAX];
     snprintf(step, sizeof step, "%s -[%s]-> %s", a, label, b);
     GProof p; memset(&p, 0, sizeof p);
