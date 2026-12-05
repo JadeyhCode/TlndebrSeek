@@ -43,6 +43,7 @@
 #include "machine.h"      /* v0.11a：状态机编码/执行 */
 #include "termsearch.h"   /* v0.11a：函数项重写搜索 */
 #include "fol.h"          /* v0.11b：命题归结 */
+#include "horn.h"         /* v0.11b：一阶 Horn 前向链 */
 #include "irhook.h"     /* v0.10：IR 桥接钩子 */
 #include "gbridge.h"    /* v0.10 迁移：生产问答的并行统一图路径 */
 #include "gmigrate.h"   /* v0.10 迁移：旧图盘点/校验 */

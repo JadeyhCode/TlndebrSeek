@@ -1,0 +1,200 @@
+/* horn.h — v0.11b 第二刀：一阶 Horn/Datalog 前向链（变量 + 合一，无反函数/无否定）
+ *
+ * 语法：::ghorn prove <goal> | <fact> ; <rule>
+ *   fact: P(a)
+ *   rule: Q(?x) :- P(?x)
+ * 变量 ?x 在规则内共享；前向链到不动点，命中目标 => proved，否则 unknown。
+ * `AIP_NOHORN=1` 消融。
+ */
+#ifndef AIP_HORN_H
+#define AIP_HORN_H
+
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <ctype.h>
+
+#define HN_MAX 128
+#define HN_ARGS 4
+#define HN_LEN 32
+#define HN_BIND 16
+#define HN_STEPS 32
+
+typedef struct { char pred[HN_LEN]; int nargs; char arg[HN_ARGS][HN_LEN]; } HnAtom;
+typedef struct { HnAtom head; HnAtom body[HN_ARGS]; int nb; } HnRule;
+typedef struct { char var[HN_BIND][HN_LEN], val[HN_BIND][HN_LEN]; int n; } HnEnv;
+typedef struct {
+    HnAtom facts[HN_MAX]; int nf;
+    HnRule rules[32]; int nr;
+    char step[HN_STEPS][160]; int nsteps;
+    int proved, budget;
+} HnStore;
+
+static HnStore g_hn;
+
+static inline int horn_enabled(void) {
+    const char *e = getenv("AIP_NOHORN");
+    return !(e && *e && strcmp(e, "0") != 0);
+}
+static inline void hn_trim(char *s) {
+    char *p = s; while (*p == ' ' || *p == '\t') p++;
+    memmove(s, p, strlen(p) + 1);
+    size_t n = strlen(s); while (n && (s[n-1] == ' ' || s[n-1] == '\t')) s[--n] = 0;
+}
+
+static inline int hn_atom(const char *text, HnAtom *a) {
+    memset(a, 0, sizeof *a);
+    char buf[256]; snprintf(buf, sizeof buf, "%s", text); hn_trim(buf);
+    char *lp = strchr(buf, '(');
+    if (!lp) { snprintf(a->pred, HN_LEN, "%s", buf); return a->pred[0] != 0; }
+    *lp = 0; snprintf(a->pred, HN_LEN, "%s", buf); hn_trim(a->pred);
+    char *rp = strrchr(lp + 1, ')'); if (!rp) return 0; *rp = 0;
+    char *s = lp + 1;
+    while (*s && a->nargs < HN_ARGS) {
+        char *comma = strchr(s, ','); char item[HN_LEN];
+        size_t n = comma ? (size_t)(comma - s) : strlen(s);
+        if (n >= sizeof item) return 0;
+        memcpy(item, s, n); item[n] = 0; hn_trim(item);
+        snprintf(a->arg[a->nargs++], HN_LEN, "%s", item);
+        if (!comma) break;
+        s = comma + 1;
+    }
+    return a->pred[0] != 0;
+}
+
+static inline const char *hn_bind(const HnEnv *e, const char *v) {
+    for (int i = 0; i < e->n; ++i) if (strcmp(e->var[i], v) == 0) return e->val[i];
+    return NULL;
+}
+static inline int hn_bind_set(HnEnv *e, const char *v, const char *val) {
+    const char *old = hn_bind(e, v);
+    if (old) return strcmp(old, val) == 0;
+    if (e->n >= HN_BIND) return 0;
+    snprintf(e->var[e->n], HN_LEN, "%s", v);
+    snprintf(e->val[e->n], HN_LEN, "%s", val);
+    e->n++; return 1;
+}
+
+static inline int hn_match(const HnAtom *pat, const HnAtom *fact, const HnEnv *in, HnEnv *out) {
+    if (strcmp(pat->pred, fact->pred) != 0 || pat->nargs != fact->nargs) return 0;
+    *out = *in;
+    for (int i = 0; i < pat->nargs; ++i) {
+        if (pat->arg[i][0] == '?') {
+            if (!hn_bind_set(out, pat->arg[i], fact->arg[i])) return 0;
+        } else if (strcmp(pat->arg[i], fact->arg[i]) != 0) return 0;
+    }
+    return 1;
+}
+
+static inline void hn_inst(const HnAtom *a, const HnEnv *e, HnAtom *out) {
+    *out = *a;
+    for (int i = 0; i < out->nargs; ++i)
+        if (out->arg[i][0] == '?') {
+            const char *v = hn_bind(e, out->arg[i]);
+            if (v) snprintf(out->arg[i], HN_LEN, "%s", v);
+        }
+}
+
+static inline int hn_same(const HnAtom *a, const HnAtom *b) {
+    if (strcmp(a->pred, b->pred) != 0 || a->nargs != b->nargs) return 0;
+    for (int i = 0; i < a->nargs; ++i) if (strcmp(a->arg[i], b->arg[i]) != 0) return 0;
+    return 1;
+}
+static inline int hn_add_fact(const HnAtom *a) {
+    for (int i = 0; i < g_hn.nf; ++i) if (hn_same(&g_hn.facts[i], a)) return 0;
+    if (g_hn.nf >= HN_MAX) return 0;
+    g_hn.facts[g_hn.nf++] = *a; return 1;
+}
+
+static inline void hn_step(const char *s) {
+    if (g_hn.nsteps < HN_STEPS) snprintf(g_hn.step[g_hn.nsteps++], sizeof g_hn.step[0], "%s", s);
+}
+
+static inline void hn_run(void) {
+    int changed = 1, rounds = 0;
+    while (changed && rounds++ < 32 && g_hn.nsteps < HN_STEPS) {
+        changed = 0;
+        for (int r = 0; r < g_hn.nr; ++r) {
+            HnRule *rule = &g_hn.rules[r];
+            HnEnv envs[64]; int ne = 1;
+            memset(&envs[0], 0, sizeof envs[0]);
+            for (int b = 0; b < rule->nb && ne > 0; ++b) {
+                HnEnv next[64]; int nn = 0;
+                for (int ei = 0; ei < ne; ++ei)
+                    for (int f = 0; f < g_hn.nf; ++f) {
+                        HnEnv e2;
+                        if (hn_match(&rule->body[b], &g_hn.facts[f], &envs[ei], &e2) && nn < 64)
+                            next[nn++] = e2;
+                    }
+                memcpy(envs, next, sizeof next); ne = nn;
+            }
+            for (int ei = 0; ei < ne; ++ei) {
+                HnAtom h; hn_inst(&rule->head, &envs[ei], &h);
+                if (hn_add_fact(&h)) {
+                    changed = 1;
+                    char s[160];
+                    snprintf(s, sizeof s, "R%d: %s(%s)", r, h.pred, h.nargs ? h.arg[0] : "");
+                    hn_step(s);
+                }
+            }
+        }
+        if (g_hn.nf >= HN_MAX) g_hn.budget = 1;
+    }
+}
+
+static inline void hn_cmd(const char *arg) {
+    if (!horn_enabled()) { printf("[ghorn] 关（AIP_NOHORN=1）\n"); return; }
+    if (!arg || strncmp(arg, "prove ", 6) != 0) {
+        printf("[ghorn] 用法：prove <goal> | <fact> ; <rule>\n"); return;
+    }
+    char buf[1024]; snprintf(buf, sizeof buf, "%s", arg + 6);
+    char *bar = strchr(buf, '|'); if (!bar) { printf("[ghorn] 缺 |\n"); return; }
+    *bar = 0;
+    char goal_s[128]; snprintf(goal_s, sizeof goal_s, "%.127s", buf); hn_trim(goal_s);
+    memset(&g_hn, 0, sizeof g_hn);
+    HnAtom goal; if (!hn_atom(goal_s, &goal)) { printf("[ghorn] goal 无法解析\n"); return; }
+    char *s = bar + 1;
+    while (s && *s) {
+        char *semi = strchr(s, ';'); char item[512];
+        size_t n = semi ? (size_t)(semi - s) : strlen(s);
+        if (n >= sizeof item) break;
+        memcpy(item, s, n); item[n] = 0; hn_trim(item);
+        if (item[0]) {
+            char *ar = strstr(item, ":-");
+            if (!ar) {
+                HnAtom f; if (hn_atom(item, &f)) hn_add_fact(&f);
+            } else {
+                *ar = 0;
+                HnRule r; memset(&r, 0, sizeof r);
+                if (hn_atom(item, &r.head)) {
+                    char *body = ar + 2;
+                    while (*body && r.nb < HN_ARGS) {
+                        /* 顶层逗号切分（参数内逗号不切） */
+                        char *comma = NULL; int dep = 0;
+                        for (char *q = body; *q; ++q) {
+                            if (*q == '(') dep++; else if (*q == ')') dep--;
+                            else if (*q == ',' && dep == 0) { comma = q; break; }
+                        }
+                        char part[128]; size_t pn = comma ? (size_t)(comma - body) : strlen(body);
+                        if (pn >= sizeof part) break;
+                        memcpy(part, body, pn); part[pn] = 0; hn_trim(part);
+                        if (part[0]) { HnAtom b; if (hn_atom(part, &b)) r.body[r.nb++] = b; }
+                        if (!comma) break;
+                        body = comma + 1;
+                    }
+                    if (r.nb) g_hn.rules[g_hn.nr++] = r;
+                }
+            }
+        }
+        if (!semi) break;
+        s = semi + 1;
+    }
+    hn_run();
+    int hit = 0;
+    for (int i = 0; i < g_hn.nf; ++i) if (hn_same(&g_hn.facts[i], &goal)) { hit = 1; break; }
+    printf("[ghorn] status=%s facts=%d steps=%d%s\n", hit ? "proved" : "unknown",
+           g_hn.nf, g_hn.nsteps, hit ? "" : (g_hn.budget ? " reason=budget" : " reason=no_derivation"));
+    for (int i = 0; i < g_hn.nsteps && i < 8; ++i) printf("[ghorn] step %d: %s\n", i + 1, g_hn.step[i]);
+}
+
+#endif
