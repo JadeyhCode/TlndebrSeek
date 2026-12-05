@@ -527,3 +527,4 @@ irneed|python3 tools/irneed_blind.py
 irurep|python3 tools/irurep_blind.py
 irselfdesc|python3 tools/irselfdesc_blind.py
 irmach|python3 tools/irmach_blind.py
+irtermsearch|python3 tools/irtermsearch_blind.py

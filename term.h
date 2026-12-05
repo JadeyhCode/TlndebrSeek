@@ -137,6 +137,39 @@ static inline int tm_unify(Tm *a, Tm *b) {
     return 1;
 }
 
+
+static inline void tm_inst(const Tm *t, char *out, size_t cap, int depth) {
+    if (!t || !out || !cap) return;
+    if (depth > 16) { snprintf(out, cap, "..."); return; }
+    if (t->kind == TM_VAR) {
+        Tm **b = tm_lookup(t->name, 0);
+        if (b && *b) { tm_inst(*b, out, cap, depth + 1); return; }
+        snprintf(out, cap, "%s", t->name); return;
+    }
+    if (t->kind == TM_CONST) { snprintf(out, cap, "%s", t->name); return; }
+    size_t off = 0;
+    int w = snprintf(out, cap, "%s(", t->name); off = w > 0 ? (size_t)w : 0;
+    for (int i = 0; i < t->nargs && off < cap; ++i) {
+        if (i && off < cap - 1) out[off++] = ',';
+        char sub[256]; tm_inst(t->arg[i], sub, sizeof sub, depth + 1);
+        if (off < cap) { w = snprintf(out + off, cap - off, "%s", sub); if (w > 0) off += (size_t)w; }
+    }
+    if (off < cap - 1) { out[off++] = ')'; out[off] = 0; }
+}
+
+/* 用一条规则重写：state = lhs σ，输出 rhs σ；失败返回 0。 */
+static inline int tm_apply(const char *state, const char *lhs, const char *rhs, char *out, size_t cap) {
+    if (!state || !lhs || !rhs || !out || !cap) return 0;
+    g_tm_used = 0; g_tm_nbind = 0;
+    Tm *ts = tm_parse_keep(state);
+    Tm *tl = tm_parse_keep(lhs);
+    Tm *tr = tm_parse_keep(rhs);
+    if (!ts || !tl || !tr) return 0;
+    if (!tm_unify(ts, tl)) return 0;
+    tm_inst(tr, out, cap, 0);
+    return 1;
+}
+
 static inline void term_cmd(const char *arg) {
     if (!term_enabled()) { printf("[gterm] 关（AIP_NOTERM=1）\n"); return; }
     if (!arg || !*arg) { printf("[gterm] 用法：parse <term> | unify <a> = <b>\n"); return; }
@@ -145,6 +178,19 @@ static inline void term_cmd(const char *arg) {
         if (!t) { printf("[gterm] parse=0\n"); return; }
         char out[512]; term_render(t, out, sizeof out, 0);
         printf("[gterm] parse=1 term=%s nodes=%d\n", out, g_tm_used);
+        return;
+    }
+    if (strncmp(arg, "apply ", 6) == 0) {
+        char buf[512]; snprintf(buf, sizeof buf, "%s", arg + 6);
+        char *bar = strchr(buf, '|');
+        if (!bar) { printf("[gterm] 用法：apply <state> | <lhs> => <rhs>\n"); return; }
+        *bar = 0;
+        char *ar = strstr(bar + 1, "=>");
+        if (!ar) { printf("[gterm] 缺 =>\n"); return; }
+        *ar = 0;
+        char out[256];
+        int ok = tm_apply(buf, bar + 1, ar + 2, out, sizeof out);
+        printf("[gterm] apply=%d out=%s\n", ok, ok ? out : "-");
         return;
     }
     if (strncmp(arg, "unify ", 6) == 0) {
