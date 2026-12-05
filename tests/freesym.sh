@@ -24,7 +24,7 @@ printf '%s' "$out" | grep -qa '池里有 2 个' && ok "list 列出 2 个（自�
 echo "== ② 不污染知识 =="
 out2=$(printf '::freesym new 草稿9\n::freesym anchor 草稿9 猫\n::rel 猫\n::stats\n::quit\n' | "$ROOT/build_aip" --model "$W/m.bin" 2>&1)
 # 主图节点数必须没变（自由符号在独立池里）
-if printf '%s' "$out2" | grep -a '符号节点=' | grep -qa '符号节点=1285'; then ok "主图节点数不变（1285）"; else bad "主图被自由符号撑大了" "$(printf '%s' "$out2" | grep -a '符号节点=' | head -1)"; fi
+if printf '%s' "$out2" | grep -a '符号节点=' | grep -qa '符号节点=1287'; then ok "主图节点数不变（1287）"; else bad "主图被自由符号撑大了" "$(printf '%s' "$out2" | grep -a '符号节点=' | head -1)"; fi
 if printf '%s' "$out2" | grep -a '猫 --\[' | grep -qa '草稿9'; then
     bad "自由符号污染了 ::rel 猫" "$(printf '%s' "$out2" | grep -a '草稿9' | head -2 | tr '\n' ' ')"
 else

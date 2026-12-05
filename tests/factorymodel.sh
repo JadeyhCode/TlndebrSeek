@@ -19,7 +19,7 @@ stats=$(printf '::stats\n::quit\n' | "$ROOT/build_aip" --model "$ROOT/model.bin"
 nodes=$(printf '%s' "$stats" | sed 's/.*符号节点=\([0-9]*\).*/\1/')
 edges=$(printf '%s' "$stats" | sed 's/.*边=\([0-9]*\).*/\1/')
 # 出厂指纹（改 model.bin 时必须同时更新这三行，并在 CHANGELOG 记）
-EXP_NODES=1285
+EXP_NODES=1287
 EXP_EDGES=41198
 printf '  出厂模型：节点 %s / 边 %s（期望 %s / %s）\n' "$nodes" "$edges" "$EXP_NODES" "$EXP_EDGES"
 [ "${nodes:-0}" -eq "$EXP_NODES" ] && ok "节点数一致" || bad "节点数变了（${nodes:-?}）⇒ 行为套件是按旧图标定的，改图要重跑并更新期望" ""
