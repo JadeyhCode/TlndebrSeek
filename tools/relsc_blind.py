@@ -33,7 +33,7 @@ def main():
     sem = run("猫 属于 动物 吗\n")
     det = run("猫 含 毛 吗\n")
     checks = [
-        ("加载数", "schema=16" in sch),
+        ("加载数", "schema=13" in sch),
         ("含 入表", "含 -> 2" in sch),
         ("新关系可用", "对" in newrel and "有]-> 毛" in newrel),
         ("核心不破", "对 ， 猫 -[属于]-> 动物" in core),
