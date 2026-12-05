@@ -87,15 +87,19 @@ static inline char *gbridge_probe(AI *ai, char *const *words, size_t n, float *o
 }
 
 /* IR 原子版：语言解析已在 ir 边界完成；这里只做图查边 + 证明步。 */
-static inline char *gbridge_ir_answer(struct AI *ai, const char *a, unsigned rid_u, int neg, const char *b) {
+static inline char *gbridge_ir_at(struct AI *ai, const char *a, unsigned rid_u, int neg, const char *b) {
     RelId rid = (RelId)rid_u;
-    if (gbridge_mode() != 1 || !ai || !a || !b || !rid) return NULL;
+    if (!ai || !a || !b || !rid) return NULL;
     Token *A = pool_find(ai->pool, a);
     Token *B = pool_find(ai->pool, b);
     if (!A || !B) return NULL;
     int dpos = 0, dneg = 0;
     int pos = rel_direct_as(A, rid, B, &dpos);
     int negedge = rel_direct_neg_as(A, rid, B, &dneg);
+    /* 与 IR 旧直答同一门：只有**观测/学习到的直接边**才直答；
+     * 派生缓存/猜测交回 rel_solve，避免把传递链压成单跳。 */
+    if (pos && dpos != 0) return NULL;
+    if (negedge && dneg != 0) return NULL;
     if (pos && negedge) return NULL;   /* 正反都在：交回旧推理报矛盾 */
     if (!pos && !negedge) return NULL;
     int fact_neg = 0, derived = 0;
@@ -135,6 +139,11 @@ static inline char *gbridge_ir_answer(struct AI *ai, const char *a, unsigned rid
     if (!out) return NULL;
     snprintf(out, cap, "%s ， %s", ans, step);
     return out;
+}
+
+static inline char *gbridge_ir_answer(struct AI *ai, const char *a, unsigned rid, int neg, const char *b) {
+    if (gbridge_mode() != 1) return NULL;
+    return gbridge_ir_at(ai, a, rid, neg, b);
 }
 
 static inline char *gbridge_answer(AI *ai, char *const *words, size_t n, float *out_conf) {

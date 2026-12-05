@@ -6746,9 +6746,6 @@ static inline char *agent_answer_relation_inner(AI *ai, char *const *words, size
     Token *B = pool_find(ai->pool, bw);
     if (!A || !B) return NULL;
     int want = is_neg ? 1 : 0;
-    /* v0.10：直接边走统一图并行路径；复杂/传递问题仍交回旧推理。 */
-    char *gbrip = gbridge_answer(ai, words, n, out_conf);
-    if (gbrip) return gbrip;
 
     Derivation *d = &ai->last_der;
     char resp0[400], line[400];
@@ -8628,7 +8625,7 @@ static inline char *agent_answer_relation(AI *ai, char *const *words, size_t n,
     if (gbridge_mode() == 2) {
         float bc = 0.0f;
         char *b = gbridge_probe(ai, words, n, &bc);
-        gbridge_record(b, r);
+        if (b) gbridge_record(b, r);
         free(b);
     }
     if (r) g_last_src = AI_SRC_RELATION;   /* §6.420 */

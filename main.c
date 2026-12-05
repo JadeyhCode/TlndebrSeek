@@ -4680,6 +4680,15 @@ int main(int argc, char **argv) {
          * UNKNOWN/命令/中文以外的算式原样透传；`ir_front=0` 时完全不变。 */
         char irfront_buf[512];
         int irr = ir_front_observe(a->brain, input, irfront_buf, sizeof irfront_buf);
+        if (irr == 2 && gbridge_mode() == 2) {
+            IrAtom vat;
+            if (ir_from_text(a->brain, input, &vat) && vat.kind == IR_QUERY &&
+                vat.rid && vat.rid < REL_DYN_BASE) {
+                char *vb = gbridge_ir_at(a->brain, vat.a, (unsigned)vat.rid, vat.neg, vat.b);
+                if (vb) gbridge_record(vb, irfront_buf);   /* 只比对两条路径都敢答的 */
+                free(vb);
+            }
+        }
         if (irr == 2) {                       /* §7.120 核直接吃 IR 的答复 */
             if (micro_of(a->brain) && micro_of(a->brain)->patches.n > 0) {
                 char ir_orig[512];

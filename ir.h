@@ -295,8 +295,13 @@ static inline int ir_front_observe(AI *ai, const char *in, char *out, size_t cap
     if (mode == 3 && at.kind == IR_QUERY && at.rid && at.rid < REL_DYN_BASE) {
         Token *A = pool_find(ai->pool, at.a), *B = pool_find(ai->pool, at.b);
         if (A && B) {
-            /* v0.10：统一图并行路径接管直接边；未命中继续旧直答。 */
-            if (g_ir_bridge) {
+            /* v0.10：只接管**规范问句**（与 ir_render 完全同形）的直接边；
+             * 口语/复合问句交回旧直答，避免抢答多轮与文本层。 */
+            char canon[512]; ir_render(&at, canon, sizeof canon);
+            const char *ip = in; while (*ip == ' ' || *ip == '\t') ip++;
+            size_t ilen = strlen(ip); while (ilen && (ip[ilen-1] == ' ' || ip[ilen-1] == '\t')) ilen--;
+            int canonical = (strlen(canon) == ilen && strncmp(canon, ip, ilen) == 0);
+            if (canonical && g_ir_bridge) {
                 char *br = g_ir_bridge(ai, at.a, (unsigned)at.rid, at.neg, at.b);
                 if (br) {
                     snprintf(out, cap, "%s", br);
