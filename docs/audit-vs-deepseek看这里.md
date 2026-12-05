@@ -40942,3 +40942,9 @@ speed_scale 2（计时基准）、session_facts 1（仓库外会话图夹具）�
   `ir.h` 不再直接调用 `rel_parse`（实现暂借 rel.h，下一步搬实现）；
 - `corelang` 增加“IR 禁止裸 rel_parse”断言，14 个核头文件无领域词 PASS；
 - 套件 **365**；默认路径不变，`AIP_GBRIDGE=1` 仍控制统一图接管。
+
+## §17.19 修门禁红：agent_step 里装钩子导致 TSan 数据竞争（2026-11-27）
+
+- 冻结门禁 `6023c17` 报 `conc_tsan` 数据竞争：`agent_step` 每轮写全局 `g_ir_bridge`；
+- 修法：删除 `agent_step` 内的安装，只在 `main` 启动时安装一次（线程启动前）；
+- `sh tests/conc_tsan.sh` 重跑 **RC=0**（0 处竞争）；套件仍 365。

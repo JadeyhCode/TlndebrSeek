@@ -10262,7 +10262,6 @@ static inline void agent_attention_update(AI *ai) {
 }
 
 static inline size_t agent_step(Agent *a, const char *input, char *out, size_t out_cap) {
-    if (!g_ir_bridge) ir_set_bridge(gbridge_ir_answer);   /* 测试/嵌入调用也装上 */
     if (!a || !input || !out || out_cap == 0) return 0;
     out[0] = 0;
 
