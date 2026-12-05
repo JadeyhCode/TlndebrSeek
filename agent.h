@@ -40,6 +40,7 @@
 #include "need.h"         /* v0.11pre：缺口/子目标/引理缓存 */
 #include "term.h"         /* v0.11a：函数符号/嵌套项/合一 */
 #include "selfdesc.h"     /* v0.11a：行为库自描述 */
+#include "selfimprove.h"  /* v0.11e：自改进提案/闸门 */
 #include "machine.h"      /* v0.11a：状态机编码/执行 */
 #include "termsearch.h"   /* v0.11a：函数项重写搜索 */
 #include "fol.h"          /* v0.11b：命题归结 */
