@@ -30,7 +30,7 @@ def main():
     sem = run("猫 属于 动物 吗\n")
     checks = [
         ("推导", "status=derived" in out),
-        ("尝试", "attempt=factor:fail" in out and "attempt=complete_square:ok" in out),
+        ("尝试", "try=factor" in out and "try=complete_square" in out and "dead_end=factor" in out),
         ("边条件", "condition=a!=0, b*b-4*a*c>=0" in out),
         ("归一", "x^2 + (b/a)*x + (c/a) = 0" in out),
         ("配方", "(x + b/(2*a))^2" in out),

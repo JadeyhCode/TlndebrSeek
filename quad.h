@@ -102,34 +102,98 @@ static inline int quad_validate(const Qe *root_plus, const Qe *root_minus, char 
     return ok;
 }
 
+
+/* 搜索状态：0=一般式，1=归一，2=配方，3=开方，4=已解 */
+typedef struct {
+    int stage;
+    Qe *A, *B, *C;
+    Qe *P, *Qv;
+    Qe *H, *R;
+    Qe *x1, *x2;
+} QState;
+
+static inline QState qs_start(void) {
+    QState s; memset(&s, 0, sizeof s);
+    s.A = qe_var('a'); s.B = qe_var('b'); s.C = qe_var('c');
+    return s;
+}
+static inline int qt_divide(const QState *s, QState *o) {
+    if (s->stage != 0) return 0;
+    *o = *s;
+    o->P = qe_div(s->B, s->A);
+    o->Qv = qe_div(s->C, s->A);
+    o->stage = 1; return 1;
+}
+static inline int qt_complete(const QState *s, QState *o) {
+    if (s->stage != 1) return 0;
+    *o = *s;
+    o->H = qe_div(s->B, qe_mul(qe_num(2), s->A));
+    o->R = qe_sub(qe_mul(o->H, o->H), s->Qv);
+    o->stage = 2; return 1;
+}
+static inline int qt_sqrt(const QState *s, QState *o) {
+    if (s->stage != 2) return 0;
+    *o = *s;
+    Qe *sq = qe_sqrt(s->R);
+    o->x1 = qe_add(qe_neg(s->H), sq);
+    o->x2 = qe_sub(qe_neg(s->H), sq);
+    o->stage = 3; return 1;
+}
+static inline int qt_isolate(const QState *s, QState *o) {
+    if (s->stage != 3) return 0;
+    *o = *s; o->stage = 4; return 1;
+}
+static inline int qt_factor(const QState *s, QState *o) {
+    (void)s; (void)o;
+    return 0;   /* 一般二次式无通用因式分解，记死路 */
+}
+
+typedef int (*QTactic)(const QState *, QState *);
+static const char *g_qt_name[5] = { "factor", "divide_by_a", "complete_square", "square_root", "isolate_x" };
+static QTactic g_qt_fn[5] = { qt_factor, qt_divide, qt_complete, qt_sqrt, qt_isolate };
+
+static const char *g_qt_try[32]; static int g_qt_ntry;
+static const char *g_qt_dead[32]; static int g_qt_ndead;
+
+static inline int quad_search(const QState *s, int depth, QState *goal) {
+    if (s->stage == 4) { *goal = *s; return 1; }
+    if (depth > 6) return 0;
+    for (int i = 0; i < 5; ++i) {
+        if (g_qt_ntry < 32) g_qt_try[g_qt_ntry++] = g_qt_name[i];
+        QState n;
+        if (!g_qt_fn[i](s, &n)) {
+            if (g_qt_ndead < 32) g_qt_dead[g_qt_ndead++] = g_qt_name[i];
+            continue;
+        }
+        if (quad_search(&n, depth + 1, goal)) return 1;
+        if (g_qt_ndead < 32) g_qt_dead[g_qt_ndead++] = g_qt_name[i];
+    }
+    return 0;
+}
+
 static inline void quad_cmd(const char *arg) {
     if (!quad_enabled()) { printf("[gquad] 关（AIP_NOQUAD=1）\n"); return; }
     if (!arg || strcmp(arg, "derive") == 0) {
-        Qe *A = qe_var('a'), *B = qe_var('b'), *C = qe_var('c');
-        Qe *P = qe_div(B, A);
-        Qe *H = qe_div(B, qe_mul(qe_num(2), A));
-        Qe *B2 = qe_mul(B, B);
-        Qe *A2 = qe_mul(A, A);
-        Qe *R = qe_sub(qe_div(B2, qe_mul(qe_num(4), A2)), qe_div(C, A));
-        Qe *SQ = qe_sqrt(R);
-        Qe *x1 = qe_add(qe_neg(H), SQ);
-        Qe *x2 = qe_sub(qe_neg(H), SQ);
-        char h[QD_TEXT], r[QD_TEXT], s1[QD_TEXT], s2[QD_TEXT];
-        qe_render(H, h, sizeof h, 0); qe_render(R, r, sizeof r, 0);
-        qe_render(x1, s1, sizeof s1, 0); qe_render(x2, s2, sizeof s2, 0);
+        g_qt_ntry = g_qt_ndead = 0;
+        QState start = qs_start(), goal;
+        printf("[gquad] gap=求根公式未入库 subgoals=归一;配方;开方;移项\n");
+        int found = quad_search(&start, 0, &goal);
+        for (int i = 0; i < g_qt_ntry; ++i) printf("[gquad] try=%s\n", g_qt_try[i]);
+        for (int i = 0; i < g_qt_ndead; ++i) printf("[gquad] dead_end=%s\n", g_qt_dead[i]);
+        if (!found) { printf("[gquad] status=unknown reason=no_path attempts=%d\n", g_qt_ntry); return; }
+        char p[QD_TEXT], q[QD_TEXT], h[QD_TEXT], r[QD_TEXT], s1[QD_TEXT], s2[QD_TEXT];
+        qe_render(goal.P, p, sizeof p, 0); qe_render(goal.Qv, q, sizeof q, 0);
+        qe_render(goal.H, h, sizeof h, 0); qe_render(goal.R, r, sizeof r, 0);
+        qe_render(goal.x1, s1, sizeof s1, 0); qe_render(goal.x2, s2, sizeof s2, 0);
         char why[128] = "";
-        int v = quad_validate(x1, x2, why, sizeof why);
-        printf("[gquad] attempt=factor:fail reason=no_general_factor\n");
-        printf("[gquad] attempt=complete_square:ok\n");
+        int v = quad_validate(goal.x1, goal.x2, why, sizeof why);
         printf("[gquad] condition=a!=0, b*b-4*a*c>=0\n");
         printf("[gquad] 1 a*x^2 + b*x + c = 0（a≠0）\n");
-        char pbuf[QD_TEXT], cbuf[QD_TEXT];
-        qe_render(P, pbuf, sizeof pbuf, 0); qe_render(qe_div(C, A), cbuf, sizeof cbuf, 0);
-        printf("[gquad] 2 归一：x^2 + (%s)*x + (%s) = 0\n", pbuf, cbuf);
+        printf("[gquad] 2 归一：x^2 + (%s)*x + (%s) = 0\n", p, q);
         printf("[gquad] 3 配方：(x + %s)^2 = %s\n", h, r);
         printf("[gquad] 4 开方：x + %s = ±sqrt(%s)\n", h, r);
         printf("[gquad] 5 移项：x = %s 或 x = %s\n", s1, s2);
-        if (v > 0) printf("[gquad] status=derived validated=%d/4 samples\n", v);
+        if (v > 0) printf("[gquad] status=derived validated=%d/4 samples attempts=%d dead=%d\n", v, g_qt_ntry, g_qt_ndead);
         else printf("[gquad] status=unknown reason=validation:%s\n", why);
         return;
     }
