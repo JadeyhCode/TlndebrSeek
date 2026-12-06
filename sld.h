@@ -166,6 +166,13 @@ static inline void sld_cmd(const char *arg) {
     int ok = sld_prove(&goal, &env, depth, budget, steps, &ns);
     printf("[gsld] status=%s steps=%d nodes=%d\n", ok ? "proved" : "unknown", ns, g_sld.nodes);
     for (int i = 0; i < ns && i < 8; ++i) printf("[gsld] step %d: %s\n", i + 1, steps[i]);
+    if (ok) {
+        GProof p; memset(&p, 0, sizeof p);
+        snprintf(p.goal, sizeof p.goal, "%s/%d", goal.pred, goal.nargs);
+        for (int i = 0; i < ns && i < PROOF_MAX_STEPS; ++i) proof_add_step(&p, steps[i]);
+        p.status = GPROOF_PROVED;
+        printf("[gsld] hash=%016llx\n", (unsigned long long)proof_hash(&p));
+    }
 }
 
 #endif
