@@ -23,6 +23,31 @@ static inline int sld_enabled(void) {
     return !(e && *e && strcmp(e, "0") != 0);
 }
 
+
+static inline void sld_rename_arg(const char *in, char *out, size_t cap, const char *pfx) {
+    if (!in || !out || !cap) return;
+    if (in[0] == '?') { snprintf(out, cap, "?%s_%s", pfx, in + 1); return; }
+    if (strchr(in, '(')) {
+        char name[HN_LEN]; char args[HN_ARGS][HN_LEN]; int n = 0;
+        if (!hn_parts(in, name, args, &n)) { snprintf(out, cap, "%s", in); return; }
+        size_t off = (size_t)snprintf(out, cap, "%s(", name);
+        for (int i = 0; i < n && off < cap; ++i) {
+            if (i) { out[off++] = ','; out[off] = 0; }
+            char sub[HN_LEN]; sld_rename_arg(args[i], sub, sizeof sub, pfx);
+            int w = snprintf(out + off, cap - off, "%s", sub); if (w > 0) off += (size_t)w;
+        }
+        if (off < cap - 1) { out[off++] = ')'; out[off] = 0; }
+        return;
+    }
+    snprintf(out, cap, "%s", in);
+}
+static inline void sld_rename_atom(HnAtom *a, const char *pfx) {
+    for (int i = 0; i < a->nargs; ++i) {
+        char tmp[HN_LEN]; sld_rename_arg(a->arg[i], tmp, sizeof tmp, pfx);
+        snprintf(a->arg[i], HN_LEN, "%s", tmp);
+    }
+}
+
 static inline void sld_load(const char *text) {
     memset(&g_sld, 0, sizeof g_sld);
     const char *s = text;
@@ -62,7 +87,12 @@ static inline void sld_load(const char *text) {
                     for (int a = 0; a < r.head.nargs; ++a) if (strchr(r.head.arg[a], '?')) g_sld.has_var = 1;
                     for (int b = 0; b < r.nb; ++b) for (int a = 0; a < r.body[b].nargs; ++a)
                         if (strchr(r.body[b].arg[a], '?')) g_sld.has_var = 1;
-                    if (r.nb && g_sld.nr < 32) g_sld.rules[g_sld.nr++] = r;
+                    if (r.nb && g_sld.nr < 32) {
+                        char pfx[16]; snprintf(pfx, sizeof pfx, "r%d", g_sld.nr);
+                        sld_rename_atom(&r.head, pfx);
+                        for (int b = 0; b < r.nb; ++b) sld_rename_atom(&r.body[b], pfx);
+                        g_sld.rules[g_sld.nr++] = r;
+                    }
                 }
             }
         }
@@ -71,31 +101,42 @@ static inline void sld_load(const char *text) {
     }
 }
 
-static inline int sld_prove(const HnAtom *goal, int depth, int budget,
+static inline int sld_prove(const HnAtom *goal, HnEnv *env, int depth, int budget,
                             char steps[][160], int *ns) {
     if (depth <= 0 || g_sld.nodes >= budget) return 0;
     g_sld.nodes++;
-    for (int i = 0; i < g_sld.nf; ++i)
-        if (hn_same(&g_sld.facts[i], goal)) {
+    for (int i = 0; i < g_sld.nf; ++i) {
+        HnEnv e2;
+        if (hn_match(goal, &g_sld.facts[i], env, &e2)) {
             if (*ns < SLD_STEPS) snprintf(steps[*ns], 160, "事实 %s", goal->pred);
             (*ns)++; return 1;
         }
+    }
     for (int r = 0; r < g_sld.nr; ++r) {
         HnRule *u = &g_sld.rules[r];
-        if (strcmp(u->head.pred, goal->pred) != 0 || u->head.nargs != goal->nargs) continue;
-        int same = 1;
-        for (int a = 0; a < u->head.nargs; ++a)
-            if (u->head.arg[a][0] != '?' && strcmp(u->head.arg[a], goal->arg[a]) != 0) { same = 0; break; }
-        if (!same) continue;
-        int ok = 1; int start = *ns;
+        HnEnv e2;
+        if (!hn_match(&u->head, goal, env, &e2)) continue;
+        int ok = 1, startn = *ns;
         for (int b = 0; b < u->nb && ok; ++b) {
-            if (!sld_prove(&u->body[b], depth - 1, budget, steps, ns)) ok = 0;
+            if (strcmp(u->body[b].pred, "eq") == 0) {
+                if (u->body[b].nargs != 2 ||
+                    !hn_match_arg(u->body[b].arg[0], u->body[b].arg[1], &e2)) ok = 0;
+                continue;
+            }
+            if (u->body[b].neg) {
+                HnEnv tmp = e2; char saved[SLD_STEPS][160]; int sn = *ns;
+                memcpy(saved, steps, sizeof saved);
+                if (sld_prove(&u->body[b], &tmp, depth - 1, budget, steps, &sn)) ok = 0;
+                else { memcpy(steps, saved, sizeof saved); *ns = sn; }
+                continue;
+            }
+            if (!sld_prove(&u->body[b], &e2, depth - 1, budget, steps, ns)) ok = 0;
         }
         if (ok) {
             if (*ns < SLD_STEPS) snprintf(steps[*ns], 160, "规则 %s <- %s", u->head.pred, u->body[0].pred);
             (*ns)++; return 1;
         }
-        *ns = start;   /* 回滚失败分支的步骤 */
+        *ns = startn;
     }
     return 0;
 }
@@ -113,9 +154,9 @@ static inline void sld_cmd(const char *arg) {
     char *bp = strstr(bar + 1, " budget="); if (bp) { budget = atoi(bp + 8); *bp = 0; }
     HnAtom goal; if (!hn_atom(buf, &goal)) { printf("[gsld] goal 无法解析\n"); return; }
     sld_load(bar + 1);
-    if (g_sld.has_var) { printf("[gsld] status=unknown reason=ground_only\n"); return; }
     char steps[SLD_STEPS][160]; int ns = 0;
-    int ok = sld_prove(&goal, depth, budget, steps, &ns);
+    HnEnv env; memset(&env, 0, sizeof env);
+    int ok = sld_prove(&goal, &env, depth, budget, steps, &ns);
     printf("[gsld] status=%s steps=%d nodes=%d\n", ok ? "proved" : "unknown", ns, g_sld.nodes);
     for (int i = 0; i < ns && i < 8; ++i) printf("[gsld] step %d: %s\n", i + 1, steps[i]);
 }
