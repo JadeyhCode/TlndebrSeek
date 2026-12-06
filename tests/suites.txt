@@ -544,3 +544,4 @@ irhorneq|python3 tools/irhorneq_blind.py
 irlearncv|python3 tools/irlearncv_blind.py
 irlist|python3 tools/irlist_blind.py
 irgram|python3 tools/irgram_blind.py
+irnat|python3 tools/irnat_blind.py

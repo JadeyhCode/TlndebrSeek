@@ -44,6 +44,7 @@
 #include "machine.h"      /* v0.11a：状态机编码/执行 */
 #include "list.h"         /* v0.11a：列表 cons/nil 编码 */
 #include "grammar.h"      /* v0.11a：CFG 识别 */
+#include "nat.h"          /* v0.11a：自然数 succ/zero */
 #include "termsearch.h"   /* v0.11a：函数项重写搜索 */
 #include "anytime.h"      /* v0.11f：anytime 预算-质量 */
 #include "fol.h"          /* v0.11b：命题归结 */
