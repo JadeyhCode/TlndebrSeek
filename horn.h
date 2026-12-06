@@ -16,7 +16,7 @@
 
 #define HN_MAX 128
 #define HN_ARGS 4
-#define HN_LEN 32
+#define HN_LEN 64
 #define HN_BIND 16
 #define HN_STEPS 32
 
@@ -72,18 +72,79 @@ static inline int hn_bind_set(HnEnv *e, const char *v, const char *val) {
     const char *old = hn_bind(e, v);
     if (old) return strcmp(old, val) == 0;
     if (e->n >= HN_BIND) return 0;
-    snprintf(e->var[e->n], HN_LEN, "%s", v);
-    snprintf(e->val[e->n], HN_LEN, "%s", val);
+    snprintf(e->var[e->n], HN_LEN, "%.63s", v);
+    snprintf(e->val[e->n], HN_LEN, "%.63s", val);
     e->n++; return 1;
+}
+
+
+/* 函数项：把 "f(a,g(b))" 拆成 name + 顶层参数。返回 1 成功。 */
+static inline int hn_parts(const char *text, char *name, char args[][HN_LEN], int *nargs) {
+    const char *lp = strchr(text, '(');
+    if (!lp) { snprintf(name, HN_LEN, "%.63s", text); *nargs = 0; return 1; }
+    const char *rp = strrchr(text, ')');
+    if (!rp || rp[1] != 0) return 0;
+    size_t nn = (size_t)(lp - text); if (nn >= HN_LEN) return 0;
+    memcpy(name, text, nn); name[nn] = 0; hn_trim(name);
+    const char *p = lp + 1; int n = 0;
+    while (p < rp && n < HN_ARGS) {
+        int dep = 0; const char *q = p;
+        for (; q < rp; ++q) {
+            if (*q == '(') dep++;
+            else if (*q == ')') dep--;
+            else if (*q == ',' && dep == 0) break;
+        }
+        size_t len = (size_t)(q - p); if (len >= HN_LEN) return 0;
+        memcpy(args[n], p, len); args[n][len] = 0; hn_trim(args[n]); n++;
+        if (q >= rp) break;
+        p = q + 1;
+    }
+    *nargs = n; return 1;
+}
+
+static inline int hn_match_arg(const char *pat, const char *fact, HnEnv *e);
+static inline int hn_inst_arg(const char *pat, const HnEnv *e, char *out, size_t cap);
+
+static inline int hn_match_arg(const char *pat, const char *fact, HnEnv *e) {
+    if (pat[0] == '?') return hn_bind_set(e, pat, fact);
+    if (fact[0] == '?') return hn_bind_set(e, fact, pat);
+    if (strchr(pat, '(') || strchr(fact, '(')) {
+        char pn[HN_LEN], fn[HN_LEN]; char pa[HN_ARGS][HN_LEN], fa[HN_ARGS][HN_LEN];
+        int pna = 0, fna = 0;
+        if (!hn_parts(pat, pn, pa, &pna) || !hn_parts(fact, fn, fa, &fna)) return 0;
+        if (strcmp(pn, fn) != 0 || pna != fna) return 0;
+        for (int i = 0; i < pna; ++i) if (!hn_match_arg(pa[i], fa[i], e)) return 0;
+        return 1;
+    }
+    return strcmp(pat, fact) == 0;
+}
+
+static inline int hn_inst_arg(const char *pat, const HnEnv *e, char *out, size_t cap) {
+    if (pat[0] == '?') {
+        const char *v = hn_bind(e, pat);
+        snprintf(out, cap, "%s", v ? v : pat);
+        return 1;
+    }
+    if (strchr(pat, '(')) {
+        char name[HN_LEN]; char args[HN_ARGS][HN_LEN]; int n = 0;
+        if (!hn_parts(pat, name, args, &n)) { snprintf(out, cap, "%s", pat); return 1; }
+        size_t off = (size_t)snprintf(out, cap, "%s(", name);
+        for (int i = 0; i < n && off < cap; ++i) {
+            if (i) { out[off++] = ','; out[off] = 0; }
+            char sub[HN_LEN]; hn_inst_arg(args[i], e, sub, sizeof sub);
+            int w = snprintf(out + off, cap - off, "%s", sub); if (w > 0) off += (size_t)w;
+        }
+        if (off < cap - 1) { out[off++] = ')'; out[off] = 0; }
+        return 1;
+    }
+    snprintf(out, cap, "%s", pat); return 1;
 }
 
 static inline int hn_match(const HnAtom *pat, const HnAtom *fact, const HnEnv *in, HnEnv *out) {
     if (strcmp(pat->pred, fact->pred) != 0 || pat->nargs != fact->nargs) return 0;
     *out = *in;
     for (int i = 0; i < pat->nargs; ++i) {
-        if (pat->arg[i][0] == '?') {
-            if (!hn_bind_set(out, pat->arg[i], fact->arg[i])) return 0;
-        } else if (strcmp(pat->arg[i], fact->arg[i]) != 0) return 0;
+        if (!hn_match_arg(pat->arg[i], fact->arg[i], out)) return 0;
     }
     return 1;
 }
@@ -91,10 +152,7 @@ static inline int hn_match(const HnAtom *pat, const HnAtom *fact, const HnEnv *i
 static inline void hn_inst(const HnAtom *a, const HnEnv *e, HnAtom *out) {
     *out = *a;
     for (int i = 0; i < out->nargs; ++i)
-        if (out->arg[i][0] == '?') {
-            const char *v = hn_bind(e, out->arg[i]);
-            if (v) snprintf(out->arg[i], HN_LEN, "%s", v);
-        }
+        hn_inst_arg(out->arg[i], e, out->arg[i], HN_LEN);
 }
 
 static inline int hn_same(const HnAtom *a, const HnAtom *b) {
