@@ -552,3 +552,4 @@ irsldrec|python3 tools/irsldrec_blind.py
 irsldneg|python3 tools/irsldneg_blind.py
 irlearnhorn|python3 tools/irlearnhorn_blind.py
 irxmodal3|python3 tools/irxmodal3_blind.py
+irures|python3 tools/irures_blind.py

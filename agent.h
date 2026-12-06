@@ -51,6 +51,7 @@
 #include "fol.h"          /* v0.11b：命题归结 */
 #include "horn.h"         /* v0.11b：一阶 Horn 前向链 */
 #include "sld.h"          /* v0.11b：反向 SLD */
+#include "res.h"          /* v0.11b：一阶二元归结 */
 #include "learn.h"        /* v0.11c：布尔规则归纳 */
 #include "irhook.h"     /* v0.10：IR 桥接钩子 */
 #include "gbridge.h"    /* v0.10 迁移：生产问答的并行统一图路径 */

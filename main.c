@@ -633,6 +633,7 @@ typedef enum {
     CMD_GFOL,
     CMD_GHORN,
     CMD_GSLD,
+    CMD_GRES,
     CMD_GLEARN,
     CMD_GBRIDGE,
     CMD_RELEASECHECK,
@@ -914,6 +915,8 @@ static const CmdDef CMDS[] = {
       "episode（v0.09h §13.1）：::episode set e1 猫 鱼；[集:..]/[集项:..] 普通标记；show/stats；只读记录、不压缩；AIP_NOEPISODE=1 消融", CMD_EPISODE },
     { "glearn", NULL, 1, "基本",
       "v0.11c 规则归纳：induce <谓词> | + f1,f2 ; - f1；无一致假设返回 unknown；AIP_NOLEARN=1 消融", CMD_GLEARN },
+    { "gres", NULL, 1, "基本",
+      "v0.11b 一阶二元归结：prove <goal> | <clause> ; ...；AIP_NORES=1 消融", CMD_GRES },
     { "gsld", NULL, 1, "基本",
       "v0.11b 反向 SLD：prove <goal> | <fact> ; <head> :- <body> [depth=N]；AIP_NOSLD=1 消融", CMD_GSLD },
     { "ghorn", NULL, 1, "基本",
@@ -7007,6 +7010,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 learn_cmd(arg ? arg : "");
+                continue;
+            }
+            case CMD_GRES: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                res_cmd(arg ? arg : "");
                 continue;
             }
             case CMD_GSLD: {
