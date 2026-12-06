@@ -538,3 +538,4 @@ irlearn3|python3 tools/irlearn3_blind.py
 iruiface|python3 tools/iruiface_blind.py
 iruboot|python3 tools/iruboot_blind.py
 irubound|python3 tools/irubound_blind.py
+irv11axis|python3 tools/irv11axis_blind.py
