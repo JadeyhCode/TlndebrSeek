@@ -15,7 +15,7 @@
 ## 构建与运行
 
 ```bash
-cd /home/jadeth/CLionProjects/TlndbCompleter
+cd TlndbCompleter
 gcc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -o build_aip main.c -lm
 ./build_aip --model model.bin
 ```
