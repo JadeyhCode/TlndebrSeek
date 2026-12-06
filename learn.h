@@ -70,6 +70,7 @@ static inline int il_consistent(const IlData *d, const char *f, int sign) {
 static inline int il_find(const IlData *d, char *out, size_t cap,
                           int fi[2], int sg[2], int *nl) {
     if (nl) *nl = 0;
+    if (!d || d->np <= 0) return 0;   /* 没有正例不允许归纳 */
     for (int i = 0; i < d->nf; ++i)
         for (int sign = 1; sign >= -1; sign -= 2)
             if (il_consistent(d, d->feat[i], sign)) {
@@ -136,8 +137,9 @@ static inline void learn_cmd(const char *arg) {
     if (arg && strncmp(arg, "induce ", 7) == 0) mode = 0;
     else if (arg && strncmp(arg, "curve ", 6) == 0) mode = 1;
     else if (arg && strncmp(arg, "revise ", 7) == 0) mode = 2;
-    else { printf("[glearn] 用法：induce|curve|revise <谓词> | + f1,f2 ; - f1 [|| + hold ; - hold]\n"); return; }
-    const char *q = arg + (mode == 1 ? 6 : 7);
+    else if (arg && strncmp(arg, "cv ", 3) == 0) mode = 3;
+    else { printf("[glearn] 用法：induce|curve|cv|revise <谓词> | + f1,f2 ; - f1 [|| + hold ; - hold]\n"); return; }
+    const char *q = arg + (mode == 1 ? 6 : mode == 3 ? 3 : 7);
     char buf[1024]; snprintf(buf, sizeof buf, "%s", q);
     char *bar = strchr(buf, '|'); if (!bar) { printf("[glearn] 缺 |\n"); return; }
     *bar = 0;
@@ -154,6 +156,26 @@ static inline void learn_cmd(const char *arg) {
         if (!have) { printf("[glearn] status=unknown reason=no_consistent_hypothesis pos=%d neg=%d\n", d.np, d.nn); return; }
         printf("[glearn] status=induced pred=%s rule=%s(x) :- %s\n", pred, pred, rule);
         printf("[glearn] pos=%d neg=%d\n", d.np, d.nn);
+        return;
+    }
+    if (mode == 3) {
+        int total = d.np + d.nn, correct = 0, train_fail = 0;
+        for (int holdp = 0; holdp < d.np; ++holdp) {
+            IlData sub = d; sub.np = d.np - 1;
+            for (int i = 0, k = 0; i < d.np; ++i) if (i != holdp) sub.pos[k++] = d.pos[i];
+            char r[128]; int f2[2] = {0,0}, s2[2] = {1,1}, n2 = 0;
+            if (!il_find(&sub, r, sizeof r, f2, s2, &n2)) { train_fail++; continue; }
+            if (il_rule_ok(&sub, &d.pos[holdp], f2, s2, n2)) correct++;
+        }
+        for (int holdn = 0; holdn < d.nn; ++holdn) {
+            IlData sub = d; sub.nn = d.nn - 1;
+            for (int i = 0, k = 0; i < d.nn; ++i) if (i != holdn) sub.neg[k++] = d.neg[i];
+            char r[128]; int f2[2] = {0,0}, s2[2] = {1,1}, n2 = 0;
+            if (!il_find(&sub, r, sizeof r, f2, s2, &n2)) { train_fail++; continue; }
+            if (!il_rule_ok(&sub, &d.neg[holdn], f2, s2, n2)) correct++;
+        }
+        printf("[glearn] cv folds=%d correct=%d acc=%.2f train_fail=%d\n",
+               total, correct, total ? (double)correct / total : 0.0, train_fail);
         return;
     }
     if (mode == 1) {
