@@ -151,8 +151,11 @@ static inline int hn_match(const HnAtom *pat, const HnAtom *fact, const HnEnv *i
 
 static inline void hn_inst(const HnAtom *a, const HnEnv *e, HnAtom *out) {
     *out = *a;
-    for (int i = 0; i < out->nargs; ++i)
-        hn_inst_arg(out->arg[i], e, out->arg[i], HN_LEN);
+    for (int i = 0; i < out->nargs; ++i) {
+        char tmp[HN_LEN];
+        hn_inst_arg(out->arg[i], e, tmp, sizeof tmp);
+        memcpy(out->arg[i], tmp, HN_LEN);
+    }
 }
 
 static inline int hn_same(const HnAtom *a, const HnAtom *b) {

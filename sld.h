@@ -15,7 +15,7 @@
 #define SLD_MAX 128
 #define SLD_STEPS 24
 
-typedef struct { HnAtom facts[SLD_MAX]; int nf; HnRule rules[32]; int nr; int nodes; int has_var; } SldStore;
+typedef struct { HnAtom facts[SLD_MAX]; int nf; HnRule rules[32]; int nr; int nodes; int has_var; int calls; } SldStore;
 static SldStore g_sld;
 
 static inline int sld_enabled(void) {
@@ -105,15 +105,21 @@ static inline int sld_prove(const HnAtom *goal, HnEnv *env, int depth, int budge
                             char steps[][160], int *ns) {
     if (depth <= 0 || g_sld.nodes >= budget) return 0;
     g_sld.nodes++;
+    HnAtom ginst; hn_inst(goal, env, &ginst);
+    goal = &ginst;
     for (int i = 0; i < g_sld.nf; ++i) {
         HnEnv e2;
         if (hn_match(goal, &g_sld.facts[i], env, &e2)) {
-            if (*ns < SLD_STEPS) snprintf(steps[*ns], 160, "事实 %s", goal->pred);
+            if (*ns < SLD_STEPS) snprintf(steps[*ns], 160, "事实 %.63s", goal->pred);
             (*ns)++; return 1;
         }
     }
     for (int r = 0; r < g_sld.nr; ++r) {
-        HnRule *u = &g_sld.rules[r];
+        HnRule local = g_sld.rules[r];
+        char pfx[24]; snprintf(pfx, sizeof pfx, "c%d", ++g_sld.calls);
+        sld_rename_atom(&local.head, pfx);
+        for (int b = 0; b < local.nb; ++b) sld_rename_atom(&local.body[b], pfx);
+        HnRule *u = &local;
         HnEnv e2;
         if (!hn_match(&u->head, goal, env, &e2)) continue;
         int ok = 1, startn = *ns;
@@ -130,10 +136,11 @@ static inline int sld_prove(const HnAtom *goal, HnEnv *env, int depth, int budge
                 else { memcpy(steps, saved, sizeof saved); *ns = sn; }
                 continue;
             }
-            if (!sld_prove(&u->body[b], &e2, depth - 1, budget, steps, ns)) ok = 0;
+            HnAtom ib; hn_inst(&u->body[b], &e2, &ib);
+            if (!sld_prove(&ib, &e2, depth - 1, budget, steps, ns)) ok = 0;
         }
         if (ok) {
-            if (*ns < SLD_STEPS) snprintf(steps[*ns], 160, "规则 %s <- %s", u->head.pred, u->body[0].pred);
+            if (*ns < SLD_STEPS) snprintf(steps[*ns], 160, "规则 %.63s <- %.63s", u->head.pred, u->body[0].pred);
             (*ns)++; return 1;
         }
         *ns = startn;
