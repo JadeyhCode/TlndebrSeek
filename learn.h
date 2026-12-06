@@ -138,7 +138,8 @@ static inline void learn_cmd(const char *arg) {
     else if (arg && strncmp(arg, "curve ", 6) == 0) mode = 1;
     else if (arg && strncmp(arg, "revise ", 7) == 0) mode = 2;
     else if (arg && strncmp(arg, "cv ", 3) == 0) mode = 3;
-    else { printf("[glearn] 用法：induce|curve|cv|revise <谓词> | + f1,f2 ; - f1 [|| + hold ; - hold]\n"); return; }
+    else if (arg && strncmp(arg, "tohorn ", 7) == 0) mode = 4;
+    else { printf("[glearn] 用法：induce|curve|cv|tohorn|revise <谓词> | + f1,f2 ; - f1 [|| + hold ; - hold]\n"); return; }
     const char *q = arg + (mode == 1 ? 6 : mode == 3 ? 3 : 7);
     char buf[1024]; snprintf(buf, sizeof buf, "%s", q);
     char *bar = strchr(buf, '|'); if (!bar) { printf("[glearn] 缺 |\n"); return; }
@@ -156,6 +157,16 @@ static inline void learn_cmd(const char *arg) {
         if (!have) { printf("[glearn] status=unknown reason=no_consistent_hypothesis pos=%d neg=%d\n", d.np, d.nn); return; }
         printf("[glearn] status=induced pred=%s rule=%s(x) :- %s\n", pred, pred, rule);
         printf("[glearn] pos=%d neg=%d\n", d.np, d.nn);
+        return;
+    }
+    if (mode == 4) {
+        if (!have) { printf("[glearn] horn=unknown reason=no_consistent_hypothesis\n"); return; }
+        printf("[glearn] horn=%s(?x) :- ", pred);
+        for (int l = 0; l < nl; ++l) {
+            if (l) printf(", ");
+            printf("%s%s(?x)", sg[l] < 0 ? "not " : "", d.feat[fi[l]]);
+        }
+        printf("\n");
         return;
     }
     if (mode == 3) {

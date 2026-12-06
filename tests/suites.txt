@@ -550,3 +550,4 @@ irv11release|python3 tools/irv11release_blind.py
 irsld|python3 tools/irsld_blind.py
 irsldrec|python3 tools/irsldrec_blind.py
 irsldneg|python3 tools/irsldneg_blind.py
+irlearnhorn|python3 tools/irlearnhorn_blind.py
