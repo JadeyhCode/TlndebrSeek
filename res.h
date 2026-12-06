@@ -73,6 +73,16 @@ static inline int rs_add(const RsClause *c) {
     g_res.c[g_res.n++] = *c; return 1;
 }
 
+
+static inline void rs_rewrite_arg(char *arg, const char *from, const char *to) {
+    if (strcmp(arg, from) == 0) snprintf(arg, HN_LEN, "%s", to);
+}
+static inline void rs_rewrite_clause(RsClause *c, const char *from, const char *to) {
+    for (int i = 0; i < c->n; ++i)
+        for (int a = 0; a < c->l[i].a.nargs; ++a)
+            rs_rewrite_arg(c->l[i].a.arg[a], from, to);
+}
+
 static inline void res_cmd(const char *arg) {
     if (!res_enabled()) { printf("[gres] 关（AIP_NORES=1）\n"); return; }
     if (!arg || strncmp(arg, "prove ", 6) != 0) {
@@ -94,6 +104,18 @@ static inline void res_cmd(const char *arg) {
         if (item[0]) { RsClause c; if (rs_parse_clause(item, &c)) rs_add(&c); }
         if (!semi) break;
         s = semi + 1;
+    }
+    /* ground 等词：把 eq(a,b) 事实当替换，重写其余子句 */
+    for (int i = 0; i < g_res.n; ++i) {
+        RsClause *e = &g_res.c[i];
+        if (e->n != 1 || e->l[0].neg || strcmp(e->l[0].a.pred, "eq") != 0 ||
+            e->l[0].a.nargs != 2) continue;
+        const char *a = e->l[0].a.arg[0], *b = e->l[0].a.arg[1];
+        if (a[0] == '?' || b[0] == '?') continue;
+        for (int j = 0; j < g_res.n; ++j) {
+            if (j == i) continue;
+            rs_rewrite_clause(&g_res.c[j], a, b);
+        }
     }
     int proved = 0;
     for (int round = 0; round < 32 && !proved; ++round) {
