@@ -99,6 +99,32 @@ static inline void res_cmd(const char *arg) {
     for (int round = 0; round < 32 && !proved; ++round) {
         int added = 0;
         int base = g_res.n;
+        /* 因子化：同一子句里两个同号文字可合一 ⇒ 去掉一个 */
+        for (int i = 0; i < base && !proved; ++i) {
+            RsClause A = g_res.c[i];
+            if (A.n < 2) continue;
+            for (int x = 0; x < A.n && !proved; ++x)
+                for (int y = x + 1; y < A.n; ++y) {
+                    if (A.l[x].neg != A.l[y].neg) continue;
+                    if (A.l[x].a.nargs != A.l[y].a.nargs) continue;
+                    HnEnv env; memset(&env, 0, sizeof env);
+                    int ok = 1;
+                    for (int k = 0; k < A.l[x].a.nargs && ok; ++k)
+                        if (!hn_match_arg(A.l[x].a.arg[k], A.l[y].a.arg[k], &env)) ok = 0;
+                    if (!ok) continue;
+                    RsClause F; memset(&F, 0, sizeof F);
+                    for (int k = 0; k < A.n; ++k) {
+                        if (k == y) continue;
+                        RsLit l = A.l[k]; hn_inst(&l.a, &env, &l.a);
+                        if (!rs_has_lit(&F, &l)) F.l[F.n++] = l;
+                    }
+                    if (F.n && rs_add(&F)) {
+                        added = 1;
+                        if (g_res.steps < RS_STEPS) snprintf(g_res.step[g_res.steps], 160, "factor C%d", i);
+                        g_res.steps++;
+                    }
+                }
+        }
         for (int i = 0; i < base && !proved; ++i)
             for (int j = 0; j < base && !proved; ++j) {
                 RsClause A = g_res.c[i], B = g_res.c[j];

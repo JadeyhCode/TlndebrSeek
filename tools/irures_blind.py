@@ -28,6 +28,7 @@ def main():
     mp = run("::gres prove Q(a) | P(a) ; ~P(?x) v Q(?x)\n")
     bad = run("::gres prove Q(b) | P(a) ; ~P(?x) v Q(?x)\n")
     ch = run("::gres prove R(a) | P(a) ; ~P(?x) v Q(?x) ; ~Q(?y) v R(?y)\n")
+    fac = run("::gres prove P(a) | P(?x) v P(?y) ; ~P(a) v ~P(b)\n")
     off = run("::gres prove Q(a) | P(a) ; ~P(?x) v Q(?x)\n", {"AIP_NORES": "1"})
     sem = run("猫 属于 动物 吗\n")
     checks = [
@@ -37,6 +38,7 @@ def main():
         ("链式", "status=proved" in ch),
         ("失败", "status=unknown" in bad),
         ("预算", "reason=budget" in bad),
+        ("因子化", "status=proved" in fac),
         ("消融", "关（AIP_NORES=1" in off),
         ("语义不变", "对 ， 猫 -[属于]-> 动物" in sem),
         ("确定性", mp == run("::gres prove Q(a) | P(a) ; ~P(?x) v Q(?x)\n")),
