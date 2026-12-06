@@ -157,6 +157,61 @@ static const char *g_qt_dead[32]; static int g_qt_ndead;
 
 static int g_qt_macro[8]; static int g_qt_mlen = 0;
 static int g_qt_muses = 0, g_qt_mlearned = 0;
+static inline int quad_apply_seq(const QState *start, const int *seq, int len, QState *out);
+
+typedef struct { int seq[8], len, pre, post, uses; } QtComposite;
+static QtComposite g_qt_comp[4]; static int g_qt_ncomp = 0;
+
+static inline int qt_stage_after(int st, int t) {
+    if (t == 1 && st == 0) return 1;
+    if (t == 2 && st == 1) return 2;
+    if (t == 3 && st == 2) return 3;
+    if (t == 4 && st == 3) return 4;
+    return -1;
+}
+static inline void qt_learn_composite(const int *path, int plen) {
+    if (plen < 2) return;
+    for (int start = 0; start < plen - 1; ++start) {
+        int len = plen - start;
+        if (len < 2 || len > 8) continue;
+        int dup = 0;
+        for (int c = 0; c < g_qt_ncomp; ++c)
+            if (g_qt_comp[c].len == len) {
+                int same = 1;
+                for (int i = 0; i < len; ++i)
+                    if (g_qt_comp[c].seq[i] != path[start + i]) { same = 0; break; }
+                if (same) { dup = 1; break; }
+            }
+        if (dup || g_qt_ncomp >= 4) continue;
+        QState cur = qs_start();
+        for (int i = 0; i < start; ++i) {
+            QState n; if (!g_qt_fn[path[i]](&cur, &n)) { cur.stage = -1; break; } cur = n;
+        }
+        if (cur.stage < 0) continue;
+        int pre = cur.stage, post = cur.stage;
+        for (int i = 0; i < len; ++i) {
+            int nx = qt_stage_after(post, path[start + i]);
+            if (nx < 0) { post = -1; break; }
+            post = nx;
+        }
+        if (post < 0) continue;
+        QtComposite *c = &g_qt_comp[g_qt_ncomp++];
+        c->len = len; c->pre = pre; c->post = post; c->uses = 0;
+        for (int i = 0; i < len; ++i) c->seq[i] = path[start + i];
+    }
+}
+static int g_qt_last_comp = -1;
+static inline int qt_try_composite(const QState *start, QState *goal) {
+    for (int c = 0; c < g_qt_ncomp; ++c) {
+        QtComposite *q = &g_qt_comp[c];
+        if (start->stage != q->pre) continue;
+        QState tmp;
+        if (!quad_apply_seq(start, q->seq, q->len, &tmp)) continue;
+        if (tmp.stage != q->post) continue;
+        if (tmp.stage == 4) { *goal = tmp; q->uses++; g_qt_last_comp = c; return c + 1; }
+    }
+    return 0;
+}
 
 static inline int quad_apply_seq(const QState *start, const int *seq, int len, QState *out) {
     QState cur = *start;
@@ -197,6 +252,11 @@ static inline void quad_cmd(const char *arg) {
         if (g_qt_mlen > 0 && quad_apply_seq(&start, g_qt_macro, g_qt_mlen, &goal)) {
             found = 1; reused = 1; g_qt_muses++;
             printf("[gquad] macro=quadratic_sequence len=%d reused=1 uses=%d\n", g_qt_mlen, g_qt_muses);
+        } else if (qt_try_composite(&start, &goal)) {
+            found = 1;
+            if (g_qt_last_comp >= 0)
+                printf("[gquad] composite=learned len=%d pre=%d post=%d\n",
+                       g_qt_comp[g_qt_last_comp].len, g_qt_comp[g_qt_last_comp].pre, g_qt_comp[g_qt_last_comp].post);
         } else {
             int path[8] = {0}, plen = 0;
             found = quad_search(&start, 0, &goal, path, &plen);
@@ -204,7 +264,8 @@ static inline void quad_cmd(const char *arg) {
                 if (plen > 0 && plen <= 8) {
                     for (int i = 0; i < plen; ++i) g_qt_macro[i] = path[i];
                     g_qt_mlen = plen; g_qt_mlearned = 1;
-                    printf("[gquad] macro_learned=quadratic_sequence len=%d\n", plen);
+                    qt_learn_composite(path, plen);
+                    printf("[gquad] macro_learned=quadratic_sequence len=%d composites=%d\n", plen, g_qt_ncomp);
                     learned = 1;
                 }
             }
@@ -228,7 +289,18 @@ static inline void quad_cmd(const char *arg) {
         else printf("[gquad] status=unknown reason=validation:%s\n", why);
         return;
     }
-    if (strcmp(arg, "forget") == 0) { g_qt_mlen = 0; g_qt_muses = 0; g_qt_mlearned = 0; printf("[gquad] macro forgotten\n"); return; }
+    if (strcmp(arg, "forget") == 0) { g_qt_mlen = 0; g_qt_muses = 0; g_qt_mlearned = 0; g_qt_ncomp = 0; printf("[gquad] macro+composites forgotten\n"); return; }
+    if (strcmp(arg, "forget_macro") == 0) { g_qt_mlen = 0; g_qt_muses = 0; g_qt_mlearned = 0; printf("[gquad] macro forgotten, composites kept\n"); return; }
+    if (strcmp(arg, "composites") == 0) {
+        for (int i = 0; i < g_qt_ncomp; ++i) {
+            printf("[gquad] composite%d len=%d pre=%d post=%d uses=%d seq=", i + 1,
+                   g_qt_comp[i].len, g_qt_comp[i].pre, g_qt_comp[i].post, g_qt_comp[i].uses);
+            for (int j = 0; j < g_qt_comp[i].len; ++j) printf("%s%d", j ? "," : "", g_qt_comp[i].seq[j]);
+            printf("\n");
+        }
+        printf("[gquad] composites=%d\n", g_qt_ncomp);
+        return;
+    }
     if (strcmp(arg, "macros") == 0) {
         printf("[gquad] macro=quadratic_sequence len=%d uses=%d learned=%d seq=", g_qt_mlen, g_qt_muses, g_qt_mlearned);
         for (int i = 0; i < g_qt_mlen; ++i) printf("%s%d", i ? "," : "", g_qt_macro[i]);

@@ -556,3 +556,4 @@ irures|python3 tools/irures_blind.py
 irureseq|python3 tools/irureseq_blind.py
 irquad|python3 tools/irquad_blind.py
 irquadmac|python3 tools/irquadmac_blind.py
+irquadcomp|python3 tools/irquadcomp_blind.py

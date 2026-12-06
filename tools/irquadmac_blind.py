@@ -34,7 +34,7 @@ def main():
         ("二次复用", "reused=1" in out and "attempts=0" in out),
         ("宏序列", "seq=1,2,3,4" in out),
         ("学习后仍证明", out.count("status=derived") == 2),
-        ("忘记再学", "macro forgotten" in forget and "macro_learned" in forget),
+        ("忘记再学", "forgotten" in forget and "macro_learned" in forget),
         ("消融", "关（AIP_NOQUAD=1" in off),
         ("语义不变", "对 ， 猫 -[属于]-> 动物" in sem),
         ("确定性", out == run("::gquad derive\n::gquad derive\n::gquad macros\n")),
