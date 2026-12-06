@@ -33,6 +33,7 @@ def main():
     checks = [
         ("肯定前件", "status=proved" in mp),
         ("变量合一", "steps=1" in mp),
+        ("证明哈希", "hash=" in mp),
         ("链式", "status=proved" in ch),
         ("失败", "status=unknown" in bad),
         ("预算", "reason=budget" in bad),

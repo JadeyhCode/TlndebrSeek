@@ -130,7 +130,10 @@ static inline void res_cmd(const char *arg) {
                             for (int q = p + 1; q < R.n; ++q)
                                 if (R.l[p].neg != R.l[q].neg && rs_same_atom(&R.l[p].a, &R.l[q].a)) taut = 1;
                         if (taut) continue;
-                        if (R.n == 0) { g_res.steps++; proved = 1; break; }
+                        if (R.n == 0) {
+                            if (g_res.steps < RS_STEPS) snprintf(g_res.step[g_res.steps], 160, "C%d + C%d -> []", i, j);
+                            g_res.steps++; proved = 1; break;
+                        }
                         if (rs_add(&R)) { added = 1; g_res.steps++; }
                     }
             }
@@ -138,6 +141,14 @@ static inline void res_cmd(const char *arg) {
         if (!proved && g_res.n >= RS_MAX) { printf("[gres] status=unknown clauses=%d steps=%d reason=budget\n", g_res.n, g_res.steps); return; }
     }
     printf("[gres] status=%s clauses=%d steps=%d\n", proved ? "proved" : "unknown", g_res.n, g_res.steps);
+    if (proved) {
+        GProof p; memset(&p, 0, sizeof p);
+        snprintf(p.goal, sizeof p.goal, "%s", goal.pred);
+        for (int i = 0; i < g_res.steps && i < PROOF_MAX_STEPS; ++i)
+            proof_add_step(&p, g_res.step[i][0] ? g_res.step[i] : "resolvent");
+        p.status = GPROOF_PROVED;
+        printf("[gres] hash=%016llx\n", (unsigned long long)proof_hash(&p));
+    }
 }
 
 #endif
