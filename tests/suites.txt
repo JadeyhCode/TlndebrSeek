@@ -554,3 +554,4 @@ irlearnhorn|python3 tools/irlearnhorn_blind.py
 irxmodal3|python3 tools/irxmodal3_blind.py
 irures|python3 tools/irures_blind.py
 irureseq|python3 tools/irureseq_blind.py
+irquad|python3 tools/irquad_blind.py

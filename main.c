@@ -620,6 +620,7 @@ typedef enum {
     CMD_TRACE,
     CMD_INTROSPECT,
     CMD_GNEED,
+    CMD_GQUAD,
     CMD_GTERM,
     CMD_GSELF,
     CMD_GIMPROVE,
@@ -943,6 +944,8 @@ static const CmdDef CMDS[] = {
       "v0.11a 行为库自描述：把宏读成 behavior(...) 项；AIP_NOSELF=1 消融", CMD_GSELF },
     { "gterm", NULL, 1, "基本",
       "v0.11a 函数符号/嵌套项：parse <term>；unify <a> = <b>（occurs check）；AIP_NOTERM=1 消融", CMD_GTERM },
+    { "gquad", NULL, 1, "基本",
+      "v0.11pre 二次求根符号推导：derive | check a b c；不预置公式；AIP_NOQUAD=1 消融", CMD_GQUAD },
     { "gneed", NULL, 1, "基本",
       "v0.11pre 需求驱动：缺口/子目标/尝试/配方/引理缓存；AIP_NONEED=1 消融", CMD_GNEED },
     { "introspect", NULL, 1, "基本",
@@ -7094,6 +7097,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 term_cmd(arg ? arg : "");
+                continue;
+            }
+            case CMD_GQUAD: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                quad_cmd(arg ? arg : "");
                 continue;
             }
             case CMD_GNEED: {
