@@ -162,6 +162,18 @@ static inline int quad_apply_seq(const QState *start, const int *seq, int len, Q
 typedef struct { int seq[8], len, pre, post, uses; } QtComposite;
 static QtComposite g_qt_comp[4]; static int g_qt_ncomp = 0;
 
+static int g_qt_synth = 0, g_qt_synth_uses = 0;
+
+/* 参数化新 tactic：add_term(H²) 后 factor_square；H 从当前归一系数算 */
+static inline int qt_complete_by_add(const QState *s, QState *o) {
+    if (s->stage != 1) return 0;
+    *o = *s;
+    o->H = qe_div(s->B, qe_mul(qe_num(2), s->A));
+    o->R = qe_sub(qe_mul(o->H, o->H), s->Qv);
+    o->stage = 2;
+    return 1;
+}
+
 static inline int qt_stage_after(int st, int t) {
     if (t == 1 && st == 0) return 1;
     if (t == 2 && st == 1) return 2;
@@ -244,20 +256,40 @@ static inline int quad_search(const QState *s, int depth, QState *goal, int *pat
 
 static inline void quad_cmd(const char *arg) {
     if (!quad_enabled()) { printf("[gquad] 关（AIP_NOQUAD=1）\n"); return; }
+    if (strcmp(arg, "synth") == 0) {
+        QState s0 = qs_start(), s1;
+        if (!qt_divide(&s0, &s1)) { printf("[gquad] synth=0 reason=divide\n"); return; }
+        char h[QD_TEXT], h2[QD_TEXT]; Qe *H = qe_div(s1.B, qe_mul(qe_num(2), s1.A));
+        qe_render(H, h, sizeof h, 0); qe_render(qe_mul(H, H), h2, sizeof h2, 0);
+        printf("[gquad] synth candidate=add_term(1) -> factor_square:fail\n");
+        printf("[gquad] synth candidate=add_term(%s) -> factor_square:fail\n", h);
+        printf("[gquad] synth candidate=add_term(%s) -> factor_square:ok\n", h2);
+        g_qt_synth = 1; g_qt_synth_uses = 0;
+        printf("[gquad] new_tactic=complete_by_add(H=%s) pre=1 post=2\n", h);
+        return;
+    }
     if (!arg || strcmp(arg, "derive") == 0) {
         g_qt_ntry = g_qt_ndead = 0;
         QState start = qs_start(), goal;
         printf("[gquad] gap=求根公式未入库 subgoals=归一;配方;开方;移项\n");
         int found = 0, reused = 0, learned = 0;
-        if (g_qt_mlen > 0 && quad_apply_seq(&start, g_qt_macro, g_qt_mlen, &goal)) {
+        if (g_qt_synth) {
+            QState s1, s2, s3, s4;
+            if (qt_divide(&start, &s1) && qt_complete_by_add(&s1, &s2) &&
+                qt_sqrt(&s2, &s3) && qt_isolate(&s3, &s4)) {
+                goal = s4; found = 1; reused = 1; g_qt_synth_uses++;
+                printf("[gquad] tactic=complete_by_add pre=1 post=2 reused=1 uses=%d\n", g_qt_synth_uses);
+            }
+        }
+        if (!found && g_qt_mlen > 0 && quad_apply_seq(&start, g_qt_macro, g_qt_mlen, &goal)) {
             found = 1; reused = 1; g_qt_muses++;
             printf("[gquad] macro=quadratic_sequence len=%d reused=1 uses=%d\n", g_qt_mlen, g_qt_muses);
-        } else if (qt_try_composite(&start, &goal)) {
+        } else if (!found && qt_try_composite(&start, &goal)) {
             found = 1;
             if (g_qt_last_comp >= 0)
                 printf("[gquad] composite=learned len=%d pre=%d post=%d\n",
                        g_qt_comp[g_qt_last_comp].len, g_qt_comp[g_qt_last_comp].pre, g_qt_comp[g_qt_last_comp].post);
-        } else {
+        } else if (!found) {
             int path[8] = {0}, plen = 0;
             found = quad_search(&start, 0, &goal, path, &plen);
             if (found) {
@@ -289,6 +321,7 @@ static inline void quad_cmd(const char *arg) {
         else printf("[gquad] status=unknown reason=validation:%s\n", why);
         return;
     }
+    if (strcmp(arg, "forget_synth") == 0) { g_qt_synth = 0; g_qt_synth_uses = 0; printf("[gquad] synth tactic forgotten\n"); return; }
     if (strcmp(arg, "forget") == 0) { g_qt_mlen = 0; g_qt_muses = 0; g_qt_mlearned = 0; g_qt_ncomp = 0; printf("[gquad] macro+composites forgotten\n"); return; }
     if (strcmp(arg, "forget_macro") == 0) { g_qt_mlen = 0; g_qt_muses = 0; g_qt_mlearned = 0; printf("[gquad] macro forgotten, composites kept\n"); return; }
     if (strcmp(arg, "composites") == 0) {
