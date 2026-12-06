@@ -547,3 +547,4 @@ irgram|python3 tools/irgram_blind.py
 irnat|python3 tools/irnat_blind.py
 irnatarith|python3 tools/irnatarith_blind.py
 irv11release|python3 tools/irv11release_blind.py
+irsld|python3 tools/irsld_blind.py
