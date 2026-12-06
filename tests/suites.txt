@@ -542,3 +542,4 @@ irv11axis|python3 tools/irv11axis_blind.py
 irhornfun|python3 tools/irhornfun_blind.py
 irhorneq|python3 tools/irhorneq_blind.py
 irlearncv|python3 tools/irlearncv_blind.py
+irlist|python3 tools/irlist_blind.py

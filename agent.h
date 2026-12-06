@@ -42,6 +42,7 @@
 #include "selfdesc.h"     /* v0.11a：行为库自描述 */
 #include "selfimprove.h"  /* v0.11e：自改进提案/闸门 */
 #include "machine.h"      /* v0.11a：状态机编码/执行 */
+#include "list.h"         /* v0.11a：列表 cons/nil 编码 */
 #include "termsearch.h"   /* v0.11a：函数项重写搜索 */
 #include "anytime.h"      /* v0.11f：anytime 预算-质量 */
 #include "fol.h"          /* v0.11b：命题归结 */
