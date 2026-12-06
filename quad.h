@@ -155,8 +155,23 @@ static QTactic g_qt_fn[5] = { qt_factor, qt_divide, qt_complete, qt_sqrt, qt_iso
 static const char *g_qt_try[32]; static int g_qt_ntry;
 static const char *g_qt_dead[32]; static int g_qt_ndead;
 
-static inline int quad_search(const QState *s, int depth, QState *goal) {
-    if (s->stage == 4) { *goal = *s; return 1; }
+static int g_qt_macro[8]; static int g_qt_mlen = 0;
+static int g_qt_muses = 0, g_qt_mlearned = 0;
+
+static inline int quad_apply_seq(const QState *start, const int *seq, int len, QState *out) {
+    QState cur = *start;
+    for (int i = 0; i < len; ++i) {
+        if (seq[i] < 0 || seq[i] >= 5) return 0;
+        QState n;
+        if (!g_qt_fn[seq[i]](&cur, &n)) return 0;
+        cur = n;
+    }
+    *out = cur;
+    return cur.stage == 4;
+}
+
+static inline int quad_search(const QState *s, int depth, QState *goal, int *path, int *plen) {
+    if (s->stage == 4) { *goal = *s; *plen = depth; return 1; }
     if (depth > 6) return 0;
     for (int i = 0; i < 5; ++i) {
         if (g_qt_ntry < 32) g_qt_try[g_qt_ntry++] = g_qt_name[i];
@@ -165,7 +180,8 @@ static inline int quad_search(const QState *s, int depth, QState *goal) {
             if (g_qt_ndead < 32) g_qt_dead[g_qt_ndead++] = g_qt_name[i];
             continue;
         }
-        if (quad_search(&n, depth + 1, goal)) return 1;
+        if (path) path[depth] = i;
+        if (quad_search(&n, depth + 1, goal, path, plen)) return 1;
         if (g_qt_ndead < 32) g_qt_dead[g_qt_ndead++] = g_qt_name[i];
     }
     return 0;
@@ -177,7 +193,22 @@ static inline void quad_cmd(const char *arg) {
         g_qt_ntry = g_qt_ndead = 0;
         QState start = qs_start(), goal;
         printf("[gquad] gap=求根公式未入库 subgoals=归一;配方;开方;移项\n");
-        int found = quad_search(&start, 0, &goal);
+        int found = 0, reused = 0, learned = 0;
+        if (g_qt_mlen > 0 && quad_apply_seq(&start, g_qt_macro, g_qt_mlen, &goal)) {
+            found = 1; reused = 1; g_qt_muses++;
+            printf("[gquad] macro=quadratic_sequence len=%d reused=1 uses=%d\n", g_qt_mlen, g_qt_muses);
+        } else {
+            int path[8] = {0}, plen = 0;
+            found = quad_search(&start, 0, &goal, path, &plen);
+            if (found) {
+                if (plen > 0 && plen <= 8) {
+                    for (int i = 0; i < plen; ++i) g_qt_macro[i] = path[i];
+                    g_qt_mlen = plen; g_qt_mlearned = 1;
+                    printf("[gquad] macro_learned=quadratic_sequence len=%d\n", plen);
+                    learned = 1;
+                }
+            }
+        }
         for (int i = 0; i < g_qt_ntry; ++i) printf("[gquad] try=%s\n", g_qt_try[i]);
         for (int i = 0; i < g_qt_ndead; ++i) printf("[gquad] dead_end=%s\n", g_qt_dead[i]);
         if (!found) { printf("[gquad] status=unknown reason=no_path attempts=%d\n", g_qt_ntry); return; }
@@ -193,8 +224,15 @@ static inline void quad_cmd(const char *arg) {
         printf("[gquad] 3 配方：(x + %s)^2 = %s\n", h, r);
         printf("[gquad] 4 开方：x + %s = ±sqrt(%s)\n", h, r);
         printf("[gquad] 5 移项：x = %s 或 x = %s\n", s1, s2);
-        if (v > 0) printf("[gquad] status=derived validated=%d/4 samples attempts=%d dead=%d\n", v, g_qt_ntry, g_qt_ndead);
+        if (v > 0) printf("[gquad] status=derived validated=%d/4 samples attempts=%d dead=%d reused=%d learned=%d\n", v, g_qt_ntry, g_qt_ndead, reused, learned);
         else printf("[gquad] status=unknown reason=validation:%s\n", why);
+        return;
+    }
+    if (strcmp(arg, "forget") == 0) { g_qt_mlen = 0; g_qt_muses = 0; g_qt_mlearned = 0; printf("[gquad] macro forgotten\n"); return; }
+    if (strcmp(arg, "macros") == 0) {
+        printf("[gquad] macro=quadratic_sequence len=%d uses=%d learned=%d seq=", g_qt_mlen, g_qt_muses, g_qt_mlearned);
+        for (int i = 0; i < g_qt_mlen; ++i) printf("%s%d", i ? "," : "", g_qt_macro[i]);
+        printf("\n");
         return;
     }
     if (strncmp(arg, "check ", 6) == 0) {
