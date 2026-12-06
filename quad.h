@@ -37,7 +37,10 @@ static inline void qe_render(const Qe *e, char *out, size_t cap, int prec) {
         if (fabs(e->num - (long)e->num) < 1e-9) snprintf(out, cap, "%ld", (long)e->num);
         else snprintf(out, cap, "%.4g", e->num);
         return;
-    case QE_VAR: snprintf(out, cap, "%c", e->var); return;
+    case QE_VAR:
+        if (e->var == 'p') snprintf(out, cap, "P");
+        else snprintf(out, cap, "%c", e->var);
+        return;
     case QE_SQRT:
         qe_render(e->l, a, sizeof a, 0);
         snprintf(out, cap, "sqrt(%.240s)", a); return;
@@ -52,8 +55,14 @@ static inline void qe_render(const Qe *e, char *out, size_t cap, int prec) {
         qe_render(e->l, a, sizeof a, 1); qe_render(e->r, b, sizeof b, 2);
         snprintf(out, cap, prec > 1 ? "(%.118s - %.118s)" : "%.118s - %.118s", a, b); return;
     case QE_MUL:
-        qe_render(e->l, a, sizeof a, 2); qe_render(e->r, b, sizeof b, 2);
-        snprintf(out, cap, "%.118s*%.118s", a, b); return;
+        qe_render(e->l, a, sizeof a, 0); qe_render(e->r, b, sizeof b, 0);
+        if (e->l && (e->l->kind == QE_ADD || e->l->kind == QE_SUB || e->l->kind == QE_DIV)) {
+            char t1[QD_TEXT]; snprintf(t1, sizeof t1, "(%.110s)", a); snprintf(a, sizeof a, "%s", t1);
+        }
+        if (e->r && (e->r->kind == QE_ADD || e->r->kind == QE_SUB || e->r->kind == QE_DIV)) {
+            char t2[QD_TEXT]; snprintf(t2, sizeof t2, "(%.110s)", b); snprintf(b, sizeof b, "%s", t2);
+        }
+        snprintf(out, cap, "%.110s*%.110s", a, b); return;
     case QE_DIV:
         qe_render(e->l, a, sizeof a, 2); qe_render(e->r, b, sizeof b, 0);
         if (e->r && (e->r->kind == QE_ADD || e->r->kind == QE_SUB || e->r->kind == QE_MUL || e->r->kind == QE_DIV))
@@ -163,13 +172,40 @@ typedef struct { int seq[8], len, pre, post, uses; } QtComposite;
 static QtComposite g_qt_comp[4]; static int g_qt_ncomp = 0;
 
 static int g_qt_synth = 0, g_qt_synth_uses = 0;
+static Qe *g_qt_synth_expr = NULL;
+
+static inline double qt_eval_p(const Qe *e, double p) {
+    if (!e) return 0;
+    if (e->kind == QE_NUM) return e->num;
+    if (e->kind == QE_VAR) return e->var == 'p' ? p : 0;
+    double x = qt_eval_p(e->l, p), y = e->r ? qt_eval_p(e->r, p) : 0;
+    switch (e->kind) {
+    case QE_ADD: return x + y;
+    case QE_SUB: return x - y;
+    case QE_MUL: return x * y;
+    case QE_DIV: return fabs(y) < 1e-15 ? 0 : x / y;
+    case QE_SQRT: return x < 0 ? 0 : sqrt(x);
+    default: return 0;
+    }
+}
+static inline Qe *qe_subst_p(Qe *e, Qe *P) {
+    if (!e) return NULL;
+    if (e->kind == QE_VAR && e->var == 'p') return P;
+    if (e->kind == QE_VAR || e->kind == QE_NUM) return e;
+    Qe *n = qe_new(e->kind);
+    n->num = e->num; n->var = e->var;
+    n->l = qe_subst_p(e->l, P);
+    n->r = qe_subst_p(e->r, P);
+    return n;
+}
 
 /* 参数化新 tactic：add_term(H²) 后 factor_square；H 从当前归一系数算 */
 static inline int qt_complete_by_add(const QState *s, QState *o) {
     if (s->stage != 1) return 0;
     *o = *s;
     o->H = qe_div(s->B, qe_mul(qe_num(2), s->A));
-    o->R = qe_sub(qe_mul(o->H, o->H), s->Qv);
+    Qe *t = g_qt_synth_expr ? qe_subst_p(g_qt_synth_expr, s->P) : qe_mul(o->H, o->H);
+    o->R = qe_sub(t, s->Qv);
     o->stage = 2;
     return 1;
 }
@@ -259,13 +295,53 @@ static inline void quad_cmd(const char *arg) {
     if (strcmp(arg, "synth") == 0) {
         QState s0 = qs_start(), s1;
         if (!qt_divide(&s0, &s1)) { printf("[gquad] synth=0 reason=divide\n"); return; }
-        char h[QD_TEXT], h2[QD_TEXT]; Qe *H = qe_div(s1.B, qe_mul(qe_num(2), s1.A));
-        qe_render(H, h, sizeof h, 0); qe_render(qe_mul(H, H), h2, sizeof h2, 0);
-        printf("[gquad] synth candidate=add_term(1) -> factor_square:fail\n");
-        printf("[gquad] synth candidate=add_term(%s) -> factor_square:fail\n", h);
-        printf("[gquad] synth candidate=add_term(%s) -> factor_square:ok\n", h2);
-        g_qt_synth = 1; g_qt_synth_uses = 0;
-        printf("[gquad] new_tactic=complete_by_add(H=%s) pre=1 post=2\n", h);
+        enum { TM = 300 };
+        static Qe *terms[TM]; static int depth[TM]; static char txt[TM][QD_TEXT];
+        int n = 0;
+        struct { Qe *e; int d; } seed[4] = { { qe_var('p'), 0 }, { qe_num(1), 0 }, { qe_num(2), 0 }, { qe_num(4), 0 } };
+        for (int i = 0; i < 4; ++i) {
+            char k[QD_TEXT]; qe_render(seed[i].e, k, sizeof k, 0);
+            int dup = 0; for (int j = 0; j < n; ++j) if (strcmp(txt[j], k) == 0) { dup = 1; break; }
+            if (!dup && n < TM) { terms[n] = seed[i].e; depth[n] = seed[i].d; snprintf(txt[n], QD_TEXT, "%s", k); n++; }
+        }
+        for (int round = 1; round <= 4 && n < TM; ++round) {
+            int snap = n;
+            for (int i = 0; i < snap && n < TM; ++i) {
+                Qe *u[2] = { qe_div(terms[i], qe_num(2)), qe_mul(terms[i], terms[i]) };
+                for (int z = 0; z < 2 && n < TM; ++z) {
+                    char k[QD_TEXT]; qe_render(u[z], k, sizeof k, 0);
+                    int dup = 0; for (int j = 0; j < n; ++j) if (strcmp(txt[j], k) == 0) { dup = 1; break; }
+                    if (!dup) { terms[n] = u[z]; depth[n] = round; snprintf(txt[n], QD_TEXT, "%s", k); n++; }
+                }
+            }
+            for (int i = 0; i < snap && n < TM; ++i)
+                for (int j = 0; j < snap && n < TM; ++j) {
+                    if (i > j) continue;
+                    Qe *b[3] = { qe_mul(terms[i], terms[j]), qe_add(terms[i], terms[j]), qe_div(terms[i], terms[j]) };
+                    for (int z = 0; z < 3 && n < TM; ++z) {
+                        char k[QD_TEXT]; qe_render(b[z], k, sizeof k, 0);
+                        int dup = 0; for (int q = 0; q < n; ++q) if (strcmp(txt[q], k) == 0) { dup = 1; break; }
+                        if (!dup) { terms[n] = b[z]; depth[n] = round; snprintf(txt[n], QD_TEXT, "%s", k); n++; }
+                    }
+                }
+        }
+        double probes[] = { 2.0, 2.5, -1.5, 4.0 };
+        int found = -1;
+        for (int i = 0; i < n; ++i) {
+            int ok = 1;
+            for (int q = 0; q < 4; ++q) {
+                double want = (probes[q] / 2.0) * (probes[q] / 2.0);
+                if (fabs(qt_eval_p(terms[i], probes[q]) - want) > 1e-9) { ok = 0; break; }
+            }
+            if (ok) { found = i; break; }
+        }
+        for (int i = 0; i < n && i < 8; ++i)
+            printf("[gquad] candidate%d=%s depth=%d -> %s\n", i + 1, txt[i], depth[i], i == found ? "yes" : "no");
+        printf("[gquad] candidates=%d\n", n);
+        if (found < 0) { printf("[gquad] status=synth_fail reason=no_term\\n"); return; }
+        g_qt_synth_expr = terms[found]; g_qt_synth = 1; g_qt_synth_uses = 0;
+        printf("[gquad] found_t=%s depth=%d\n", txt[found], depth[found]);
+        printf("[gquad] new_tactic=complete_by_add(t=%s) pre=1 post=2\n", txt[found]);
         return;
     }
     if (!arg || strcmp(arg, "derive") == 0) {

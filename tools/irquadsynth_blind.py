@@ -30,8 +30,8 @@ def main():
     off = run("::gquad synth\n", {"AIP_NOQUAD": "1"})
     sem = run("猫 属于 动物 吗\n")
     checks = [
-        ("参数候选", "add_term(1) -> factor_square:fail" in out and "factor_square:ok" in out),
-        ("新 tactic", "new_tactic=complete_by_add" in out),
+        ("项枚举", "candidate1=P" in out and "candidates=300" in out),
+        ("构造出项", "found_t=(P/2)*(P/2) depth=2" in out and "new_tactic=complete_by_add" in out),
         ("直接复用", "tactic=complete_by_add" in out),
         ("零搜索", "attempts=0" in out and "reused=1" in out),
         ("计数", "uses=2" in out),
