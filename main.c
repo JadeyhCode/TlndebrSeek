@@ -626,6 +626,7 @@ typedef enum {
     CMD_GANYTIME,
     CMD_GMACHINE,
     CMD_GLIST,
+    CMD_GGRAMMAR,
     CMD_GTSEARCH,
     CMD_GFOL,
     CMD_GHORN,
@@ -916,6 +917,8 @@ static const CmdDef CMDS[] = {
       "v0.11b 命题归结：prove <goal> | <clause> ; ...（clause 用 v/~）；AIP_NOFOL=1 消融", CMD_GFOL },
     { "gtsearch", NULL, 1, "基本",
       "v0.11a 函数项搜索：run <start> => <goal> | <lhs> => <rhs> ; ... [depth=N] [budget=N]；AIP_NOTSEARCH=1 消融", CMD_GTSEARCH },
+    { "ggrammar", NULL, 1, "基本",
+      "v0.11a CFG：parse <规则;...> | <句子>；AIP_NOGRAM=1 消融", CMD_GGRAMMAR },
     { "glist", NULL, 1, "基本",
       "v0.11a 列表：encode <词...> / decode <term> / len <term>；AIP_NOLIST=1 消融", CMD_GLIST },
     { "gmachine", NULL, 1, "基本",
@@ -7013,6 +7016,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 tsearch_cmd(arg ? arg : "");
+                continue;
+            }
+            case CMD_GGRAMMAR: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                grammar_cmd(arg ? arg : "");
                 continue;
             }
             case CMD_GLIST: {
