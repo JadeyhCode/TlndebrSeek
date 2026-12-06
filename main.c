@@ -624,6 +624,7 @@ typedef enum {
     CMD_GSELF,
     CMD_GIMPROVE,
     CMD_GANYTIME,
+    CMD_GREL11,
     CMD_GMACHINE,
     CMD_GLIST,
     CMD_GGRAMMAR,
@@ -926,6 +927,8 @@ static const CmdDef CMDS[] = {
       "v0.11a 列表：encode <词...> / decode <term> / len <term>；AIP_NOLIST=1 消融", CMD_GLIST },
     { "gmachine", NULL, 1, "基本",
       "v0.11a 状态机：run <q0,a,q1;...> <输入> [accept=qN]；AIP_NOMACH=1 消融", CMD_GMACHINE },
+    { "grel11", NULL, 1, "基本",
+      "v0.11g 发布门槛：check/axes；只核对不发布；AIP_NOREL11=1 消融", CMD_GREL11 },
     { "ganytime", NULL, 1, "基本",
       "v0.11f anytime：curve <start>=> <goal> | rules [maxbudget=N]；预算-质量曲线；AIP_NOANYTIME=1 消融", CMD_GANYTIME },
     { "gimprove", NULL, 1, "基本",
@@ -7043,6 +7046,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 mc_cmd(arg ? arg : "");
+                continue;
+            }
+            case CMD_GREL11: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                release11_cmd(arg ? arg : "");
                 continue;
             }
             case CMD_GANYTIME: {

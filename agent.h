@@ -47,6 +47,7 @@
 #include "nat.h"          /* v0.11a：自然数 succ/zero */
 #include "termsearch.h"   /* v0.11a：函数项重写搜索 */
 #include "anytime.h"      /* v0.11f：anytime 预算-质量 */
+#include "release11.h"    /* v0.11g：发布门槛 */
 #include "fol.h"          /* v0.11b：命题归结 */
 #include "horn.h"         /* v0.11b：一阶 Horn 前向链 */
 #include "learn.h"        /* v0.11c：布尔规则归纳 */
