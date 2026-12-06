@@ -78,10 +78,18 @@ static inline int gx_modalities(const char *concept) {
     return n;
 }
 
+static inline double gx_confidence(const char *concept) {
+    int m = gx_modalities(concept);
+    if (m <= 0) return 0.0;
+    double c = 1.0 - 0.65 / (double)m;
+    if (gx_conflict(concept)) c *= 0.5;
+    return c;
+}
+
 static inline void xmodal_cmd(const char *arg) {
     if (!xmodal_enabled()) { printf("[gxmodal] 关（AIP_NOXMODAL=1）\n"); return; }
     if (!arg || !*arg) {
-        printf("[gxmodal] 用法：add <text|vision|audio|action|code> <form> <concept> | verify <concept> | list | stats | del <mod>\n");
+        printf("[gxmodal] 用法：add|verify|evidence|list|stats|del\n");
         return;
     }
     if (strncmp(arg, "add ", 4) == 0) {
@@ -103,6 +111,12 @@ static inline void xmodal_cmd(const char *arg) {
         for (int i = 0; i < g_gx.n; ++i)
             printf("[gxmodal] %s %s => %s\n", gx_mod_name(g_gx.f[i].mod), g_gx.f[i].form, g_gx.f[i].concept);
         printf("[gxmodal] forms=%d\n", g_gx.n); return;
+    }
+    if (strncmp(arg, "evidence ", 9) == 0) {
+        const char *c = arg + 9;
+        printf("[gxmodal] concept=%s modalities=%d conflict=%d confidence=%.2f\n",
+               c, gx_modalities(c), gx_conflict(c), gx_confidence(c));
+        return;
     }
     if (strcmp(arg, "stats") == 0) { printf("[gxmodal] forms=%d\n", g_gx.n); return; }
     if (strncmp(arg, "del ", 4) == 0) {
