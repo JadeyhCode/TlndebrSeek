@@ -13,7 +13,7 @@
 ## 归档位置
 
 - 本地 annotated tag：`sealed-v0.10-v0.11`
-- 离线 bundle：`../XeGraphAI-sealed-v0.11.bundle`（含全部分支与 tag）
+- 离线 bundle：`../TlndbCompleter-sealed-v0.11.bundle`（含全部分支与 tag）
 - 说明：`docs/封存-v0.10-v0.11.md`
 
 ## 恢复
