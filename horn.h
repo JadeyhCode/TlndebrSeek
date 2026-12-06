@@ -180,6 +180,17 @@ static inline void hn_run(void) {
             memset(&envs[0], 0, sizeof envs[0]);
             for (int b = 0; b < rule->nb && ne > 0; ++b) {
                 if (rule->body[b].neg) continue;
+                if (strcmp(rule->body[b].pred, "eq") == 0) {
+                    int nn = 0;
+                    for (int ei = 0; ei < ne; ++ei) {
+                        if (rule->body[b].nargs != 2) continue;
+                        HnEnv e2 = envs[ei];
+                        if (hn_match_arg(rule->body[b].arg[0], rule->body[b].arg[1], &e2) && nn < 64)
+                            envs[nn++] = e2;
+                    }
+                    ne = nn;
+                    continue;
+                }
                 HnEnv next[64]; int nn = 0;
                 for (int ei = 0; ei < ne; ++ei)
                     for (int f = 0; f < g_hn.nf; ++f) {
