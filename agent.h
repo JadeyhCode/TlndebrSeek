@@ -43,6 +43,7 @@
 #include "selfimprove.h"  /* v0.11e：自改进提案/闸门 */
 #include "machine.h"      /* v0.11a：状态机编码/执行 */
 #include "termsearch.h"   /* v0.11a：函数项重写搜索 */
+#include "anytime.h"      /* v0.11f：anytime 预算-质量 */
 #include "fol.h"          /* v0.11b：命题归结 */
 #include "horn.h"         /* v0.11b：一阶 Horn 前向链 */
 #include "learn.h"        /* v0.11c：布尔规则归纳 */

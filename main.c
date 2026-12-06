@@ -623,6 +623,7 @@ typedef enum {
     CMD_GTERM,
     CMD_GSELF,
     CMD_GIMPROVE,
+    CMD_GANYTIME,
     CMD_GMACHINE,
     CMD_GTSEARCH,
     CMD_GFOL,
@@ -916,6 +917,8 @@ static const CmdDef CMDS[] = {
       "v0.11a 函数项搜索：run <start> => <goal> | <lhs> => <rhs> ; ... [depth=N] [budget=N]；AIP_NOTSEARCH=1 消融", CMD_GTSEARCH },
     { "gmachine", NULL, 1, "基本",
       "v0.11a 状态机：run <q0,a,q1;...> <输入> [accept=qN]；AIP_NOMACH=1 消融", CMD_GMACHINE },
+    { "ganytime", NULL, 1, "基本",
+      "v0.11f anytime：curve <start>=> <goal> | rules [maxbudget=N]；预算-质量曲线；AIP_NOANYTIME=1 消融", CMD_GANYTIME },
     { "gimprove", NULL, 1, "基本",
       "v0.11e 自改进：propose|test|accept|rollback|list；accept 过自测闸门；AIP_NOSELFIMPROVE=1 消融", CMD_GIMPROVE },
     { "gself", NULL, 1, "基本",
@@ -7013,6 +7016,12 @@ int main(int argc, char **argv) {
                 const char *arg = strchr(cmd, ' ');
                 if (arg) while (*arg == ' ') arg++;
                 mc_cmd(arg ? arg : "");
+                continue;
+            }
+            case CMD_GANYTIME: {
+                const char *arg = strchr(cmd, ' ');
+                if (arg) while (*arg == ' ') arg++;
+                anytime_cmd(arg ? arg : "");
                 continue;
             }
             case CMD_GIMPROVE: {
